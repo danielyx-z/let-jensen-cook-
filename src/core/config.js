@@ -33,7 +33,7 @@ export const CONFIG = {
   // Camera framing (used by updateCamera in main.js). elev = sin of the pitch angle.
   // aspect = viewport aspect below which the camera starts pulling back to keep the width.
   CAMERA: {
-    shared: { follow: 0.08, offsetZ: -3.6, clampX: 1, clampZ: [-4.2, -3.0], dist: 23, elev: 0.76, fov: 40, aspect: 1.75 },
+    shared: { follow: 0.08, offsetZ: -2.2, clampX: 1, clampZ: [-2.8, -1.6], dist: 20, elev: 0.76, fov: 40, aspect: 1.75 },
   },
 
   // Customers / scoring

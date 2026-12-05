@@ -53,3 +53,5 @@ The board is the base for assembly. Soldering uses the station task integrated f
 Day 0 is a timed three-minute tutorial. Cooling is removed. After chip pickup, the guide points to SOLDER before asking for a board.
 
 Conveyors keep their original direction throughout the shift. GPU die soldering uses two pads; RAM remains one pass for the selected amount.
+
+Day 0 has one buyer ordering one RTX 5090 and a 3:00 timer. The first H100 recipe lesson moves to Day 1. The first die-solder pad and RAM have a 53–85% green band; the second die pad uses 59–80%. The gauge matches the active pad.

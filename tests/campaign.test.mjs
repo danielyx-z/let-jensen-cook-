@@ -5,9 +5,6 @@ import { campaignApplication, DAYS } from '../src/customers/campaign.js';
 const expected = [
   [
     ['Average Gamer', 'RTX 5090', 1, true],
-    ['Grandma', 'RTX 5090', 1, true],
-    ['Sam Altman', 'H100', 1, true],
-    ['Mysterious Businessman', 'H100', 1, true],
   ],
   [
     ['Mark Zuckerberg', 'H100', 1, true],
@@ -42,8 +39,9 @@ test('the tutorial lasts three minutes and new recipes precede their first order
   assert.equal(practice.untimedFirstOrder, false);
   assert.equal(practice.seconds, 180);
   assert.equal(practice.maxLive, 1);
-  assert.deepEqual(practice.customers.slice(1).map((customer) => customer.after), [1, 2, 3]);
-  assert.equal(practice.customers.find((customer) => customer.tier === 'gamer').recipeIntro, 'gamer');
+  assert.equal(practice.customers.length, 1);
+  assert.equal(campaignApplication(practice.customers[0], practice, 1).order.quantity, 1);
+  assert.equal(screening.customers.find((customer) => customer.tier === 'gamer').recipeIntro, 'gamer');
   assert.equal(screening.customers.find((customer) => customer.tier === 'ai').recipeIntro, 'ai');
   assert.equal(comparison.customers.find((customer) => customer.tier === 'ai').recipeIntro, 'ai');
 });

@@ -477,7 +477,7 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 .solder-pad { flex: 1; padding: 5px; border: 1px solid var(--edge); border-radius: 4px; text-align: center; background: var(--surface); }
 .solder-pad.selected { border-color: var(--warning); }
 .solder-pad.complete { background: var(--signal); color: #08241d; }
-.solder-gauge { position: relative; height: 12px; border-radius: 3px; background: linear-gradient(90deg, #425764 53%, var(--signal) 53% 85%, var(--danger) 85%); }
+.solder-gauge { position: relative; height: 12px; border-radius: 3px; background: linear-gradient(90deg, #425764 var(--green-start, 53%), var(--signal) var(--green-start, 53%) var(--green-end, 85%), var(--danger) var(--green-end, 85%)); }
 .solder-gauge i { position: absolute; left: 0; top: -2px; bottom: -2px; width: 3px; background: #fff; box-shadow: 0 0 2px #000; }
 .solder-feedback { color: var(--muted); font-size: 12px; margin: 8px 0; }
 

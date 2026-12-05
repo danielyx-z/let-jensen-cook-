@@ -4,6 +4,12 @@ import { canCombine, combine, disposeItem } from './items.js';
 
 const GREEN_START = 0.53;
 const GREEN_END = 0.85;
+const greenBand = (task) => !task.memory && task.index === 1 ? [0.59, 0.80] : [GREEN_START, GREEN_END];
+function showGreenBand(task) {
+  const [start, end] = greenBand(task);
+  task.panel.style.setProperty('--green-start', `${start * 100}%`);
+  task.panel.style.setProperty('--green-end', `${end * 100}%`);
+}
 const HEAT_PER_SECOND = 1.2;
 
 export function acceptsSolderPart(st, item) {
@@ -107,6 +113,7 @@ export function createSolderTasks(ctx) {
         done: Array(count).fill(false), index: 0, heat: 0, cooldown: 0, heating: false, ready: false,
       };
       if (memory) task.panel.querySelector('[data-memory-model]').textContent = gpu.vram === 0 ? ' · H100' : ' · B200';
+      showGreenBand(task);
       task.pads[0].classList.add('selected');
       active.set(player, task);
       station.solderTask = task;
@@ -117,6 +124,7 @@ export function createSolderTasks(ctx) {
       const { input } = ctx;
       for (const task of active.values()) {
         const { player, pads, done, feedback } = task;
+        const [greenStart, greenEnd] = greenBand(task);
         const keys = player.bindings;
         if (input.wasPressed(keys.grab)) {
           input.consume(keys.grab);
@@ -140,7 +148,7 @@ export function createSolderTasks(ctx) {
 
         if (task.cooldown > 0) task.cooldown = Math.max(0, task.cooldown - dt);
         if (task.heating && !down) {
-          if (task.heat >= GREEN_START && task.heat <= GREEN_END) {
+          if (task.heat >= greenStart && task.heat <= greenEnd) {
             done[task.index] = true;
             pads[task.index].classList.add('complete');
             if (!done.every(Boolean)) ctx.bus.emit('solder:joint');
@@ -152,7 +160,7 @@ export function createSolderTasks(ctx) {
             task.index = done.indexOf(false);
             pads[task.index].classList.add('selected');
             feedback.textContent = 'Joint set. Heat the next pad.';
-          } else if (task.heat < GREEN_START) {
+          } else if (task.heat < greenStart) {
             feedback.textContent = 'Too cool. Try that pad again.';
             ctx.bus.emit('solder:rework');
           }
@@ -169,7 +177,7 @@ export function createSolderTasks(ctx) {
         task.heating = down;
         if (down && !task.cooldown) {
           task.heat += dt * HEAT_PER_SECOND;
-          if (task.heat > GREEN_END) {
+          if (task.heat > greenEnd) {
             task.heating = false;
             task.heat = 0;
             task.cooldown = 0.6;
@@ -178,6 +186,7 @@ export function createSolderTasks(ctx) {
             ctx.bus.emit('solder:rework');
           }
         }
+        showGreenBand(task);
         task.meter.style.left = `${Math.min(1, task.heat) * 100}%`;
       }
     },

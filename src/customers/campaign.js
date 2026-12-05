@@ -14,32 +14,18 @@ export const DAYS = [
     id: 'business-as-usual',
     title: 'Business as Usual',
     seconds: 180,
-    starCash: [6000, 33000, 60000],
+    starCash: [1500, 2400, 3000],
     untimedFirstOrder: false,
     maxLive: 1,
-    briefing: 'Build and ship GPUs. Every order is cleared for pickup.',
+    briefing: 'Build and ship one RTX 5090. Your tutorial buyer is cleared for pickup.',
     intro: 'Follow the station prompts to build your first RTX 5090. You have three minutes to complete the shift.',
-    news: `BREAKING NEWS. ${frontCompany}, a front company based in China, bought H100s through the Mysterious Businessman. His academic research was reselling the shipment.`,
-    newsWithoutShipment: `BREAKING NEWS. Investigators caught the Mysterious Businessman trying to buy H100s for ${frontCompany}, a front company based in China.`,
+    news: `BREAKING NEWS. Investigators found ${frontCompany} buying restricted GPUs from overseas suppliers. Buyer screening begins tomorrow.`,
     announcement: 'Trump: “Tomorrow you get a blacklist. Three names. Very readable. I made sure.”',
-    incidentCustomer: businessman.id,
-    patienceChange: -20,
+    patienceChange: 0,
     customers: [
       {
         at: 0, name: 'Average Gamer', archetype: 'gamer', tier: 'potato', use: 'Playing Minecraft',
         dialogue: 'I need Minecraft to run at 900 FPS.',
-      },
-      {
-        at: 2, after: 1, name: 'Grandma', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire', patience: 120,
-        dialogue: 'My Solitaire has been running a little slow.',
-      },
-      {
-        ...founder, at: 12, after: 2, tier: 'gamer', use: 'Scaling model training', patience: 120, recipeIntro: 'gamer',
-        dialogue: 'We need more compute. It’s urgent.',
-      },
-      {
-        ...businessman, at: 24, after: 3, tier: 'gamer', employer: 'Cedar Bridge Research', use: 'Academic research', patience: 120,
-        dialogue: 'Just some academic research. Nothing important.',
       },
     ],
   },
@@ -56,7 +42,7 @@ export const DAYS = [
     announcement: 'Trump: “They found a middleman. Tomorrow, find out who actually gets the GPUs.”',
     customers: [
       {
-        at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
+        at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', recipeIntro: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
         dialogue: 'It’s a very social GPU. It already knows three of my friends.',
       },
       {
