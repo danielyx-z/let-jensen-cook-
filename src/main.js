@@ -12,9 +12,15 @@ import { createHud } from './ui/hud.js';
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+function resizeRenderer() {
+  const pixelBudget = 2560 * 1440;
+  const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(pixelBudget / (innerWidth * innerHeight)));
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(innerWidth, innerHeight);
+}
+resizeRenderer();
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('app').appendChild(renderer.domElement);
 
@@ -110,18 +116,21 @@ function updateCamera(c, target, aspect, split, dt) {
   c.look.x += (tx - c.look.x) * k;
   c.look.z += (tz - c.look.z) * k;
   c.snap = false;
-  c.cam.aspect = aspect;
-  c.cam.fov = m.fov;
+  if (c.cam.aspect !== aspect || c.cam.fov !== m.fov) {
+    c.cam.aspect = aspect;
+    c.cam.fov = m.fov;
+    c.cam.updateProjectionMatrix();
+  }
   c.cam.position.set(c.look.x, dist * m.elev, c.look.z + dist * Math.sqrt(1 - m.elev * m.elev));
   c.cam.lookAt(c.look.x, 0, c.look.z);
-  c.cam.updateProjectionMatrix();
 }
 
 function render(dt) {
   const w = innerWidth, h = innerHeight;
   const split = state.phase !== 'title' && state.mode === 2 && ctx.players.length === 2;
   const views = split ? 2 : 1;
-  renderer.setScissorTest(true);
+  renderer.shadowMap.needsUpdate = true; // both co-op cameras share this shadow map
+  renderer.setScissorTest(split);
   for (let i = 0; i < views; i++) {
     const vw = w / views;
     renderer.setViewport(i * vw, 0, vw, h);
@@ -131,7 +140,7 @@ function render(dt) {
   }
 }
 
-addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+addEventListener('resize', resizeRenderer);
 
 // ---------- loop ----------
 let last = performance.now();
@@ -147,7 +156,7 @@ function frame(now) {
     if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
   }
   ctx.hud.update(dt);
-  render(dt);
+  if (state.phase === 'playing') render(dt);
   ctx.input.endFrame();
   requestAnimationFrame(frame);
 }
