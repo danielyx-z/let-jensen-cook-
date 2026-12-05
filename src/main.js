@@ -213,7 +213,7 @@ function updateCamera(c, aspect, dt) {
   const separation = second && first ? first.distanceTo(second) : 0;
   const x = second ? (first.x + second.x) / 2 : first?.x ?? 0;
   const z = second ? (first.z + second.z) / 2 : first?.z ?? 0;
-  const tx = clamp(x * (second ? 0.24 : m.follow), -m.clampX, m.clampX);
+  const tx = clamp(x * (second ? 0.24 : m.follow), -m.clampX, m.clampX) + m.offsetX;
   const tz = clamp(z * m.follow + m.offsetZ, m.clampZ[0], m.clampZ[1]);
   const dist = (m.dist + Math.min(3, separation * 0.25)) * Math.max(1, m.aspect / aspect);
   const k = c.snap ? 1 : Math.min(1, dt * 5);
