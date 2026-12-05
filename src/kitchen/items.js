@@ -14,7 +14,7 @@ export const ITEM_NAMES = {
 
 export function createItem(kind) {
   const item = { id: nextId++, kind, gpu: null, mesh: new THREE.Group() };
-  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
+  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
   refreshItemMesh(item);
   return item;
 }
@@ -31,6 +31,9 @@ export function gpuTier(gpu) {
   return entry && entry[1].cooler === gpu.cooler ? entry[0] : null;
 }
 
+export const requiresTesting = (gpu) => gpuTier(gpu) === 'ai';
+export const readyToBox = (gpu) => !!gpuTier(gpu) && (!requiresTesting(gpu) || gpu.tested);
+
 export const isBoxed = (item) => item?.kind === 'gpu' && item.gpu.boxed;
 
 export function describeItem(item) {
@@ -40,7 +43,7 @@ export function describeItem(item) {
   const tier = gpuTier(g);
   if (g.boxed) return `Boxed ${tier ? GPU_TIERS[tier].name : 'GPU'}`;
   if (tier) {
-    const status = g.tested ? 'tested' : g.cooled ? 'cooled' : 'cooler fitted';
+    const status = g.tested ? 'tested' : requiresTesting(g) ? 'needs testing' : 'ready to box';
     return `${GPU_TIERS[tier].recipeName} • ${status}`;
   }
   return `Bare GPU • ${g.vram} VRAM`;
@@ -55,7 +58,7 @@ export function combine(base, add, station) {
   if (!canCombine(base, add, station)) return null;
   if (base.kind !== 'gpu') {
     base.kind = 'gpu';
-    base.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
+    base.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
   } else if (add.kind === 'vram') {
     base.gpu.vram += add.modules ?? 1;
   } else {
@@ -241,7 +244,7 @@ function buildGpu(g, gpu) {
     const cooler = (gpu.cooler ?? recipe.cooler) === 'liquid' ? 'Liquid' : 'Fan';
     const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
     g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
-    if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : gpu.cooled ? '□ Test GPU' : '□ Cool to 65°C'), 0, 0.69, 0));
+    if (gpu.cooler) g.add(at(checklistLabel(readyToBox(gpu) ? '✓ Ready  ·  Box it' : '□ Test B200'), 0, 0.69, 0));
   }
 }
 

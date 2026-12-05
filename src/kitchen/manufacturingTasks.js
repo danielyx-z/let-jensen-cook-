@@ -1,36 +1,10 @@
 import { keyLabel } from '../customers/reviewUI.js';
-import { refreshItemMesh } from './items.js';
+import { refreshItemMesh, requiresTesting } from './items.js';
 
-const HOT = 120;
-const SAFE = 65;
 const TARGET_CORES = 5;
-const coolingLines = [
-  'Jensen is cooking too hard.',
-  'Please do not melt shareholder value.',
-  'Your GPU is becoming a toaster.',
-];
 const benchmarkLines = ['Benchmark sponsored by ourselves.', 'Please ignore the smoke.', 'Shareholders are pleased.'];
 // Each layout has five connected healthy cores and four faulty ones.
 const layouts = [[0, 1, 4, 5, 8], [2, 1, 4, 3, 6], [6, 7, 4, 1, 0]];
-
-function coolingPanel(task, tap) {
-  const work = keyLabel(task.player.bindings.work);
-  task.panel.innerHTML = `
-    <div class="cooling-board" aria-hidden="true">
-      <div class="cooling-chip"></div><div class="cooling-fan"><i></i></div>
-      <div class="cooling-heat"><i></i><i></i><i></i></div>
-    </div>
-    <div class="task-readout"><output>${HOT}°C</output><span>Target ${SAFE}°C</span></div>
-    <progress max="1" value="0" aria-label="Cooling progress"></progress>
-    <p class="task-instructions">Tap repeatedly to reach 65°C. Heat rises if you pause.</p>
-    <p class="task-feedback">${coolingLines[0]}</p>
-    <button type="button" class="task-button"><kbd>${work}</kbd> Tap to cool</button>`;
-  task.panel.querySelector('button').addEventListener('click', tap);
-  task.temperature = HOT;
-  task.idle = 0;
-  task.output = task.panel.querySelector('output');
-  task.board = task.panel.querySelector('.cooling-board');
-}
 
 function benchmarkPanel(task, layout, activate) {
   const keys = task.player.bindings;
@@ -87,39 +61,17 @@ export function createManufacturingTasks(ctx) {
   function finish(task) {
     const { station, item, type } = task;
     if (active.get(task.player) !== task || station.fire || station.item !== item) return;
-    if (type === 'cooling') item.gpu.cooled = true;
-    else item.gpu.tested = true;
+    item.gpu.tested = true;
     refreshItemMesh(item);
     close(task);
     ctx.bus.emit('station:done', { station, item });
-    ctx.toast(type === 'cooling' ? 'Let Jensen Cool!' : 'It runs Doom. Ship it.', 'good');
+    ctx.toast('It runs Doom. Ship it.', 'good');
   }
 
   function setProgress(task, progress) {
     task.progress = progress;
     task.meter.value = progress * task.meter.max;
     task.station.bar.set(progress, 0x86e2c6);
-  }
-
-  function tap(task) {
-    if (active.get(task.player) !== task) return;
-    task.temperature = Math.max(SAFE, task.temperature - 5);
-    task.idle = 0;
-    updateCooling(task, 0);
-    if (task.temperature <= SAFE) finish(task);
-  }
-
-  function updateCooling(task, dt) {
-    task.idle += dt;
-    if (task.idle > .38) task.temperature = Math.min(HOT, task.temperature + 8 * dt);
-    const progress = (HOT - task.temperature) / (HOT - SAFE);
-    const reading = `${Math.ceil(task.temperature)}°C`;
-    if (task.output.textContent !== reading) task.output.textContent = reading;
-    task.board.style.setProperty('--heat', (1 - progress).toFixed(2));
-    task.board.classList.toggle('is-cooling', task.idle < .4 && progress > 0);
-    const feedback = coolingLines[progress < .33 ? 0 : progress < .66 ? 1 : 2];
-    if (task.feedback.textContent !== feedback) task.feedback.textContent = feedback;
-    setProgress(task, progress);
   }
 
   function activate(task, i) {
@@ -146,20 +98,18 @@ export function createManufacturingTasks(ctx) {
     isActive: (player) => active.has(player),
 
     start(station, player) {
-      if (player.busy || station.fire || station.manufacturingTask || !station.item?.gpu) return;
+      if (player.busy || station.fire || station.manufacturingTask || station.type !== 'test' || !requiresTesting(station.item?.gpu) || station.item.gpu.tested) return;
       const type = station.type;
       const panel = document.createElement('section');
       panel.className = 'manufacturing-panel card';
       panel.dataset.operator = player.index;
-      panel.dataset.mode = ctx.state.mode;
-      const title = type === 'cooling' ? 'Let Jensen Cool' : 'Benchmark or Bankruptcy';
+      const title = 'Benchmark B200';
       panel.setAttribute('aria-label', title);
       const body = document.createElement('div');
-      panel.innerHTML = `<header><strong>${title}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Intern'}</span></header>`;
+      panel.innerHTML = `<header><strong>${title}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Elon'}</span></header>`;
       panel.append(body);
       const task = { station, player, item: station.item, type, panel: body, progress: 0 };
-      if (type === 'cooling') coolingPanel(task, () => tap(task));
-      else benchmarkPanel(task, layout++, (i) => activate(task, i));
+      benchmarkPanel(task, layout++, (i) => activate(task, i));
       task.panel = panel;
       task.feedback = panel.querySelector('.task-feedback');
       task.meter = panel.querySelector('progress');
@@ -185,9 +135,7 @@ export function createManufacturingTasks(ctx) {
           close(task);
           continue;
         }
-        if (task.type === 'cooling') {
-          updateCooling(task, dt);
-        } else {
+        {
           const row = Math.floor(task.selected / 3);
           const col = task.selected % 3;
           const dx = Number(input.wasPressed(keys.right)) - Number(input.wasPressed(keys.left));
@@ -199,8 +147,7 @@ export function createManufacturingTasks(ctx) {
         }
         if (input.wasPressed(keys.work)) {
           input.consume(keys.work);
-          if (task.type === 'cooling') tap(task);
-          else activate(task, task.selected);
+          activate(task, task.selected);
         }
       }
     },

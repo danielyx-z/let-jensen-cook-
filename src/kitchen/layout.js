@@ -6,7 +6,7 @@
 //  R  resume desk      D  delivery / pickup window
 //  B  board crate      V  VRAM crate
 //  F  basic fan crate     L  liquid cooler crate
-//  E  self-loading etcher           Q  cooling station     T  test bench
+//  E  self-loading etcher           T  test bench
 //  P  packing (box it)
 //  X  trash            K  fire extinguisher rack (grab one, hold Work at a fire)
 //  > < ^ v  conveyor belt tiles (carry items one tile at a time in that direction;
@@ -21,7 +21,7 @@ export const LAYOUT = [
   'E....1.2....V',
   'E.>>SSCSS<<.F',
   'E...........L',
-  'C...CQQCC...L',
+  'C...CCCCC...L',
   'B...........C',
   'BCCXTPPKTCCCC',
 ];

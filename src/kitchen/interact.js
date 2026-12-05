@@ -1,5 +1,5 @@
 // Grab / work rules shared by both cooks (Overcooked-style).
-import { createItem, combine, canCombine, describeItem, disposeItem, ITEM_NAMES, isBoxed } from './items.js';
+import { createItem, combine, canCombine, describeItem, disposeItem, ITEM_NAMES, isBoxed, requiresTesting } from './items.js';
 import { canBox, stationStatus } from './stations.js';
 import { acceptsSolderPart } from './solder.js';
 
@@ -47,11 +47,8 @@ export function interactionPrompt(ctx, player) {
     if (held && acceptsSolderPart(st, held)) return grab(`Load ${describeItem(held)}`);
   }
   if (st.manufacturingTask) return hint('Station in use');
-  if (!held && st.type === 'cooling' && item?.gpu.cooler && !item.gpu.cooled) {
-    return { detail, key: 'work', action: 'Start Let Jensen Cool' };
-  }
-  if (!held && st.type === 'test' && item?.gpu.cooled && !item.gpu.tested) {
-    return { detail, key: 'work', action: 'Start Benchmark or Bankruptcy' };
+  if (!held && st.type === 'test' && requiresTesting(item?.gpu) && !item.gpu.tested) {
+    return { detail, key: 'work', action: 'Benchmark B200' };
   }
   if (canBox(st, player)) return { detail, key: 'work', action: 'Hold to box GPU' };
   if (st.type === 'pack' && item && held && !item.gpu.boxed) return hint('Free your hands to box');
@@ -59,8 +56,8 @@ export function interactionPrompt(ctx, player) {
     if (item) return grab(`Take ${describeItem(item)}`);
     if (st.def.dispense) return grab(`Take ${ITEM_NAMES[st.def.dispense]}`);
     if (st.type === 'solder') return hint('Bring a board and chip');
-    if (st.type === 'pack') return hint('Bring a tested GPU');
-    if (st.type === 'test') return hint('Bring a cooled GPU');
+    if (st.type === 'pack') return hint('Bring an assembled GPU');
+    if (st.type === 'test') return hint('Only B200 requires testing');
     if (st.type === 'cooling') return hint('Bring a GPU and its cooler');
     return hint('Empty surface');
   }

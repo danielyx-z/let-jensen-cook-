@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
-import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, recipeForVram } from './items.js';
+import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, requiresTesting, readyToBox, recipeForVram } from './items.js';
 
 import { stageSolderPart, takeSolderPart } from './solder.js';
 import { holdItem } from './interact.js';
@@ -205,36 +205,15 @@ export const STATION_DEFS = {
     },
   },
 
-  Q: {
-    type: 'cooling', label: 'COOLING', color: 0x29b6ff, tag: '#8fd0ff',
-    accepts: (it) => acceptsGpu(it) || it.kind === 'fan' || it.kind === 'liquid',
-    onWork(st, player, dt, ctx) {
-      if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask || player.item) return;
-      if (!gpuTier(st.item?.gpu)) {
-        ctx.toast('Load a GPU and attach its matching cooler first.', 'warn');
-      } else if (!st.item.gpu.cooled) {
-        ctx.kitchen.manufacturing.start(st, player);
-      }
-    },
-    reject(st, held) {
-      const gpu = [st.item, held].find((it) => it?.kind === 'gpu')?.gpu;
-      if (gpu?.cooler) return 'This GPU already has a cooler.';
-      if (!gpu) return 'Bring an assembled GPU and its cooler.';
-      return recipeForVram(gpu.vram)?.[1].cooler === 'liquid'
-        ? 'A GPU with 2 VRAM needs a liquid cooler.'
-        : 'A GPU with 0 or 1 VRAM needs a basic fan.';
-    },
-  },
-
   T: {
     type: 'test', label: 'TEST GPU', color: 0x35c46a, tag: '#35c46a',
-    accepts: acceptsGpu,
-    reject: () => 'Put the cooled GPU on the test bench.',
+    accepts: (it) => acceptsGpu(it) && requiresTesting(it.gpu),
+    reject: () => 'Only the B200 needs testing.',
     onWork(st, player, dt, ctx) {
       if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask || player.item) return;
       const it = st.item;
-      if (!it?.gpu.cooled || !gpuTier(it.gpu)) {
-        ctx.toast('Finish cooling the GPU to 65°C first.', 'warn');
+      if (!requiresTesting(it?.gpu)) {
+        ctx.toast('Only the B200 needs a benchmark. Box other completed GPUs directly.', 'warn');
         return;
       }
       if (!it.gpu.tested) ctx.kitchen.manufacturing.start(st, player);
@@ -244,16 +223,16 @@ export const STATION_DEFS = {
   P: {
     type: 'pack', label: 'BOX IT', color: 0xd9a866, tag: '#fff4dc',
     accepts: (it) => acceptsGpu(it) && !!gpuTier(it.gpu),
-    reject: () => 'Bring a tested GPU to box.',
+    reject: () => 'Bring an assembled GPU to box. The B200 must pass testing.',
     onWork(st, player, dt, ctx) {
       const it = st.item;
       if (!it) {
-        if (ctx.input.wasPressed(player.bindings.work)) ctx.toast('Place a tested GPU on BOX IT first.', 'warn');
+        if (ctx.input.wasPressed(player.bindings.work)) ctx.toast('Place an assembled GPU on BOX IT first.', 'warn');
         return;
       }
       if (it.gpu.boxed) return;
-      if (!it.gpu.tested || !gpuTier(it.gpu)) {
-        warnOnce(st, ctx, 'Run the GPU through TEST GPU before boxing.');
+      if (!readyToBox(it.gpu)) {
+        warnOnce(st, ctx, 'Finish assembly first. Only the B200 requires TEST GPU before boxing.');
         return;
       }
       if (!canBox(st, player) || st.workedThisFrame) return;
@@ -263,7 +242,7 @@ export const STATION_DEFS = {
     },
     update(st, dt) {
       st.workedThisFrame = false;
-      if (st.item?.gpu.tested) st.bar.set(st.item.gpu.boxed ? 1 : st.progress, st.item.gpu.boxed ? 0x86e2c6 : 0xffd166);
+      if (readyToBox(st.item?.gpu)) st.bar.set(st.item.gpu.boxed ? 1 : st.progress, st.item.gpu.boxed ? 0x86e2c6 : 0xffd166);
       st.working = Math.max(0, (st.working ?? 0) - dt);
     },
     animate(st, dt, t) {
@@ -293,8 +272,8 @@ export const STATION_DEFS = {
   D: {
     type: 'delivery', label: 'PICKUP', color: C.neonGreen, tag: '#35c46a',
     onGrab(st, player, ctx) {
-      if (!isBoxed(player.item) || !player.item.gpu.tested) {
-        ctx.toast('Bring a tested, boxed GPU to PICKUP.', 'warn');
+      if (!isBoxed(player.item) || !readyToBox(player.item.gpu)) {
+        ctx.toast('Bring a boxed GPU to PICKUP.', 'warn');
         return true;
       }
       if (ctx.customers.tryDeliver(player.item, player)) {
@@ -322,7 +301,7 @@ export function isOverheating(st) {
 
 export function canBox(st, player) {
   return st?.type === 'pack' && !st.fire && !player.item && st.item?.kind === 'gpu'
-    && st.item.gpu.tested && !st.item.gpu.boxed && !!gpuTier(st.item.gpu);
+    && readyToBox(st.item.gpu) && !st.item.gpu.boxed && !!gpuTier(st.item.gpu);
 }
 
 export function stationStatus(st) {
@@ -338,7 +317,7 @@ export function stationStatus(st) {
   }
   if (st.type === 'pack' && st.item) {
     if (st.item.gpu.boxed) return 'Boxed';
-    if (!st.item.gpu.tested) return 'Needs testing';
+    if (!readyToBox(st.item.gpu)) return 'Needs testing';
     if (st.working > 0) return 'Boxing';
     return st.progress > 0 ? 'Boxing paused' : 'Ready to box';
   }

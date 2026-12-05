@@ -34,9 +34,9 @@ const ONE_SHOTS = {
   'shipment-scan': 0.24,
 };
 const BEDS = {
-  'fab-room': ['ambience', 0.15],
+  'fab-room': ['ambience', 0.22],
   'menu-ambient': ['music', 0.65],
-  'shift-theme': ['music', 0.13],
+  'shift-theme': ['music', 0.42],
 };
 const CUES = [
   ['intro:order', 'order-handoff'],
@@ -62,7 +62,18 @@ export function installManufacturingAudio(ctx) {
   let audio, master, voice;
   let pendingReaction;
   const buffers = new Map();
-  const beds = new Map();
+  const beds = new Map(Object.entries(BEDS).map(([name, [folder, volume]]) => {
+    const media = new Audio(new URL(`${folder}/${name}.mp3`, ROOT).href);
+    media.loop = true;
+    media.preload = 'auto';
+    media.volume = volume;
+    return [name, media];
+  }));
+  const starting = new Set();
+  const soundButton = document.createElement('button');
+  soundButton.className = 'sound-control';
+  soundButton.type = 'button';
+  document.body.append(soundButton);
   const lastPlayed = new Map();
   const { bus, state } = ctx;
   let muted = false;
@@ -113,40 +124,43 @@ export function installManufacturingAudio(ctx) {
     source.start(audio.currentTime + 0.45);
   }
 
-  function syncBeds() {
-    if (audio?.state !== 'running') {
-      bus.emit('audio:status', { enabled: false });
-      return;
-    }
-    const wanted = state.phase === 'title' ? ['menu-ambient', 'fab-room']
+  function wantedBeds() {
+    return state.phase === 'title' ? ['menu-ambient', 'fab-room']
       : state.phase === 'intro' ? ['fab-room']
-      : state.phase === 'playing' ? ['fab-room', 'shift-theme']
-      : [];
-    const time = audio.currentTime;
-    for (const [name, { source, gain }] of beds) {
-      if (wanted.includes(name)) continue;
-      gain.gain.cancelAndHoldAtTime(time);
-      gain.gain.linearRampToValueAtTime(0, time + 0.4);
-      source.stop(time + 0.4);
-      beds.delete(name);
+      : ['playing', 'lesson'].includes(state.phase) ? ['fab-room', 'shift-theme'] : [];
+  }
+
+  function updateSoundStatus() {
+    const playing = wantedBeds().some(name => !beds.get(name).paused);
+    soundButton.textContent = muted ? 'Sound off · M' : playing ? 'Sound on · M' : 'Enable sound';
+    soundButton.setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound');
+    soundButton.setAttribute('aria-pressed', String(!muted && playing));
+    bus.emit('audio:status', { enabled: !muted && playing });
+  }
+
+  function syncBeds() {
+    const wanted = wantedBeds();
+    for (const [name, media] of beds) {
+      media.muted = muted;
+      if (!wanted.includes(name)) { media.pause(); continue; }
+      if (!media.paused || starting.has(name)) continue;
+      starting.add(name);
+      media.play().catch(() => {}).finally(() => {
+        starting.delete(name);
+        if (!wantedBeds().includes(name)) media.pause();
+        updateSoundStatus();
+      });
     }
-    for (const name of wanted) {
-      const buffer = buffers.get(name);
-      if (!buffer || beds.has(name)) continue;
-      const source = audio.createBufferSource();
-      const gain = audio.createGain();
-      source.buffer = buffer;
-      source.loop = true;
-      gain.gain.setValueAtTime(0, time);
-      gain.gain.linearRampToValueAtTime(BEDS[name][1], time + 0.55);
-      source.connect(gain).connect(master);
-      source.start();
-      beds.set(name, { source, gain });
-    }
-    bus.emit('audio:status', { enabled: !muted && beds.has('menu-ambient') });
+    updateSoundStatus();
+  }
+  for (const media of beds.values()) {
+    media.addEventListener('playing', updateSoundStatus);
+    media.addEventListener('pause', updateSoundStatus);
+    media.addEventListener('error', updateSoundStatus);
   }
 
   function unlock() {
+    syncBeds();
     if (!window.AudioContext) return;
     if (!audio) {
       audio = new AudioContext();
@@ -154,7 +168,6 @@ export function installManufacturingAudio(ctx) {
       master = audio.createGain();
       master.gain.value = muted ? 0 : 1;
       master.connect(audio.destination);
-      for (const [name, [folder]] of Object.entries(BEDS)) loadClip(folder, name);
       for (const name of ['day-good', 'day-bad']) loadClip('voice', name);
       for (const name of Object.keys(ONE_SHOTS)) loadClip('sfx', name);
     }
@@ -167,7 +180,17 @@ export function installManufacturingAudio(ctx) {
     if (master) master.gain.setTargetAtTime(1, audio.currentTime, 0.018);
     unlock();
   });
-  window.addEventListener('pointerdown', unlock);
+  soundButton.addEventListener('click', () => {
+    const playing = wantedBeds().some(name => !beds.get(name).paused);
+    if (!playing || muted) bus.emit('audio:enable');
+    else {
+      muted = true;
+      try { localStorage.setItem('fab-muted', 'true'); } catch {}
+      if (master) master.gain.setTargetAtTime(0, audio.currentTime, 0.018);
+      syncBeds();
+    }
+  });
+  window.addEventListener('pointerdown', event => { if (!event.target.closest?.('.sound-control')) unlock(); });
   window.addEventListener('keydown', (event) => {
     if (event.code === 'KeyM' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
       muted = !muted;

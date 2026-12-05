@@ -9,8 +9,8 @@ Each day opens with a first-person order handoff before the clock starts. During
 ## Start with soldering
 
 1. Load a board and chip into the solder fixture. Belts can feed the inputs. The fixture shows which part it already has.
-2. Press Work to lift the lid and see three solder pads. Use movement keys to select a pad and hold Work until the heat marker reaches the green band. Release to set the joint.
-3. An early release lets the pad cool. An overheated pad needs rework, which costs time. Clear all three pads to make the GPU available for pickup. RAM uses one kit and one short pass for the entire selected amount. Left / Right chooses one module for H100 or two for B200 before heating.
+2. Press Work to lift the lid and see two solder pads. Use movement keys to select a pad and hold Work until the heat marker reaches the green band. Release to set the joint.
+3. An early release lets the pad cool. An overheated pad needs rework, which costs time. Clear both pads to make the GPU available for pickup. RAM uses one kit and one short pass for the entire selected amount. Left / Right chooses one module for H100 or two for B200 before heating.
 
 Target 3–5 seconds for a practiced chip install. Start with a predictable heat curve and generous timing windows. Use a glow, a solder sizzle, and a visible wetting effect to show progress. Highlight the next pad after each successful joint, while letting the player select another pad manually.
 
@@ -19,8 +19,7 @@ Target 3–5 seconds for a practiced chip install. Start with a predictable heat
 | Station | Interaction |
 | --- | --- |
 | Etcher | Press Grab at the empty station to feed its built-in wafer supply and begin etching. No wafer crate or transport step. The cycle runs in the background with the existing pickup and overheat window. |
-| Cooling | Fit the recipe’s basic fan or liquid cooler, then press Work to start **Let Jensen Cool**. Tap Work or the cooling button until the GPU drops from 120°C to 65°C. Heat returns when you pause. |
-| Testing | Place a cooled GPU on the bench, then press Work to start **Benchmark or Bankruptcy**. Use your movement keys to select a core and Work to activate it. Activate five green cores. Selecting a red core costs one point. |
+| Testing | Place an assembled B200 on the bench, then press Work to start **Benchmark or Bankruptcy**. Use your movement keys to select a core and Work to activate it. Activate five green cores. Selecting a red core costs one point. |
 | Packing | Place a tested GPU at BOX IT and hold Work until it is boxed. |
 | Dispatch | Match the boxed build to an approved order, apply that order's model label, then scan it. Buyer review opens as a compact popup over the live fab. |
 
@@ -31,4 +30,8 @@ Target 3–5 seconds for a practiced chip install. Start with a predictable heat
 3. **Playtest a full shift.** Try two cooks soldering on different fixtures, one cook soldering during buyer review, a belt delivering to an occupied fixture, and a fire or shift end interrupting a task. Check that controls return to movement, no parts duplicate, and the second cook can still navigate. Tune task length before expanding the system.
 4. **Add other stations.** Use the same session lifecycle and give each station distinct mechanics. Validate complete build and shipment flows for the GeForce and commercial order models.
 
-The order pool includes RTX 5090, H100, and B200. See the [manufacturing spec](manufacturing-spec.md) for their recipes and payouts. Dispatch assigns the boxed build to a compatible approved order. The shared camera and the soldering, cooling, and benchmark tasks are implemented. Dedicated dispatch labeling is planned work. All visible customers use the baddie portrait pool. Hidden customer roles still drive résumé clues and eligibility.
+The order pool includes RTX 5090, H100, and B200. See the [manufacturing spec](manufacturing-spec.md) for their recipes and payouts. Dispatch assigns the boxed build to a compatible approved order. The shared camera and the soldering and B200 benchmark tasks are implemented. Dedicated dispatch labeling is planned work. All visible customers use the baddie portrait pool. Hidden customer roles still drive résumé clues and eligibility.
+
+Cooling has been removed. Testing applies only to the B200; RTX 5090 and H100 go from assembled hardware directly to boxing.
+
+Conveyors keep their original direction throughout the shift. GPU die soldering uses two pads; RAM remains one pass for the selected amount.

@@ -37,9 +37,10 @@ test('the authored campaign has fixed buyers, shipments and screening outcomes',
   assert.deepEqual(orders, expected);
 });
 
-test('the first build is untimed and new recipes precede their first orders', () => {
+test('the tutorial lasts three minutes and new recipes precede their first orders', () => {
   const [practice, screening, comparison] = DAYS;
-  assert.equal(practice.untimedFirstOrder, true);
+  assert.equal(practice.untimedFirstOrder, false);
+  assert.equal(practice.seconds, 180);
   assert.equal(practice.maxLive, 1);
   assert.deepEqual(practice.customers.slice(1).map((customer) => customer.after), [1, 2, 3]);
   assert.equal(practice.customers.find((customer) => customer.tier === 'gamer').recipeIntro, 'gamer');

@@ -60,3 +60,5 @@ User-supplied Downloads clips `lovelyterrificwork.mp3` and `checkmorecarefully.m
 ## Ambient menu score
 
 `music/menu-ambient.mp3` is an original, locally synthesized 32-second stereo loop. Four overlapping minor/ninth pads and sparse bell notes sit above the quiet fab room tone. No drums or vocals. Oscillators complete whole cycles across the loop boundary. Menu audio unlocks on a click or key press; the explicit Enable ambient music button also clears a saved mute. M toggles all audio.
+
+Menu and gameplay background beds use dedicated looping HTML audio elements, independent of Web Audio sound effects. They preload on startup and retry playback on player input. The visible sound button reflects actual playback; M mutes music and effects together.

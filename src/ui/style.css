@@ -641,3 +641,6 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
   .menu-eyebrow { margin-bottom: 8px; }
   .menu-sound { margin-top: 8px; }
 }
+
+.sound-control { position: fixed; z-index: 30; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px 10px; border: 1px solid #b6d3ba40; border-radius: 4px; background: #081311dd; color: #c6dbc9; font: 11px var(--mono); cursor: pointer; }
+.sound-control:hover, .sound-control:focus-visible { border-color: #c8ed9a; color: #c8ed9a; }
