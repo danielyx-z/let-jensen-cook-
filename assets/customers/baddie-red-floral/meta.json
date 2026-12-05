@@ -1,0 +1,22 @@
+{
+  "id": "baddie-red-floral",
+  "archetype": "baddie",
+  "dir": "baddie-red-floral",
+  "source": "red-floral.webp",
+  "fullBody": false,
+  "headFrom": "override",
+  "body": {
+    "w": 1154,
+    "h": 1024
+  },
+  "head": {
+    "x": 133,
+    "y": 0,
+    "w": 901,
+    "h": 745
+  },
+  "pivot": [
+    576.9,
+    689.6
+  ]
+}

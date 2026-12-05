@@ -209,6 +209,11 @@ def process(src: Path, archetype: str, models: Models, args, override: dict) -> 
         "head": None,
         "pivot": None,
     }
+    # Optional in-game card sizing for close-up shots that would otherwise be
+    # scaled like a waist-up figure and read as a giant head.
+    for key in ("height", "top"):
+        if key in override:
+            meta[key] = round(float(override[key]), 3)
 
     if not no_head:
         hy, hx = np.nonzero(head_a > 0.01)

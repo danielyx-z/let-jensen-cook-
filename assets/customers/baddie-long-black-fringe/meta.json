@@ -1,0 +1,14 @@
+{
+  "id": "baddie-long-black-fringe",
+  "archetype": "baddie",
+  "dir": "baddie-long-black-fringe",
+  "source": "long-black-fringe.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 1024,
+    "h": 1024
+  },
+  "head": null,
+  "pivot": null
+}

@@ -1,0 +1,22 @@
+{
+  "id": "baddie-navy-halter",
+  "archetype": "baddie",
+  "dir": "baddie-navy-halter",
+  "source": "navy-halter.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 728,
+    "h": 1024
+  },
+  "head": {
+    "x": 104,
+    "y": 18,
+    "w": 524,
+    "h": 413
+  },
+  "pivot": [
+    282.9,
+    399.7
+  ]
+}

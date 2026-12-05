@@ -1,0 +1,24 @@
+{
+  "id": "baddie-bunny-pendant",
+  "archetype": "baddie",
+  "dir": "baddie-bunny-pendant",
+  "source": "bunny-pendant.jpg",
+  "fullBody": false,
+  "headFrom": "override",
+  "body": {
+    "w": 829,
+    "h": 1024
+  },
+  "head": {
+    "x": 33,
+    "y": 0,
+    "w": 668,
+    "h": 733
+  },
+  "pivot": [
+    414.6,
+    679.0
+  ],
+  "height": 0.72,
+  "top": 1.6
+}

@@ -85,9 +85,13 @@ export function createKitchen(ctx) {
   for (let i = 0; i < SPOTS; i++) {
     queueSpots.push({ x: (i - (SPOTS - 1) / 2) * T * 2, z: backZ - 0.9, index: i });
   }
-  /** Where customers walk in from / out to. */
-  const entrance = { x: -width / 2 - 3, z: backZ - 2.4 };
-  const exit = { x: width / 2 + 3, z: backZ - 2.4 };
+  /** Customers come in through the lounge IN door and leave through OUT (see decor.js). */
+  const { doorIn, doorOut, laneZ } = decor.lounge;
+  const entrance = { x: doorIn.x, z: doorIn.z - 1.2 };   // just behind the back wall
+  const exit = { x: doorOut.x, z: doorOut.z - 1.2 };
+  /** Waypoints from the entrance to a queue spot, and from a spot out of the building. */
+  const entryPath = (spot) => [{ x: doorIn.x, z: doorIn.z + 0.6 }, { x: spot.x, z: laneZ }, { x: spot.x, z: spot.z }];
+  const exitPath = (spot) => [{ x: spot.x, z: laneZ }, { x: doorOut.x, z: laneZ }, { x: doorOut.x, z: doorOut.z + 0.6 }, exit];
 
   // ---- queries
   const inBounds = (gx, gz) => gx >= 0 && gz >= 0 && gx < W && gz < H;
@@ -273,7 +277,7 @@ export function createKitchen(ctx) {
   let clock = 0;
 
   return {
-    root, W, H, stations, spawns, queueSpots, entrance, exit,
+    root, W, H, stations, spawns, queueSpots, entrance, exit, entryPath, exitPath,
     toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem,
     findStations: (type) => stations.filter((s) => s.type === type),
     // lane 3 extras

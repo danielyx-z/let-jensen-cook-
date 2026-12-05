@@ -20,14 +20,14 @@ document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(CONFIG.COLORS.bg);
-scene.fog = new THREE.Fog(CONFIG.COLORS.bg, 22, 40);
+scene.fog = new THREE.Fog(CONFIG.COLORS.bg, 34, 70);
 
 scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x3a1f4a, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.8);
 sun.position.set(5, 14, 9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 40 });
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 });
 sun.shadow.bias = -0.0005;
 scene.add(sun);
 

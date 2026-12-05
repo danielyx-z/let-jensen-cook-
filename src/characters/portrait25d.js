@@ -116,16 +116,20 @@ export function createPortraitModel(look) {
   blob.position.y = 0.012;
   group.add(blob);
 
+  // Close-up photos can override their card size so their heads don't tower over
+  // the 3D customers. baseY is still kept just below the pass counter.
+  const H = e.height ?? (e.fullBody ? HEIGHT_FULL : HEIGHT_CUT);
+  const cardTop = e.top ?? HEIGHT_FULL;
+  const baseY = cardTop - H;
+
   // Order bubbles hang here, same contract as createCustomerModel.
   const anchor = new THREE.Object3D();
-  anchor.position.set(0, HEIGHT_FULL + 0.22, 0);
+  anchor.position.set(0, cardTop + 0.22, 0);
   anchor.userData.anchor = true;
   group.add(anchor);
   group.userData.bubbleAnchor = anchor;
   group.userData.look = look;
 
-  const H = e.fullBody ? HEIGHT_FULL : HEIGHT_CUT;
-  const baseY = HEIGHT_FULL - H;
   const s = H / e.body.h;                           // world units per texture pixel
   const toLocal = (x, y) => [(x - e.body.w / 2) * s, (e.body.h - y) * s + baseY];
 

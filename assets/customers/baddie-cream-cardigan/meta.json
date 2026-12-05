@@ -1,0 +1,22 @@
+{
+  "id": "baddie-cream-cardigan",
+  "archetype": "baddie",
+  "dir": "baddie-cream-cardigan",
+  "source": "cream-cardigan.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 631,
+    "h": 1024
+  },
+  "head": {
+    "x": 111,
+    "y": 29,
+    "w": 369,
+    "h": 253
+  },
+  "pivot": [
+    247.3,
+    263.0
+  ]
+}

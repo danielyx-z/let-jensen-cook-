@@ -32,7 +32,7 @@ export const CONFIG = {
   // Camera framing (used by updateCamera in main.js). elev = sin of the pitch angle.
   // aspect = viewport aspect below which the camera starts pulling back to keep the width.
   CAMERA: {
-    solo:  { follow: 0.08, offsetZ: -1.9, clampX: 1, clampZ: [-2.4, -1.4], dist: 19.5, elev: 0.7, fov: 40, aspect: 1.75 },
+    solo:  { follow: 0.08, offsetZ: -3.6, clampX: 1, clampZ: [-4.2, -3.0], dist: 23, elev: 0.76, fov: 40, aspect: 1.75 },
     split: { follow: 1, offsetZ: -0.5, clampX: 4.6, clampZ: [-3.6, 1.5], dist: 12.5, elev: 0.82, fov: 46, aspect: 0.85 },
   },
 
@@ -43,7 +43,7 @@ export const CONFIG = {
 
   COLORS: {
     // "blister-card toy" palette (matches src/ui/style.css tokens)
-    bg: 0x9fd6ff,          // sky
+    bg: 0xd8ccb4,          // fab hall haze (matches the concrete floor)
     floorA: 0xfff4dc,      // paper tile
     floorB: 0x4f86ff,      // cobalt tile (a touch lighter than --cobalt)
     sidewalk: 0xd8cfe6,

@@ -172,7 +172,7 @@ export function createCustomers(ctx) {
     const c = {
       id, resume, look, model, bubble, bar, label: null, bubbleText: '',
       spot: spot.index, spotPos: spot,
-      path: [{ x: spot.x, z: kitchen.entrance.z }, { x: spot.x, z: spot.z }],
+      path: kitchen.entryPath ? kitchen.entryPath(spot) : [{ x: spot.x, z: kitchen.entrance.z }, { x: spot.x, z: spot.z }],
       order: { tier: resume.tier },
       verdict: judge(resume, rule),
       approved: false, reviewedBy: null,
@@ -189,7 +189,7 @@ export function createCustomers(ctx) {
     c.state = 'leaving';
     c.mood = mood;
     c.emote = 1.2; // show happy/angry in place briefly before walking off
-    c.path = [{ x: c.spotPos.x, z: kitchen.exit.z }, { x: kitchen.exit.x, z: kitchen.exit.z }];
+    c.path = kitchen.exitPath ? kitchen.exitPath(c.spotPos) : [{ x: c.spotPos.x, z: kitchen.exit.z }, { x: kitchen.exit.x, z: kitchen.exit.z }];
     c.bar.set(-1);
     if (c.label) c.label.visible = false;
     review.cancelFor(c);

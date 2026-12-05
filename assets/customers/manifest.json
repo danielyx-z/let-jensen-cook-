@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "customers": [
+    {
+      "id": "baddie-bunny-pendant",
+      "archetype": "baddie",
+      "dir": "baddie-bunny-pendant",
+      "source": "bunny-pendant.jpg",
+      "fullBody": false,
+      "headFrom": "override",
+      "body": {
+        "w": 829,
+        "h": 1024
+      },
+      "head": {
+        "x": 33,
+        "y": 0,
+        "w": 668,
+        "h": 733
+      },
+      "pivot": [
+        414.6,
+        679.0
+      ]
+    },
+    {
+      "id": "baddie-cream-cardigan",
+      "archetype": "baddie",
+      "dir": "baddie-cream-cardigan",
+      "source": "cream-cardigan.jpg",
+      "fullBody": false,
+      "headFrom": "face",
+      "body": {
+        "w": 631,
+        "h": 1024
+      },
+      "head": {
+        "x": 111,
+        "y": 29,
+        "w": 369,
+        "h": 253
+      },
+      "pivot": [
+        247.3,
+        263.0
+      ]
+    },
+    {
+      "id": "baddie-long-black-fringe",
+      "archetype": "baddie",
+      "dir": "baddie-long-black-fringe",
+      "source": "long-black-fringe.jpg",
+      "fullBody": false,
+      "headFrom": "face",
+      "body": {
+        "w": 1024,
+        "h": 1024
+      },
+      "head": null,
+      "pivot": null
+    },
+    {
+      "id": "baddie-navy-halter",
+      "archetype": "baddie",
+      "dir": "baddie-navy-halter",
+      "source": "navy-halter.jpg",
+      "fullBody": false,
+      "headFrom": "face",
+      "body": {
+        "w": 728,
+        "h": 1024
+      },
+      "head": {
+        "x": 104,
+        "y": 18,
+        "w": 524,
+        "h": 413
+      },
+      "pivot": [
+        282.9,
+        399.7
+      ]
+    },
+    {
+      "id": "baddie-red-floral",
+      "archetype": "baddie",
+      "dir": "baddie-red-floral",
+      "source": "red-floral.webp",
+      "fullBody": false,
+      "headFrom": "override",
+      "body": {
+        "w": 1154,
+        "h": 1024
+      },
+      "head": {
+        "x": 133,
+        "y": 0,
+        "w": 901,
+        "h": 745
+      },
+      "pivot": [
+        576.9,
+        689.6
+      ]
+    },
+    {
+      "id": "baddie-silver-holo",
+      "archetype": "baddie",
+      "dir": "baddie-silver-holo",
+      "source": "silver-holo.jpg",
+      "fullBody": false,
+      "headFrom": "face",
+      "body": {
+        "w": 743,
+        "h": 1024
+      },
+      "head": {
+        "x": 163,
+        "y": 15,
+        "w": 563,
+        "h": 473
+      },
+      "pivot": [
+        420.9,
+        452.9
+      ]
+    }
+  ]
+}

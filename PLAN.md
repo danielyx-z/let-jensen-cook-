@@ -8,7 +8,7 @@
 
 **Let Jensen Cook** is an Overcooked-style party game set in a GPU kitchen. You build graphics cards, vet the buyer and ship before they walk. Customers queue at the pass counter, each with a GPU order and a **resume**. Cooks read the resume and **approve or deny** the buyer. Approved orders get built from parts across the kitchen, boxed and delivered for cash and tips. A shift lasts **4 minutes** and ends with **1 to 3 stars**.
 
-Tone: chaotic, funny, fast. Chunky low-poly 3D with a "fab meets 50s diner" look. The UI and scene share one bright **blister-card toy packaging** style (see §7a). No neon or glow look: the user rejected it.
+Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-style **fab hall** (concrete floor, safety stripes, steel columns, gas tanks, crane, racks, pallets, forklift). Customers enter a **visitor pickup lounge** through IN/OUT doors and queue at the pass. No street or outdoor setting: GPUs are made in a factory. The UI and scene share one bright **blister-card toy packaging** style (see §7a). No neon or glow look: the user rejected it.
 
 ---
 
@@ -107,7 +107,7 @@ src/kitchen/                LANE 3: kitchen mechanics & visuals
   stations.js               station types: behaviour + meshes
   hazards.js                fire, spread, extinguisher spray, conveyor reversals
   particles.js              pooled particles (smoke, flames, spray, sparks, dust)
-  decor.js                  storefront, sign, walls
+  decor.js                  fab hall, visitor lounge (IN/OUT doors, price board), sign, walls
   items.js                  parts, combine rules, GPU tiers, item meshes
   interact.js               grab / work rules
   kitchen.js                builds the level, grid queries, collision, placement
@@ -157,7 +157,7 @@ Set `busy = true` to freeze a cook (resume reading). After acting on a key press
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
+plus `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
 Station extras: `fire, dir, beltT, label, anim`; defs may add an `animate(st, dt, t)` hook.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
 
