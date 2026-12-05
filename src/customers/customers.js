@@ -18,7 +18,7 @@ import { gpuTier } from '../kitchen/items.js';
 import { createCustomerModel, randomLook } from '../characters/customerModel.js';
 import { createPortraitModel, pickPortrait } from '../characters/portrait25d.js';
 import { generateResume, judge, pickRule, RULE_FOOTER } from './resumes.js';
-import { createReviewUI, injectCSS } from './reviewUI.js';
+import { createReviewUI } from './reviewUI.js';
 
 // Tuning for this lane (kept here so lane 2 doesn't need to edit core config).
 const T = {
@@ -64,40 +64,13 @@ const LINES = {
   walkout: ['{name} walked out!', '{name} got tired of waiting.', '{name} left a one-star review.'],
 };
 
-const ORDERS_CSS = `
-#orders .ticket { padding-top: 0; overflow: visible; }
-#orders .ticket .tk-band { margin: 0 -12px 6px; height: 12px; background: var(--tier); border-bottom: var(--stroke) solid var(--ink);
-  border-radius: 11px 11px 0 0; }
-#orders .ticket .tk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#orders .ticket .tk-st { font-family: var(--display); font-size: 12px; padding: 2px 8px 0; border: 2px solid var(--ink);
-  border-radius: 999px; white-space: nowrap; background: var(--bubble); }
-#orders .ticket.st-needsReview .tk-st { background: var(--p2); color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
-  animation: tk-nudge 1.1s ease-in-out infinite; }
-#orders .ticket.st-reviewing .tk-st { background: var(--sun); }
-#orders .ticket.st-approved .tk-st { background: var(--p1); }
-#orders .ticket small { text-transform: none; }
-#orders .ticket .pbar i.mid { background: var(--sun); } #orders .ticket .pbar i.low { background: var(--tomato); }
-#orders .ticket.low { animation: tk-shake .45s ease-in-out infinite; }
-@keyframes tk-nudge { 50% { transform: rotate(-4deg) scale(1.08); } }
-@keyframes tk-shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
-#rule-badge { position: absolute; top: 30px; right: 18px; width: 232px; z-index: 5; padding: 10px 12px 10px; display: none;
-  transform: rotate(2deg); }
-#rule-badge .rb-k { display: block; font-size: 15px; margin-bottom: 4px; }
-#rule-badge .rb-t { display: block; font-size: 19px; line-height: 1.05; }
-#rule-badge small { display: block; font-size: 12px; line-height: 1.2; margin-top: 4px; color: var(--ink); }
-#rule-badge.fresh { animation: drop .6s var(--pop); }
-body:has(#review .rv-right) #rule-badge { opacity: 0; transition: opacity .2s; }
-`;
-
-// tier colour bands, from the shared UI palette (not the 3D neon colours)
-const TIER_CSS = { potato: '#d9a55b', gamer: 'var(--cobalt)', ai: 'var(--tomato)' };
-const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'RESUME?', reviewing: 'READING', approved: 'APPROVED' };
+const TIER_CSS = { potato: 'var(--warning)', gamer: '#9cc9f9', ai: 'var(--signal)' };
+const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'REVIEW', reviewing: 'READING', approved: 'APPROVED' };
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const fill = (s, c) => s.replace('{name}', c.resume.name.split(' ')[0]);
 
 export function createCustomers(ctx) {
   const { bus, kitchen } = ctx;
-  injectCSS('lane2-orders-css', ORDERS_CSS);
   const review = createReviewUI(ctx);
   const list = [];
   const params = new URLSearchParams(location.search);
@@ -114,13 +87,12 @@ export function createCustomers(ctx) {
   if (!ordersEl) { ordersEl = document.createElement('div'); ordersEl.id = 'orders'; hudEl.appendChild(ordersEl); }
   const badge = document.createElement('div');
   badge.id = 'rule-badge';
-  badge.className = 'card sun tab';
+  badge.className = 'card';
   hudEl.appendChild(badge);
 
   function showRule() {
-    badge.innerHTML = `<span class="rb-t display">${rule.title}</span><small>${rule.text} ${RULE_FOOTER}</small>`;
+    badge.innerHTML = `<span class="caption">Screening policy</span><strong class="rb-t">${rule.title}</strong><small>${rule.text} ${RULE_FOOTER}</small>`;
     badge.style.display = 'block';
-    badge.classList.remove('fresh'); void badge.offsetWidth; badge.classList.add('fresh');
   }
 
   bus.on('shift:start', ({ shift }) => {
@@ -248,7 +220,7 @@ export function createCustomers(ctx) {
   // ---- orders HUD
   let uiTimer = 0;
   // Keyed DOM: tickets are created once (customers arrive in list order, so appending keeps
-  // the order) and then only patched, so their hang-in animation doesn't replay every tick.
+  // the order) and then only patched, so their entrance animation doesn't replay every tick.
   const tickets = new Map(); // customer id -> { el, st, sm, bar, key }
   function renderOrders() {
     const live = list.filter((c) => c.state !== 'leaving');
@@ -259,8 +231,7 @@ export function createCustomers(ctx) {
       if (!tk) {
         const el = document.createElement('div');
         el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
-        el.innerHTML = `<div class="tk-band"></div>
-          <div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
+        el.innerHTML = `<div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
           <small></small><div class="pbar"><i></i></div>`;
         tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '' };
         tickets.set(c.id, tk);
@@ -330,7 +301,7 @@ export function createCustomers(ctx) {
         else mood = frac < T.IMPATIENT_AT ? 'impatient' : 'waiting';
         c.model.update(dt, mood);
 
-        if (c.state === 'needsReview') setBubble(c, 'RESUME?', '#ff3fb4');
+        if (c.state === 'needsReview') setBubble(c, 'REVIEW', '#ff3fb4');
         else if (c.state === 'reviewing') setBubble(c, 'READING...', '#ffd166');
         else if (c.state === 'approved') setBubble(c, GPU_TIERS[c.order.tier].name, hex(GPU_TIERS[c.order.tier].color));
         if (c.state !== 'leaving' && c.state !== 'walking') {

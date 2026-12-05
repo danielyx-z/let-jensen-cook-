@@ -306,7 +306,6 @@ export function createKitchen(ctx) {
       tickFlights(dt);
       tickSquash(dt);
       particles.update(dt);
-      decor.update(dt);
     },
 
     reset() {

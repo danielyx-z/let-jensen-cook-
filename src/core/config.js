@@ -42,19 +42,18 @@ export const CONFIG = {
   STAR_CASH: [250, 600, 1000],
 
   COLORS: {
-    // "blister-card toy" palette (matches src/ui/style.css tokens)
-    bg: 0xd8ccb4,          // fab hall haze (matches the concrete floor)
-    floorA: 0xfff4dc,      // paper tile
-    floorB: 0x4f86ff,      // cobalt tile (a touch lighter than --cobalt)
+    bg: 0x859ba5,
+    floorA: 0xb3c2c7,
+    floorB: 0xaabcc3,
     sidewalk: 0xd8cfe6,
-    counter: 0xff5a36,     // tomato cabinets
-    counterTop: 0xfff4dc,  // paper worktops
+    counter: 0x526c78,
+    counterTop: 0xd3dde0,
     neonCyan: 0x2f6bff,    // (legacy key names) cobalt
     neonPink: 0xff4fa3,    // pink
     neonGreen: 0x35c46a,   // green
     p1: 0x35c46a,
     p2: 0xff4fa3,
-    wall: 0xffd23f,        // sun-yellow walls
+    wall: 0xb0c1c9,
     fire: 0xff5a1a,
     ink: 0x1c1a2e,
     sun: 0xffd23f,
