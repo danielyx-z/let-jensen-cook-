@@ -1,7 +1,7 @@
 // Static fab hall, production floor and visitor pickup area.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CONFIG, GPU_TIERS } from '../core/config.js';
+import { CONFIG, GPU_MODELS, GPU_TIERS } from '../core/config.js';
 import { box, cyl, ball, at } from '../core/gfx.js';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -161,12 +161,14 @@ export function buildDecor(parent, { W, H, T }) {
   board.position.set(0, 1.85, wallZ + 0.2);
   board.add(at(box(4.3, 1.5, 0.08, INK), 0, 0, 0));
   board.add(at(box(4.1, 1.3, 0.1, steel), 0, 0, 0.01));
-  const menuColors = { potato: 0xd9a55b, gamer: 0xbfe6ff, ai: 0xb4f3df };
-  const menu = Object.entries(GPU_TIERS).map(([tier, { name, pay }]) =>
-    [name.toUpperCase(), `$${pay}`, menuColors[tier]]);
-  menu.forEach(([n, pr, c], i) => {
-    const w = signText(n, c, 0.34); w.position.set(-0.5, 0.42 - i * 0.42, 0.07); board.add(w);
-    const q = signText(pr, COL.sun, 0.34); q.position.set(1.55, 0.42 - i * 0.42, 0.07); board.add(q);
+  const rowColors = [0xd9a55b, 0xbfe6ff, 0xb4f3df];
+  Object.entries(GPU_TIERS).forEach(([tier, { pay }], i) => {
+    const y = 0.42 - i * 0.42;
+    const text = GPU_MODELS[tier].map((name) => name.replace(/^(GeForce|NVIDIA) /, '')).join(' / ');
+    const row = signText(text, rowColors[i], 0.26);
+    row.scale.x = Math.min(1, 3.05 / row.userData.width);
+    board.add(at(row, -0.4, y, 0.07));
+    board.add(at(signText(`$${pay}`, COL.sun, 0.29), 1.55, y, 0.07));
   });
   root.add(board);
   // fab windows in the outer wall panels

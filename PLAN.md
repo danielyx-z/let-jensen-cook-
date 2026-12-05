@@ -6,7 +6,7 @@
 
 ## 1. The game in one paragraph
 
-**Let Jensen Cook** is an Overcooked-style party game set in a GPU kitchen. You build graphics cards, vet the buyer and ship before they walk. Customers queue at the pass counter, each with a GPU order and a **resume**. Cooks read the resume and **approve or deny** the buyer. Approved orders get built from parts across the kitchen, boxed and delivered for cash and tips. A shift lasts **4 minutes** and ends with **1 to 3 stars**.
+**Let Jensen Cook** is an Overcooked-style party game set in a GPU kitchen. You build graphics cards, vet the buyer and ship before they walk. The campaign spans three shifts that end when the clock runs out or the queue is cleared. Day 1 clears all orders for manufacturing. Day 2 adds employer screening. Day 3 checks the final recipient and compares the order with the résumé. Shifts share a kitchen, with news between days and a combined rating at the end.
 
 Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-style **fab hall** (concrete floor, safety stripes, steel columns, gas tanks, crane, racks, pallets, forklift). Customers enter a **visitor pickup lounge** through IN/OUT doors and queue at the pass. No street or outdoor setting: GPUs are made in a factory. The UI and scene share one bright **blister-card toy packaging** style (see §7a). No neon or glow look: the user rejected it.
 
@@ -14,24 +14,26 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 2. Core loop
 
-1. A **customer walks up** to the back counter with an order (a GPU tier) and a resume.
-2. A cook goes to a **RESUMES** desk and reads it. That cook **stands still while reading**.
+1. A **customer walks up** to the back counter with a GPU order. Orders can request multiple boxed cards.
+2. On Days 2 and 3, a cook goes to the **RESUMES** desk to review the order. That cook **stands still while reading**.
 3. **Approve or deny.**
    - Good approval: the order is now active, so build it.
    - Bad approval (scalper, villain, rule breaker): lose **reputation**.
    - Wrongly denying a legit customer: **lost sale** (and a small rep hit).
 4. **Build the GPU** (see §3).
-5. Drop the boxed card at a **PICKUP** window to earn **cash plus a tip** (faster delivery means a bigger tip).
+5. Drop each boxed card at a **PICKUP** window to earn cash and, on a valid order, a tip based on the customer's remaining patience. The order stays open until its quantity is filled.
 6. Customers who wait too long **walk out**, which costs rep.
 
 ## 3. GPU assembly
 
+[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the implemented soldering task and the plan for the remaining stations.
+
 ```
 ETCHER: grab at an empty etcher = load a wafer + etch (auto, 3s) ─▶ chip ──┐
           └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
-Board crate ─────────────────────────▶ SOLDER station: board + chip = bare GPU
-VRAM crate  ─────────────────────────▶ SOLDER: +VRAM (max 2, before cooler)
-Fan / Liquid crate ──────────────────▶ any counter: + cooler
+Board crate ─────────────────────────▶ SOLDER: complete three joints to make a bare GPU
+VRAM crate  ─────────────────────────▶ SOLDER: one joint per VRAM module (max 2)
+Fan / Liquid crate ──────────────────▶ assembly counter: + cooler
                                        ▼
                          BOX IT (hold Work 1.2s, needs a cooler)
                                        ▼
@@ -41,11 +43,11 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 | Tier | Recipe | Base pay |
 |---|---|---|
-| **Potato P1** | chip + board + fan | $40 |
-| **Gamer GX-90** | + 1 VRAM (fan) | $90 |
-| **AI Monster X1** | + 2 VRAM + **liquid** cooling | $200 |
+| **GeForce RTX 5060** | chip + board + fan | $40 |
+| **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $90 |
+| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM + **liquid** cooling | $200 |
 
-2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. All GPU names and brands are **made up**. Never use real logos or trademarks.
+2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. GPU orders use real NVIDIA model names with arcade recipes and payouts.
 
 ## 4. Kitchen chaos (hazards)
 
@@ -54,9 +56,13 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 ## 5. Customers & resumes
 
+Campaign cases live in `src/customers/campaign.js`. On Day 2, compare the current employer against the displayed blacklist. Day 3 adds the final recipient and requires the current employer and intended use to match on the two documents. Past jobs are background. Incorrect approvals immediately cost reputation and 15 points of Trump Patience. Day 1's scripted news costs 20 points once. The meter carries over and caps the final star rating below 70% and 40%.
+
+The original arcade shift is available with `?rule=<id>`. Its randomly generated applications follow the rules below.
+
 Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
 
-- A **rule card** changes each shift, e.g. "No crypto miners", "AI Monster needs a real lab", "Budget must cover the card".
+- A **rule card** changes each shift, e.g. "No crypto miners", "High-end GPU orders need a real lab", "Budget must cover the card".
 - Some customers are **scalpers or villains in disguise**, with **clues hidden in the resume** (e.g. a budget far above the card price, "references: my other 40 accounts", a fun fact about reselling, an intended use that contradicts the job). Some clues should also be **visible on the character model** (sunglasses indoors, trench coat, cash bag).
 - **Customer cast**: the main crowd is stylish **"baddie"** fashion customers (big hair, hoops, statement nails, crop jackets, platform sneakers, phone in hand, designer-ish bag), plus gamers, lab researchers, crypto miners, scalpers and villains. Art rules: cartoon, chunky, confident and fun. **Not sexualized and no ethnic caricature.** Style comes from outfits, hair and accessories.
 
@@ -70,9 +76,9 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 | **P2: Intern** (original character: orange hoodie, backwards cap, lanyard) | Arrows | **.** | **/** |
 
 - **Solo**: full screen, and the camera drifts toward the cook.
-- **Co-op**: one keyboard, **side-by-side split screen**, a shared kitchen and a camera following each cook.
+- **Co-op**: one keyboard, one shared fab camera and compact task panels.
 - Either cook can review resumes. While reading, `player.busy = true` freezes that cook, and their grab/work keys drive the review UI.
-- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` forces a rule card. The game context is on `window.__game` for console debugging.
+- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` starts the four-minute arcade shift with a forced rule card. The game context is on `window.__game` for console debugging.
 
 ## 7. Tech
 
@@ -95,7 +101,7 @@ The user rejected the dark neon/glow look. Everything is **printed card stock**:
 
 ```
 index.html                  import map + DOM layers (#app, #hud, #review, #overlay)
-src/main.js                 CORE: renderer, lights, cameras, split screen, loop, shift lifecycle
+src/main.js                 CORE: renderer, lights, shared camera, loop, shift lifecycle
 src/core/config.js          CORE: tuning (timings, colors), key bindings, GPU_TIERS
 src/core/bus.js             CORE: event bus
 src/core/input.js           CORE: keyboard (isDown / wasPressed / consume)
@@ -141,9 +147,11 @@ ctx = {
   customers,   // see Customers API
   hud,
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
-  startShift(mode),    // 1 or 2
+  startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
+  nextDay(),          // advances from campaign results after Day 1 or 2
 }
-state = { phase: 'title'|'playing'|'over', mode, timeLeft, cash, rep (0..100), delivered, shift }
+state = { phase: 'title'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
+          dayNumber, day, trumpPatience, results } // dayNumber is 0 in arcade mode
 ```
 Update order each frame while playing: **players → kitchen → customers**, then the HUD, then render, then `input.endFrame()`.
 
@@ -157,7 +165,8 @@ Set `busy = true` to freeze a cook (resume reading). After acting on a key press
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `stationHint(player)` (contextual action text for the operator HUD, or an empty string),
+plus `stationHint(player)` (contextual action text for the operator HUD, or an empty string) and
+`updateGuidance(dt)` (called after the customer update to synchronize the guide with Dispatch),
 `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
 Station extras: `fire, dir, beltT, label, anim`; defs may add an `animate(st, dt, t)` hook.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
@@ -169,7 +178,8 @@ createCustomers(ctx) -> {
   tryDeliver(item, player) -> bool,  // boxed GPU at PICKUP; true = accepted (kitchen disposes the item)
   openReview(player),                 // grab pressed at a RESUMES desk
   list,                               // current customers (read-only for others)
-  rule, spawned,                      // today's rule card, customers spawned this shift
+  dispatchOrder,                      // actionable order highlighted in Dispatch, or undefined
+  rule, spawned, finishedDay,          // current rules, spawn count, and whether the campaign queue is cleared
 }
 ```
 
@@ -190,7 +200,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 |---|---|---|
 | `shift:start` | `{mode, shift}` | core |
 | `shift:end` | `{cash, rep, delivered}` | core |
-| `score:add` | `{cash, rep, reason}` | anyone (core applies it) |
+| `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |
 | `item:pickup` / `item:place` / `item:combine` / `item:trashed` | `{player, station, item}` (`player` null when a belt combines) | kitchen |
 | `item:conveyed` / `item:burned` / `item:thrown` | `{station, from, item}` / `{station, item}` / `{player, item, station}` | kitchen |

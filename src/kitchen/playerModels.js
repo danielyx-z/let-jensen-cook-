@@ -14,15 +14,15 @@ function pivot(x, y, z, ...children) {
 }
 
 /** Legs + shoes (pivot at the hip) and arms + hands (pivot at the shoulder). */
-function limbs(g, { pants, shoe, shoeTrim, sleeve, cuff, skin }) {
+function limbs(g, { pants, shoe, shoeTrim, sleeve, cuff, skin, sleeveFinish }) {
   const leg = (x) => pivot(x, 0.46, 0,
     at(box(0.19, 0.36, 0.21, pants), 0, -0.2, 0),
     at(box(0.22, 0.12, 0.3, shoe), 0, -0.4, 0.04),
     at(box(0.23, 0.035, 0.31, shoeTrim), 0, -0.455, 0.04),
   );
   const arm = (x) => pivot(x, 0.98, 0,
-    at(box(0.17, 0.4, 0.2, sleeve), 0, -0.18, 0),
-    at(box(0.18, 0.06, 0.21, cuff), 0, -0.39, 0),
+    at(box(0.17, 0.4, 0.2, sleeve, sleeveFinish), 0, -0.18, 0),
+    at(box(0.18, 0.06, 0.21, cuff, sleeveFinish), 0, -0.39, 0),
     at(ball(0.095, skin, undefined, 0), 0, -0.47, 0.01),
   );
   const legL = leg(-0.12), legR = leg(0.12), armL = arm(-0.39), armR = arm(0.39);
@@ -38,56 +38,73 @@ function eye(x, y, z, size = 0.075) {
   return e;
 }
 
-/** Player 1: cartoon chef "Jensen" — black leather jacket, grey hair, glasses, chef hat. */
+/** Jensen: swept silver hair, rectangular glasses, and a black moto jacket. */
 export function buildChef() {
   const g = new THREE.Group();
+  const leather = { rough: 0.38, metal: 0.08 };
+  const hardware = { rough: 0.32, metal: 0.55 };
+  const black = 0x17191e;
+  const silver = 0xaeb8c4;
   const parts = limbs(g, {
-    pants: 0x23232b, shoe: 0x111111, shoeTrim: 0x3a3a3a,
-    sleeve: 0x141416, cuff: 0x0a0a0a, skin: SKIN_A,
+    pants: 0x282b32, shoe: 0x121316, shoeTrim: 0x373a42,
+    sleeve: black, cuff: 0x242730, skin: SKIN_A, sleeveFinish: leather,
   });
 
-  // torso: leather jacket with lapels, zip and white tee
   const body = pivot(0, 0.46, 0);
-  const LEATHER = { rough: 0.32, metal: 0.25 };
-  body.add(at(box(0.64, 0.56, 0.4, 0x141416, LEATHER), 0, 0.3, 0));
-  body.add(at(box(0.66, 0.08, 0.42, 0x0a0a0c, LEATHER), 0, 0.04, 0));              // waistband
-  body.add(at(box(0.2, 0.46, 0.02, 0xf2f2f2), 0, 0.34, 0.205));                       // tee
-  body.add(at(box(0.11, 0.36, 0.03, 0x1d1d22, LEATHER), -0.14, 0.38, 0.21));         // lapels
-  body.add(at(box(0.11, 0.36, 0.03, 0x1d1d22, LEATHER), 0.14, 0.38, 0.21));
-  body.add(at(box(0.015, 0.42, 0.035, 0xb8c0cc, { metal: 0.9, rough: 0.3 }), -0.09, 0.3, 0.212)); // zipper
-  body.add(at(box(0.68, 0.1, 0.44, 0x1d1d22, LEATHER), 0, 0.56, -0.02));            // collar
-  body.add(at(box(0.08, 0.06, 0.02, 0x76ff3a, { emissive: 0x76ff3a, emissiveIntensity: 0.8 }), 0.2, 0.42, 0.212)); // tiny green pin
+  const torso = cyl(0.38, 0.31, 0.57, 8, black, leather);
+  torso.rotation.y = Math.PI / 8;
+  torso.scale.z = 0.62;
+  body.add(at(torso, 0, 0.3, 0));
+  body.add(at(box(0.24, 0.28, 0.02, 0x444852), 0, 0.43, 0.214));
+  body.add(at(cyl(0.13, 0.15, 0.1, 10, SKIN_A), 0, 0.59, 0));
+  for (const side of [-1, 1]) {
+    const lapel = box(0.12, 0.28, 0.045, 0x2b2e36, leather);
+    lapel.rotation.z = side * 0.48;
+    body.add(at(lapel, side * 0.14, 0.46, 0.237));
+    const snap = cyl(0.024, 0.024, 0.012, 8, silver, hardware);
+    snap.rotation.x = Math.PI / 2;
+    body.add(at(snap, side * 0.17, 0.48, 0.266));
+    const pocket = box(0.13, 0.015, 0.018, silver, hardware);
+    pocket.rotation.z = side * 0.27;
+    body.add(at(pocket, side * 0.215, 0.2, 0.205));
+  }
+  const zipper = box(0.023, 0.38, 0.019, silver, hardware);
+  zipper.rotation.z = -0.18;
+  body.add(at(zipper, 0.035, 0.245, 0.24));
+  body.add(at(box(0.047, 0.067, 0.025, silver, hardware), 0.061, 0.405, 0.25));
+  body.add(at(box(0.26, 0.06, 0.03, 0x30343c, leather), 0, 0.08, -0.205));
   g.add(body);
 
-  // head
-  const head = pivot(0, 1.08, 0);
-  head.add(at(box(0.5, 0.46, 0.46, SKIN_A), 0, 0.24, 0));
-  head.add(at(box(0.08, 0.1, 0.06, SKIN_A), -0.27, 0.22, 0));                        // ears
-  head.add(at(box(0.08, 0.1, 0.06, SKIN_A), 0.27, 0.22, 0));
-  // grey swept-back hair: sides + top tuft peeking under the hat
-  head.add(at(box(0.52, 0.14, 0.4, 0xb5b5bb), 0, 0.42, -0.05));
-  head.add(at(box(0.06, 0.2, 0.36, 0x9a9aa2), -0.26, 0.32, -0.04));
-  head.add(at(box(0.06, 0.2, 0.36, 0x9a9aa2), 0.26, 0.32, -0.04));
-  head.add(at(box(0.3, 0.07, 0.1, 0xc8c8ce), 0.08, 0.47, 0.2));
-  // glasses: thick black frames + lens glint
-  for (const x of [-0.12, 0.12]) {
-    head.add(at(box(0.17, 0.13, 0.025, 0x0c0c0e), x, 0.27, 0.235));
-    head.add(at(box(0.12, 0.08, 0.02, 0x9fd8ff, { metal: 0.6, rough: 0.1, emissive: 0x2a5a7a, emissiveIntensity: 0.3 }), x, 0.27, 0.245));
-    head.add(eye(x, 0.27, 0.25, 0.05));
+  const head = pivot(0, 1.09, 0);
+  const face = cyl(0.265, 0.195, 0.43, 8, SKIN_A);
+  face.rotation.y = Math.PI / 8;
+  face.scale.z = 0.88;
+  head.add(at(face, 0, 0.235, 0));
+  for (const side of [-1, 1]) {
+    head.add(at(ball(0.063, SKIN_A), side * 0.247, 0.22, 0.004));
+    const temple = box(0.023, 0.02, 0.22, black);
+    head.add(at(temple, side * 0.219, 0.284, 0.106));
+    const x = side * 0.114;
+    head.add(eye(x, 0.28, 0.222, 0.044));
+    for (const y of [0.24, 0.319]) head.add(at(box(0.2, 0.018, 0.024, black), x, y, 0.234));
+    for (const edge of [-0.093, 0.093]) head.add(at(box(0.018, 0.08, 0.024, black), x + edge, 0.28, 0.234));
+    const brow = box(0.126, 0.021, 0.02, 0x646971);
+    brow.rotation.z = -side * 0.08;
+    head.add(at(brow, x, 0.358, 0.219));
   }
-  head.add(at(box(0.07, 0.025, 0.02, 0x0c0c0e), 0, 0.29, 0.24));                    // bridge
-  head.add(at(box(0.13, 0.025, 0.02, 0x7a7a80), -0.12, 0.37, 0.235));               // brows
-  head.add(at(box(0.13, 0.025, 0.02, 0x7a7a80), 0.12, 0.37, 0.235));
-  head.add(at(box(0.06, 0.08, 0.06, 0xe8a888), 0, 0.2, 0.25));                      // nose
-  head.add(at(box(0.18, 0.035, 0.02, 0x6a2a2a), 0, 0.11, 0.232));                   // big grin
-  head.add(at(box(0.14, 0.02, 0.021, 0xffffff), 0, 0.122, 0.233));
-  // chef toque: band + puffy top
-  head.add(at(cyl(0.24, 0.24, 0.16, 10, 0xffffff), 0, 0.56, 0));
-  for (const [x, z, r] of [[0, 0, 0.22], [-0.13, 0.04, 0.16], [0.13, 0.04, 0.16], [0, -0.12, 0.16]]) {
-    head.add(at(ball(r, 0xffffff, undefined, 1), x, 0.73, z));
-  }
+  const hair = ball(0.265, 0x818892, { rough: 0.66 });
+  hair.scale.set(1.02, 0.62, 1);
+  head.add(at(hair, 0, 0.435, -0.048));
+  const sweep = ball(0.235, 0xc4cbd3, { rough: 0.56 });
+  sweep.scale.set(1.05, 0.43, 0.89);
+  sweep.rotation.z = 0.23;
+  head.add(at(sweep, -0.046, 0.5, 0.023));
+  head.add(at(box(0.048, 0.022, 0.019, black), 0, 0.304, 0.243));
+  head.add(at(ball(0.049, 0xe5a782), 0, 0.217, 0.227));
+  const smile = box(0.12, 0.018, 0.02, 0x734940);
+  smile.rotation.z = 0.08;
+  head.add(at(smile, 0.021, 0.128, 0.201));
   g.add(head);
-
   return { group: g, parts: { ...parts, body, head } };
 }
 

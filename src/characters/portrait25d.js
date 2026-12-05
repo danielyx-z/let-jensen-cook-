@@ -10,7 +10,7 @@ import * as THREE from 'three';
 // and when the game is hosted under a sub-path.
 const BASE = new URL('../../assets/customers/', import.meta.url).href;
 const HEIGHT_FULL = 1.75;  // world units, feet to top of head
-const HEIGHT_CUT = 1.15;   // waist-up shots: shorter card, floated so the head still tops out at 1.75
+const HEIGHT_CUT = 1.75;   // waist-up shots: scaled to full height so heads match the 3D rigs
 const DEPTH = 0.16;        // displacement at the nearest point of the figure (world units)
 const TILT = 0.35;         // 0 = upright card, 1 = fully faces the overhead camera
 const SEG_X = 32, SEG_Y = 64;
@@ -78,6 +78,16 @@ export function pickPortrait(rand, archetype) {
   return pool[Math.floor(rand() * pool.length)];
 }
 
+/** Layers for a front-facing DOM portrait, using the same cutouts as the world model. */
+export function portraitLayers(entry) {
+  if (!entry) return null;
+  const url = new URL(entry.dir + '/', BASE);
+  return {
+    body: new URL('body.webp', url).href,
+    head: entry.head ? new URL('head.webp', url).href : null,
+  };
+}
+
 // ---------- camera facing (runs per camera, right before the card is drawn) ----------
 const _p = new THREE.Vector3(), _f = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion();
@@ -99,12 +109,13 @@ function faceCamera(card, camera, st) {
 }
 
 /** Same contract as createCustomerModel, or null if this look has no usable portrait. */
-export function createPortraitModel(look) {
+export function createPortraitModel(look, { scale = 1 } = {}) {
   const e = byId.get(look.portrait);
   if (!e) return null;
   const a = loadAssets(e);
 
   const group = new THREE.Group();   // moved and turned by customers.js
+  group.scale.setScalar(scale);
   const card = new THREE.Group();    // faces the camera
   const flip = new THREE.Group();    // mirrors to match walking direction
   const sway = new THREE.Group();    // whole-body bob / lean / breathing, pivots at the feet
@@ -210,14 +221,18 @@ export function createPortraitModel(look) {
           snap = 20;
           break;
         case 'reading':
-          nod = 0.22 + Math.sin(t * 0.8) * 0.03;
-          roll = 0.07;
-          yaw = Math.sin(t * 0.6) * 0.1;
+          nod = 0.14 + Math.sin(t * 1.4 + seed) * 0.07;
+          roll = 0.05;
+          yaw = Math.sin(t * 1.2 + seed) * 0.15;
+          bob = Math.sin(t * 1.6 + seed) * 0.021;
+          lean = Math.sin(t * 1.1 + seed) * 0.035;
           break;
         default: // waiting: idle look-around
           yaw = (Math.sin(t * 0.53 + seed) * 0.6 + Math.sin(t * 1.31 + seed * 2) * 0.4) * 0.22;
           roll = Math.sin(t * 0.7 + seed) * 0.05;
-          nod = Math.sin(t * 0.45) * 0.04;
+          nod = Math.sin(t * 0.8) * 0.06;
+          bob = Math.sin(t * 1.8 + seed) * 0.042;
+          lean = Math.sin(t * 1.15 + seed) * 0.054;
       }
       const k = 1 - Math.exp(-dt * snap);
       ease(headPivot.rotation, 'y', yaw, k);

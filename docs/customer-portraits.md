@@ -59,15 +59,24 @@ manual override keyed by the input path relative to `--src`:
 
 ```json
 {
-  "baddie/long-black-fringe.jpg": { "neck": [0.5, 0.28] },
+  "baddie/close-up.jpg": { "neck": [0.5, 0.62], "height": 1.15, "top": 1.72 },
+  "baddie/hand-on-face.jpg": { "noHead": true, "height": 1.15, "top": 1.72 },
   "gamer/cap.jpg": { "noHead": true }
 }
 ```
 
-`neck` is `[x, y]` as a fraction of the cropped image (x from the left, y down from the
-top); `noHead: true` bakes the whole figure into one rigid card.
+- `neck`: `[x, y]` as a fraction of the cropped image (x from the left, y down from the
+  top) — where the head is cut and pivots.
+- `noHead: true`: bake the whole figure into one rigid card. Best when a hand or arm
+  crosses where the neck cut would be.
+- `height` / `top`: optional in-game card size in world units. The defaults are `1.75`
+  for both, so a waist-up card runs from the floor to head height and its photo content
+  matches the 3D rigs. Lower close-up cards (e.g. `1.15` with `top: 1.72`) so their
+  heads don't dwarf the 3D customers; keep `top - height` below the pass counter (about
+  `0.9`) so the cut edge stays hidden.
 
-Rebuild with `--force` after editing an override.
+The next run rebuilds only the images named in `overrides.json`; use `--force` to rebuild
+everything.
 
 ## 4. Output
 
@@ -78,7 +87,7 @@ assets/customers/<archetype>-<name>/
   head.webp          separate head (when found)
   head_depth.png
   preview.jpg
-  meta.json          sizes, pivot, fullBody flag
+  meta.json          sizes, pivot, fullBody flag, optional height/top
 assets/customers/manifest.json
 ```
 

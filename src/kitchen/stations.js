@@ -17,6 +17,9 @@ import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
 import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, recipeForVram } from './items.js';
 
+import { stageSolderPart, takeSolderPart } from './solder.js';
+import { holdItem } from './interact.js';
+
 const C = CONFIG.COLORS;
 const any = () => true;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -54,6 +57,12 @@ function beltUpdate(st, dt, ctx) {
 
   const next = kitchen.stationAt(st.gx + st.dir.x, st.gz + st.dir.z);
   if (!next || next.fire) return; // belt end: item waits at the edge
+  if (next.type === 'solder') {
+    if (!stageSolderPart(next, it, kitchen)) return;
+    kitchen.takeItem(st);
+    ctx.bus.emit('item:conveyed', { station: next, from: st, item: it });
+    return;
+  }
   if (!next.item) {
     if (!next.def.accepts?.(it, next, ctx)) return;
     kitchen.takeItem(st);
@@ -80,14 +89,36 @@ const belt = (dx, dz) => ({ type: 'conveyor', label: null, accepts: any, dir: [d
 export const STATION_DEFS = {
   C: { type: 'counter', label: null, accepts: any },
   S: {
-    type: 'solder', label: 'ASSEMBLY', color: 0xff9f1c, tag: '#ffd23f',
-    accepts: (it) => ['board', 'chip', 'vram'].includes(it.kind) || acceptsGpu(it),
-    reject(st, held) {
-      if (held.kind === 'fan' || held.kind === 'liquid') return 'Attach coolers at COOLING.';
-      const gpu = [st.item, held].find((it) => it?.kind === 'gpu')?.gpu;
-      if (gpu?.cooler) return 'Install VRAM before cooling.';
-      if (gpu?.vram === 2) return 'This GPU already has 2 VRAM.';
-      return 'Combine a chip and board, then add VRAM for the order.';
+    type: 'solder', label: 'SOLDER', color: 0xff9f1c, tag: '#ffd23f',
+    onGrab(st, player, ctx) {
+      if (st.solderTask) { ctx.toast('This fixture is soldering. Use another SOLDER station.', 'info'); return true; }
+      if (player.item) {
+        if (stageSolderPart(st, player.item, ctx.kitchen)) {
+          player.item = null;
+          if (st.solderPart) ctx.toast('Parts ready. Press Work at the solder station.', 'info');
+        } else {
+          const message = st.solderPart ? 'Start soldering the parts already in this fixture.'
+            : player.item.kind === 'fan' || player.item.kind === 'liquid' ? 'Attach coolers at COOLING.'
+            : 'Load a board and chip, or a bare GPU and VRAM.';
+          ctx.toast(message, 'warn');
+        }
+        return true;
+      }
+      if (st.solderPart) {
+        holdItem(player, takeSolderPart(st));
+        return true;
+      }
+      return false;
+    },
+    onWork(st, player, dt, ctx) {
+      if (!ctx.input.wasPressed(player.bindings.work)) return;
+      if (!st.solderPart) {
+        const missing = { board: 'a GPU chip', chip: 'a circuit board', gpu: 'a VRAM module', vram: 'a bare GPU' };
+        const part = missing[st.item?.kind];
+        ctx.toast(part ? `Load ${part} before soldering.` : 'Load a circuit board and GPU chip first.', 'warn');
+        return;
+      }
+      ctx.kitchen.solder.start(st, player);
     },
     animate(st, dt, t) { st.anim.tip.material = Math.sin(t * 9 + st.gx) > 0 ? neon(0xff9f1c, 3) : neon(0xff5a1a, 2); },
   },

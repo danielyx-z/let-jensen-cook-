@@ -12,13 +12,14 @@
 //                                                      \-> leaving (denied)
 // Events: review:open/close (reviewUI), order:approved, order:denied, order:delivered,
 //         customer:left, rule:card.
-import { CONFIG, GPU_TIERS } from '../core/config.js';
+import { CONFIG, GPU_BUILD_LABELS, GPU_TIERS } from '../core/config.js';
 import { rng, makeLabel, makeBar } from '../core/gfx.js';
 import { gpuTier } from '../kitchen/items.js';
 import { createCustomerModel, randomLook } from '../characters/customerModel.js';
 import { createPortraitModel, pickPortrait } from '../characters/portrait25d.js';
 import { generateResume, judge, pickRule, RULE_FOOTER } from './resumes.js';
 import { createReviewUI } from './reviewUI.js';
+import { campaignApplication } from './campaign.js';
 
 // Tuning for this lane (kept here so lane 2 doesn't need to edit core config).
 const T = {
@@ -65,7 +66,7 @@ const LINES = {
 };
 
 const TIER_CSS = { potato: 'var(--warning)', gamer: '#9cc9f9', ai: 'var(--signal)' };
-const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'REVIEW', reviewing: 'READING', approved: 'APPROVED' };
+const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'REVIEW', reviewing: 'READING', approved: 'READY' };
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const fill = (s, c) => s.replace('{name}', c.resume.name.split(' ')[0]);
 
@@ -91,18 +92,24 @@ export function createCustomers(ctx) {
   hudEl.appendChild(badge);
 
   function showRule() {
-    badge.innerHTML = `<span class="caption">Screening policy</span><strong class="rb-t">${rule.title}</strong><small>${rule.text} ${RULE_FOOTER}</small>`;
+    const day = ctx.state.day;
+    const title = day ? `Day ${ctx.state.dayNumber} · ${day.title}` : rule.title;
+    const description = day?.briefing ?? `${rule.text} ${RULE_FOOTER}`;
+    badge.innerHTML = `<strong class="rb-t">${title}</strong><small>${description}</small><small class="rb-lesson" hidden></small>`;
     badge.style.display = 'block';
   }
 
   bus.on('shift:start', ({ shift }) => {
     shiftRand.r = rng((shift * 7919 + ((Math.random() * 1e6) | 0)) >>> 0);
-    rule = pickRule(shift, shiftRand.r, rule?.id, forceRule);
+    rule = ctx.state.day ?? pickRule(shift, shiftRand.r, rule?.id, forceRule);
     showRule();
-    ctx.toast(`Today's rule: ${rule.title}`, 'warn');
+    if (!ctx.state.day) ctx.toast(`Today's rule: ${rule.title}`, 'warn');
     bus.emit('rule:card', { rule });
   });
-  bus.on('shift:end', () => review.closeAll());
+  bus.on('shift:end', () => {
+    review.closeAll();
+    badge.style.display = 'none';
+  });
 
   // ---- 3D bubble over each customer: status label + patience bar
   function setBubble(c, text, color) {
@@ -114,7 +121,7 @@ export function createCustomers(ctx) {
     c.bubble.add(c.label);
   }
 
-  function spawn() {
+  function spawn(customer) {
     const used = new Set(list.filter((c) => c.state !== 'leaving').map((c) => c.spot));
     const free = kitchen.queueSpots.filter((s) => !used.has(s.index));
     if (!free.length) return false;
@@ -122,15 +129,13 @@ export function createCustomers(ctx) {
     const seed = (shiftRand.r() * 2 ** 32) >>> 0;
     const r = rng(seed);
     const id = nextId++;
-    const resume = generateResume(r, rule, id);
-    const look = randomLook(r, resume.archetype);
-    if (resume.bad && 'disguise' in look) look.disguise = look.disguise || resume.disguise;
-    // Main-crowd baddies use the 2.5D photo portraits once they are built. Other
-    // archetypes (and disguised scalpers/villains, whose clue has to be visible)
-    // keep the 3D rig.
-    const portrait = look.archetype === 'baddie' ? pickPortrait(r, 'baddie') : null;
+    const application = customer && campaignApplication(customer, rule, id);
+    const resume = application?.resume ?? generateResume(r, rule, id);
+    const order = application?.order ?? { tier: resume.tier, quantity: 1 };
+    const look = randomLook(r, 'baddie');
+    const portrait = pickPortrait(r, 'baddie');
     if (portrait) look.portrait = portrait.id;
-    const model = (portrait && createPortraitModel(look)) || createCustomerModel(look);
+    const model = (portrait && createPortraitModel(look, { scale: 1.25 })) || createCustomerModel(look);
     model.group.position.set(kitchen.entrance.x, 0, kitchen.entrance.z);
     ctx.scene.add(model.group);
 
@@ -140,13 +145,13 @@ export function createCustomers(ctx) {
     const bar = makeBar(0.7, 0.09);
     bubble.add(bar.object);
 
-    const maxPatience = CONFIG.PATIENCE * T.TIER_PATIENCE[resume.tier];
+    const maxPatience = customer?.patience ?? CONFIG.PATIENCE * T.TIER_PATIENCE[order.tier];
     const c = {
-      id, resume, look, model, bubble, bar, label: null, bubbleText: '',
+      id, resume, look, portrait, model, bubble, bar, label: null, bubbleText: '',
       spot: spot.index, spotPos: spot,
       path: kitchen.entryPath ? kitchen.entryPath(spot) : [{ x: spot.x, z: kitchen.entrance.z }, { x: spot.x, z: spot.z }],
-      order: { tier: resume.tier },
-      verdict: judge(resume, rule),
+      order, remaining: order.quantity, lesson: application?.lesson,
+      verdict: application?.verdict ?? judge(resume, rule),
       approved: false, reviewedBy: null,
       state: 'walking', mood: 'walking',
       patience: maxPatience, maxPatience,
@@ -188,7 +193,7 @@ export function createCustomers(ctx) {
     c.model.dispose();
   }
 
-  const score = (cash, rep, reason) => bus.emit('score:add', { cash, rep, reason });
+  const score = (cash, rep, reason, trumpPatience = 0) => bus.emit('score:add', { cash, rep, reason, trumpPatience });
 
   function decide(player, c, approved) {
     if (c.state !== 'reviewing') return;
@@ -201,13 +206,18 @@ export function createCustomers(ctx) {
       c.mood = 'happy';
       c.emote = 1.0;
       bus.emit('order:approved', { customer: c, correct, player });
-      ctx.toast(`Approved ${c.resume.name}: ${c.resume.tierName}`, 'info');
+      if (ctx.state.day && !correct) {
+        score(0, T.REP_BAD_APPROVE.rule, 'approve-wrong', -15);
+        ctx.toast(`${v.reason} Trump Patience −15`, 'bad');
+      } else {
+        ctx.toast(`Approved ${c.resume.name}: ${GPU_TIERS[c.order.tier].name}`, 'info');
+      }
     } else {
       bus.emit('order:denied', { customer: c, correct, player });
       if (correct) {
         const pool = LINES.goodDeny[v.kind] ?? LINES.goodDeny.rule;
         score(0, T.REP_GOOD_DENY, 'deny-correct');
-        ctx.toast(pool[c.id % pool.length], 'good');
+        ctx.toast(ctx.state.day ? `Correct denial. ${v.reason}` : pool[c.id % pool.length], 'good');
       } else {
         score(0, T.REP_WRONG_DENY, 'deny-wrong');
         ctx.toast(fill(LINES.wrongDeny[c.id % LINES.wrongDeny.length], c), 'bad');
@@ -217,12 +227,28 @@ export function createCustomers(ctx) {
     }
   }
 
+  const isReady = (customer) => customer.state === 'approved' && customer.remaining > 0;
+  // Use the same matching policy for the highlighted ticket and the pickup window.
+  function nextForTier(tier) {
+    let next;
+    for (const customer of list) {
+      if (!isReady(customer) || customer.order.tier !== tier) continue;
+      if (!next || customer.patience / customer.maxPatience < next.patience / next.maxPatience) next = customer;
+    }
+    return next;
+  }
+  function dispatchOrder() {
+    const first = list.find(isReady);
+    return first && nextForTier(first.order.tier);
+  }
+
   // ---- orders HUD
   let uiTimer = 0;
   // Keyed DOM: tickets are created once (customers arrive in list order, so appending keeps
   // the order) and then only patched, so their entrance animation doesn't replay every tick.
   const tickets = new Map(); // customer id -> { el, st, sm, bar, key }
   function renderOrders() {
+    const guided = dispatchOrder();
     const live = list.filter((c) => c.state !== 'leaving');
     const keep = new Set(live.map((c) => c.id));
     for (const [id, tk] of tickets) if (!keep.has(id)) { tk.el.remove(); tickets.delete(id); }
@@ -231,7 +257,7 @@ export function createCustomers(ctx) {
       if (!tk) {
         const el = document.createElement('div');
         el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
-        el.innerHTML = `<div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
+        el.innerHTML = `<div class="tk-top"><b>${c.resume.tierName}</b><span class="tk-st"></span></div>
           <small></small><div class="pbar"><i></i></div>`;
         tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '', percent: -1, band: '' };
         tickets.set(c.id, tk);
@@ -240,12 +266,13 @@ export function createCustomers(ctx) {
       const frac = Math.max(0, c.patience / c.maxPatience);
       const low = frac < T.IMPATIENT_AT;
       const who = c.state === 'reviewing' && c.reviewedBy ? (c.reviewedBy.index === 0 ? ' (Jensen)' : ' (Intern)') : '';
-      const key = c.state + low + who;
+      const key = `${c.state}:${low}:${who}:${c.remaining}:${c === guided}`;
       if (key !== tk.key) {
         tk.key = key;
-        tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}`;
-        tk.st.textContent = STATUS_TEXT[c.state];
-        tk.sm.textContent = `${c.resume.name}${who} · $${GPU_TIERS[c.order.tier].pay}`;
+        tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}${c === guided ? ' is-guided' : ''}`;
+        tk.st.textContent = c === guided ? 'GUIDED' : STATUS_TEXT[c.state];
+        const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : `$${GPU_TIERS[c.order.tier].pay}`;
+        tk.sm.textContent = `${c.resume.name}${who} · ${detail}`;
       }
       const band = frac > 0.5 ? '' : low ? 'low' : 'mid';
       if (band !== tk.band) {
@@ -266,27 +293,45 @@ export function createCustomers(ctx) {
 
   const api = {
     get list() { return list; },
+    get dispatchOrder() { return dispatchOrder(); },
     get rule() { return rule; },
     get spawned() { return spawned; },
+    get finishedDay() {
+      return !!ctx.state.day && spawned === ctx.state.day.customers.length && list.length === 0;
+    },
 
     update(dt) {
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        if (spawn()) {
-          const [lo, hi] = T.SPAWN_EVERY;
-          const mult = ctx.state.mode === 2 ? T.COOP_SPAWN_MULT : 1;
-          spawnTimer = spawned === 1 ? T.SECOND_SPAWN : (lo + shiftRand.r() * (hi - lo)) * mult;
-        } else spawnTimer = T.QUEUE_FULL_RETRY;
+      const { day, timeLeft, shiftSeconds } = ctx.state;
+      if (day) {
+        const next = day.customers[spawned];
+        if (next && timeLeft >= 25 && shiftSeconds - timeLeft >= next.at) spawn(next);
+      } else {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          if (spawn()) {
+            const [lo, hi] = T.SPAWN_EVERY;
+            const mult = ctx.state.mode === 2 ? T.COOP_SPAWN_MULT : 1;
+            spawnTimer = spawned === 1 ? T.SECOND_SPAWN : (lo + shiftRand.r() * (hi - lo)) * mult;
+          } else spawnTimer = T.QUEUE_FULL_RETRY;
+        }
+        if (!list.some((c) => c.state !== 'leaving') && spawnTimer > T.EMPTY_QUEUE_SPAWN) spawnTimer = T.EMPTY_QUEUE_SPAWN;
       }
-      // nobody waiting -> hurry the next one along
-      if (!list.some((c) => c.state !== 'leaving') && spawnTimer > T.EMPTY_QUEUE_SPAWN) spawnTimer = T.EMPTY_QUEUE_SPAWN;
 
       review.update(dt);
 
       for (const c of [...list]) {
         if (c.emote > 0) c.emote -= dt;
         if (c.state === 'walking') {
-          if (walk(c, dt)) { c.state = 'needsReview'; c.model.group.rotation.y = 0; }
+          if (walk(c, dt)) {
+            c.approved = !!day && !day.blacklist;
+            c.state = c.approved ? 'approved' : 'needsReview';
+            c.model.group.rotation.y = 0;
+            if (c.lesson) {
+              const lesson = badge.querySelector('.rb-lesson');
+              lesson.textContent = c.lesson;
+              lesson.hidden = false;
+            }
+          }
         } else if (c.state === 'needsReview' || c.state === 'approved' || c.state === 'reviewing') {
           c.patience -= dt * (c.state === 'reviewing' ? T.REVIEW_DRAIN : 1);
           if (c.state === 'reviewing') c.patience = Math.max(1, c.patience);
@@ -311,7 +356,7 @@ export function createCustomers(ctx) {
 
         if (c.state === 'needsReview') setBubble(c, 'REVIEW', '#ff3fb4');
         else if (c.state === 'reviewing') setBubble(c, 'READING...', '#ffd166');
-        else if (c.state === 'approved') setBubble(c, GPU_TIERS[c.order.tier].name, hex(GPU_TIERS[c.order.tier].color));
+        else if (c.state === 'approved') setBubble(c, c.resume.tierName, hex(GPU_TIERS[c.order.tier].color));
         if (c.state !== 'leaving' && c.state !== 'walking') {
           c.bar.set(frac, frac > 0.5 ? 0x76ff3a : frac > T.IMPATIENT_AT ? 0xffd166 : 0xff3030);
         }
@@ -324,14 +369,12 @@ export function createCustomers(ctx) {
     tryDeliver(item, player) {
       const tier = gpuTier(item.gpu);
       if (!tier) { ctx.toast('That card is a Frankenstein. Nobody wants it.', 'warn'); return false; }
-      const waiting = list.filter((x) => x.state === 'approved' && x.order.tier === tier);
-      if (!waiting.length) {
+      const c = nextForTier(tier);
+      if (!c) {
         const unreviewed = list.some((x) => (x.state === 'needsReview' || x.state === 'reviewing') && x.order.tier === tier);
-        ctx.toast(unreviewed ? `Approve a resume for that ${GPU_TIERS[tier].name} first!` : `Nobody is waiting on a ${GPU_TIERS[tier].name}`, 'warn');
+        ctx.toast(unreviewed ? 'Approve a matching order first!' : `No matching order for this ${GPU_BUILD_LABELS[tier].toLowerCase()}.`, 'warn');
         return false;
       }
-      // most impatient customer first
-      const c = waiting.reduce((a, b) => (b.patience / b.maxPatience < a.patience / a.maxPatience ? b : a));
       const base = GPU_TIERS[tier].pay;
       const frac = c.patience / c.maxPatience;
       const v = c.verdict;
@@ -340,28 +383,37 @@ export function createCustomers(ctx) {
         tip = Math.round(base * T.TIP_MAX * frac);
         cash = base + tip;
         rep = T.REP_DELIVERY + (frac > 0.6 ? T.REP_FAST_BONUS : 0);
-        ctx.toast(`+$${base} (+$${tip} tip) ${GPU_TIERS[tier].name}`, 'good');
+        ctx.toast(`+$${base} (+$${tip} tip) ${c.resume.tierName}`, 'good');
+      } else if (ctx.state.day) {
+        cash = base;
+        rep = 0; // The decision already applied the penalty.
+        ctx.toast(`+$${base} ${c.resume.tierName}`, 'info');
       } else {
         // bad approval revealed: they pay (budget permitting) but your reputation tanks
         cash = Math.min(base, c.resume.budget);
         rep = T.REP_BAD_APPROVE[v.kind] ?? T.REP_BAD_APPROVE.rule;
         ctx.toast(LINES.approveWrongDeliver[v.kind]?.(c) ?? v.reason, 'bad');
       }
+      c.remaining--;
+      if (c.remaining === 0) leave(c, 'happy');
       score(cash, rep, v.shouldApprove ? 'delivery' : 'delivery-bad-approval');
       bus.emit('order:delivered', { customer: c, tier, cash: cash - tip, tip, player });
-      bus.emit('customer:left', { customer: c, happy: true });
-      leave(c, 'happy');
+      if (c.remaining === 0) bus.emit('customer:left', { customer: c, happy: true });
       return true;
     },
 
     openReview(player) {
       if (review.isOpen(player)) return;
+      if (ctx.state.day && !ctx.state.day.blacklist) {
+        ctx.toast('All orders are already approved today.', 'info');
+        return;
+      }
       const c = list
         .filter((x) => x.state === 'needsReview')
         .sort((a, b) => a.id - b.id)[0];
       if (!c) {
         const coming = list.some((x) => x.state === 'walking');
-        ctx.toast(coming ? 'Next applicant is still walking up...' : 'No resumes in the tray.', 'info');
+        ctx.toast(coming ? 'Next applicant is still walking up...' : 'No applications in the tray.', 'info');
         return;
       }
       c.state = 'reviewing';
@@ -381,11 +433,11 @@ export function createCustomers(ctx) {
 
   function walkout(c) {
     const v = c.verdict;
-    if (c.approved && !v.shouldApprove) {
+    if (c.approved && !v.shouldApprove && !ctx.state.day) {
       // bad approval revealed on the way out
       score(0, T.REP_BAD_APPROVE[v.kind] ?? T.REP_BAD_APPROVE.rule, 'walkout-bad-approval');
       ctx.toast(LINES.approveWrongLeave[v.kind]?.(c) ?? v.reason, 'bad');
-    } else if (!c.approved && !v.shouldApprove) {
+    } else if (!v.shouldApprove) {
       ctx.toast(`${c.resume.name.split(' ')[0]} gave up. (Shady anyway.)`, 'info');
     } else {
       score(0, T.REP_WALKOUT, 'walkout');
