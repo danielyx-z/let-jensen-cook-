@@ -3,6 +3,7 @@ import { refreshItemMesh } from './items.js';
 
 const HOT = 120;
 const SAFE = 65;
+const COOL_REPEAT_TIME = 0.16;
 const TARGET_CORES = 5;
 const coolingLines = [
   'Jensen is cooking too hard.',
@@ -22,12 +23,13 @@ function coolingPanel(task, tap) {
     </div>
     <div class="task-readout"><output>${HOT}°C</output><span>Target ${SAFE}°C</span></div>
     <progress max="1" value="0" aria-label="Cooling progress"></progress>
-    <p class="task-instructions">Tap repeatedly to reach 65°C. Heat rises if you pause.</p>
+    <p class="task-instructions">Hold or tap <kbd>${work}</kbd> to reach 65°C. Heat rises if you pause.</p>
     <p class="task-feedback">${coolingLines[0]}</p>
     <button type="button" class="task-button"><kbd>${work}</kbd> Tap to cool</button>`;
   task.panel.querySelector('button').addEventListener('click', tap);
   task.temperature = HOT;
   task.idle = 0;
+  task.repeatIn = COOL_REPEAT_TIME;
   task.output = task.panel.querySelector('output');
   task.board = task.panel.querySelector('.cooling-board');
 }
@@ -105,6 +107,7 @@ export function createManufacturingTasks(ctx) {
     if (active.get(task.player) !== task) return;
     task.temperature = Math.max(SAFE, task.temperature - 5);
     task.idle = 0;
+    task.repeatIn = COOL_REPEAT_TIME;
     updateCooling(task, 0);
     if (task.temperature <= SAFE) finish(task);
   }
@@ -186,7 +189,15 @@ export function createManufacturingTasks(ctx) {
           continue;
         }
         if (task.type === 'cooling') {
-          updateCooling(task, dt);
+          if (input.isDown(keys.work)) task.repeatIn -= dt;
+          else task.repeatIn = COOL_REPEAT_TIME;
+          if (input.wasPressed(keys.work) || task.repeatIn <= 0) {
+            input.consume(keys.work);
+            tap(task);
+          } else {
+            updateCooling(task, dt);
+          }
+          continue;
         } else {
           const row = Math.floor(task.selected / 3);
           const col = task.selected % 3;
@@ -199,8 +210,7 @@ export function createManufacturingTasks(ctx) {
         }
         if (input.wasPressed(keys.work)) {
           input.consume(keys.work);
-          if (task.type === 'cooling') tap(task);
-          else activate(task, task.selected);
+          activate(task, task.selected);
         }
       }
     },

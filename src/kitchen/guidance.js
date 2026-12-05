@@ -70,7 +70,7 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
   });
   if (card?.cooler && !card.cooled) {
     return choose(3, gpu.station?.type === 'cooling'
-      ? manufacturingAction(gpu.station, 'Start Let Jensen Cool', 'Tap the cooling control until the GPU reaches 65°C')
+      ? manufacturingAction(gpu.station, 'Start Let Jensen Cool')
       : stage(gpu, 'cooling'));
   }
   if (card?.cooled) {
@@ -115,7 +115,7 @@ function manufacturingAction(station, start, running) {
   const task = station.manufacturingTask;
   if (!task) return { target: station, instruction: start, key: 'work' };
   const key = keyLabel(task.player.bindings.work);
-  const instruction = station.type === 'cooling' ? `Tap ${key} or click to cool to 65°C`
+  const instruction = station.type === 'cooling' ? `Hold or tap ${key} to cool to 65°C`
     : `${running} with ${key}. Avoid red cores.`;
   return { target: station, instruction, player: task.player, progress: task.progress };
 }

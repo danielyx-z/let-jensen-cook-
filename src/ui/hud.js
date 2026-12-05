@@ -35,7 +35,7 @@ const operatorPanels = operatorNames.map((name) => `
 const guideSteps = [
   ['wafer', 'Etch', 'Take a wafer from WAFERS and load it into ETCHER. Grab the chip when ready.'],
   ['board', 'Solder', 'Load a board and chip. Press Work, then release heat in the green band on each pad.'],
-  ['fan', 'Cool', 'Fit the matching cooler. At COOLING, press Work and tap to reach 65°C.'],
+  ['fan', 'Cool', 'Fit the matching cooler. At COOLING, press Work, then hold or tap to reach 65°C.'],
   ['gpu', 'Test + box', 'At TEST GPU, activate five healthy cores. At BOX IT, hold Work to pack the card.'],
   ['boxed', 'Ship', 'Take the box to Pickup for an approved buyer.'],
 ];

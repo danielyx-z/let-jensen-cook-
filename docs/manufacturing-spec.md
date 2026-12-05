@@ -22,7 +22,7 @@ One item fits in each operator's hands. Jensen uses **E** for Grab and **F** for
 | Parts crates | Grab with empty hands takes one part. Grab while holding that crate's part returns it. |
 | Solder | Load the board and chip with Grab. Press Work with empty hands to open the solder task. For each of three pads, hold Work to heat and release in the green band. The finished assembly stays on the station. Use the same fixture with the bare GPU and one VRAM at a time. Each VRAM module takes one pad. |
 | Counters and conveyors | Grab places or retrieves. Bare GPUs accept the matching cooler on a work surface. Conveyors move parts, stage compatible parts at Solder, and reverse during the shift. Facing open floor with a valid landing surface still allows the existing throw. |
-| Cooling | Fit the matching cooler, press Work, and tap to reach 65°C. |
+| Cooling | Fit the matching cooler, then hold or tap Work to reach 65°C. |
 | Testing | Place the cooled card at TEST GPU, press Work, and activate all five healthy cores. |
 | Box It | Grab places a tested card. With empty hands, hold Work for 1.2 seconds until Boxed appears, then Grab retrieves the box. Interrupted work stays with the station until the item is removed. Either operator can continue the work. |
 | Pickup | Grab offers a boxed GPU to an approved buyer for that model. The existing delivery and scoring rules select the buyer. |
