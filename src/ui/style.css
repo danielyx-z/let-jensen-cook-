@@ -137,8 +137,6 @@ kbd, .key {
 .menu-orbit { position: absolute; width: 90vw; aspect-ratio: 1; top: 50%; right: -15%; transform: translateY(-50%); border: 1px solid #b3dcc512; border-radius: 50%; }
 .menu-art-label { position: absolute; right: 5vw; bottom: 7vh; color: #b9d0bf80; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .24em; z-index: 1; }
 .menu-eyebrow { margin-bottom: 22px; color: #a6b9a9; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .22em; }
-.menu-sound { display: block; margin-top: 20px; padding: 6px 0; border: 0; background: transparent; color: #9bb5a7; font: 11px var(--mono); cursor: pointer; }
-.menu-sound:hover, .menu-sound:focus-visible { color: #d7f4bd; }
 .title-screen {
   --menu-gutter: clamp(18px, 6vw, 88px);
   --menu-signal: #c8ed9a;
@@ -639,8 +637,4 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 }
 @media (max-height: 500px) {
   .menu-eyebrow { margin-bottom: 8px; }
-  .menu-sound { margin-top: 8px; }
 }
-
-.sound-control { position: fixed; z-index: 30; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 6px 10px; border: 1px solid #b6d3ba40; border-radius: 4px; background: #081311dd; color: #c6dbc9; font: 11px var(--mono); cursor: pointer; }
-.sound-control:hover, .sound-control:focus-visible { border-color: #c8ed9a; color: #c8ed9a; }

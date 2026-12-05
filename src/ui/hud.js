@@ -110,7 +110,6 @@ export function createHud(ctx) {
           <div class="title-actions">
             <button class="title-action primary" data-start-duo><span>Start Duo Run</span><kbd>Enter</kbd></button>
           </div>
-          <button class="menu-sound" data-menu-sound>Enable ambient music <span>↗</span></button>
         </div>
         <table class="title-controls" aria-label="Keyboard controls">
           <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
@@ -122,14 +121,8 @@ export function createHud(ctx) {
       </main>`;
     overlay.style.display = 'flex';
     overlay.querySelector('[data-start-duo]').onclick = showGuide;
-    overlay.querySelector('[data-menu-sound]').onclick = () => bus.emit('audio:enable');
     bus.emit('menu:show');
   }
-
-  bus.on('audio:status', ({ enabled }) => {
-    const button = overlay.querySelector('[data-menu-sound]');
-    if (button) button.textContent = enabled ? 'Ambient music on · M to mute' : 'Enable ambient music ↗';
-  });
 
   function showGuide() {
     input.consume('Enter');
