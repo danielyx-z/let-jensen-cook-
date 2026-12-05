@@ -93,7 +93,7 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
     }
     return choose(2, memory ? joinParts(gpu, memory, 'solder')
       : handsFull && gpu.carried ? stage(gpu, 'solder')
-      : { target: bin('vram'), instruction: `Collect ${recipe.vram - vram} more VRAM`, key: 'grab' });
+      : { target: bin('vram'), instruction: `Collect one RAM kit · select ${recipe.vram - vram} module${recipe.vram - vram === 1 ? '' : 's'}`, key: 'grab' });
   }
   if (chip) {
     const board = part('board', chip.station);
@@ -108,7 +108,7 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
       target: wafer.station, instruction: 'Etching… wait for the GPU chip', progress: wafer.station.progress,
     } : stage(wafer, 'etcher'));
   }
-  return choose(0, { target: bin('wafer'), instruction: chipBurned ? 'Collect a replacement wafer' : 'Collect a raw wafer', key: 'grab' });
+  return choose(0, { target: machine('etcher'), instruction: chipBurned ? 'Start etching a replacement chip' : 'Start etching · wafer included', key: 'grab' });
 }
 
 function manufacturingAction(station, start, running) {
@@ -211,9 +211,10 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       if (renderedRecipe !== recipe || renderedStep !== guide.step) {
         heading.style.borderColor = `#${recipe.color.toString(16).padStart(6, '0')}`;
         const assembly = recipe.vram ? 'Solder chip, board + VRAM' : 'Solder chip + board';
-        const labels = ['Collect wafer', 'Etch chip', assembly, 'Cool to 65°C', 'Test + box', 'Deliver'];
+        const labels = ['Etch chip · wafer included', assembly, 'Cool to 65°C', 'Test + box', 'Deliver'];
+        const currentStep = Math.max(0, guide.step - 1);
         steps.innerHTML = labels.map((label, i) => {
-          const status = i < guide.step ? 'done' : i === guide.step ? 'current' : 'upcoming';
+          const status = i < currentStep ? 'done' : i === currentStep ? 'current' : 'upcoming';
           return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}><span class="recipe-mark">${status === 'done' ? check : ''}</span><span>${label}</span></li>`;
         }).join('');
         renderedRecipe = recipe;
@@ -243,12 +244,15 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
         candidates = blocked.filter((st) => !st.fire);
         if (candidates.length) {
           action = { instruction: 'Clear a spot for the next part', key: 'grab' };
-        } else {
+        } else if (blocked.some((st) => st.fire)) {
+          const burning = blocked.filter((st) => st.fire);
           const equipped = ctx.players.find((p) => p.item?.kind === 'extinguisher');
           action = equipped
             ? { instruction: 'Put out the fire', key: 'hold', player: equipped }
             : { instruction: 'Collect the extinguisher', key: 'grab' };
-          candidates = equipped ? blocked : available.filter((st) => st.def.dispense === 'extinguisher' && !st.fire);
+          candidates = equipped ? burning : available.filter((st) => st.def.dispense === 'extinguisher' && !st.fire);
+        } else {
+          action = { instruction: 'No matching station is available for this step' };
         }
       }
       if (action.key === 'grab' && (target?.kind || action !== guide) && ctx.players.every((p) => p.busy || p.item)) {
