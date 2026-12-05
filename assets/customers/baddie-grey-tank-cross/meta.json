@@ -1,0 +1,24 @@
+{
+  "id": "baddie-grey-tank-cross",
+  "archetype": "baddie",
+  "dir": "baddie-grey-tank-cross",
+  "source": "grey-tank-cross.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 819,
+    "h": 1024
+  },
+  "head": {
+    "x": 177,
+    "y": 0,
+    "w": 275,
+    "h": 1020
+  },
+  "pivot": [
+    313.9,
+    945.0
+  ],
+  "height": 1.15,
+  "top": 1.72
+}

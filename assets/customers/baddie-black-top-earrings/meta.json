@@ -1,0 +1,24 @@
+{
+  "id": "baddie-black-top-earrings",
+  "archetype": "baddie",
+  "dir": "baddie-black-top-earrings",
+  "source": "black-top-earrings.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 763,
+    "h": 1024
+  },
+  "head": {
+    "x": 0,
+    "y": 0,
+    "w": 763,
+    "h": 785
+  },
+  "pivot": [
+    463.7,
+    727.1
+  ],
+  "height": 1.15,
+  "top": 1.72
+}

@@ -32,23 +32,23 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 WAFERS: collect a raw wafer and load it into ETCHER (auto, 3s)
         Pick up the chip before it burns and starts a fire.
 SOLDER: combine chip + board, then solder each required VRAM module.
-COOLING: attach a fan and complete Let Jensen Cool.
+COOLING: fit the matching fan or liquid cooler, then complete Let Jensen Cool.
 TEST GPU: run Benchmark or Bankruptcy to mark the GPU tested.
 BOX IT: hold Work to box the tested GPU.
 PICKUP: deliver the boxed GPU to a matching ready order.
 ```
 
-| Tier | Recipe | Base pay |
-|---|---|---|
-| **GeForce RTX 5060** | chip + board + fan | $40 |
-| **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $90 |
-| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM (fan) | $200 |
+| Recipe | Order model | Components | Base pay |
+|---|---|---|---|
+| **Potato 1000** | RTX 5090 | chip + board + basic fan | $3,000 |
+| **Gamer 4090** | H100 | chip + board + 1 VRAM + basic fan | $27,000 |
+| **AI Monster 9000** | B200 | chip + board + 2 VRAM + liquid cooler | $43,000 |
 
-All three tiers use a fan. GPU orders use real NVIDIA model names with arcade recipes and payouts.
+Dispatch matches each completed recipe to its corresponding order model.
 
 ## 4. Kitchen chaos (hazards)
 
-- **Etcher burn + fire** (done): a chip left in the etcher burns, and the etcher catches fire. Fire destroys what's on the station after 5s and spreads to a neighbour every 7s (max 4). Grab an **extinguisher** from the `K` rack and hold Work facing the fire (~1s) to put it out. Burning stations can't be used.
+- **Etcher burn + fire**: a chip is Ready for 3s and Overheating for another 3s before it burns. Fire destroys station contents after 5s and spreads to a reachable neighbour every 7s (max 4). Grab an **extinguisher** from the `K` rack and hold Work facing the fire (~1s). Burning stations are locked until extinguished.
 - **Conveyors** (done): `> < ^ v` tiles move an item one tile every 0.8s into the station they point at (combining if possible). All belts reverse at 40% and 72% of the shift, with a warning.
 
 ## 5. Customers & resumes
@@ -82,7 +82,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 - **Three.js r160 from the jsDelivr CDN** via an import map in `index.html`. Plain JavaScript ES modules, **no build step, no backend, no asset files**: every shape and sound is generated in code (canvas textures for text labels are fine). The one exception is the optional 2.5D customer photo portraits in `assets/customers`, built offline by `tools/portraits/build_portraits.py` (see `docs/customer-portraits.md`).
 - **Run locally:** `python3 -m http.server 8000`, then open <http://localhost:8000>. ES modules don't load over `file://`.
 - **Hosting:** any static host. If a single file is required for deploy, inline the modules into `index.html` as a final build step (*todo*: a small script).
-- Rendering: one `WebGLRenderer`, scissor/viewport split for co-op, flat-shaded `MeshStandardMaterial`, one shadow-casting directional light.
+- Rendering: one `WebGLRenderer` and a shared camera, flat-shaded `MeshStandardMaterial`, one shadow-casting directional light.
 
 ## 7a. Visual style: blister-card toy packaging
 
@@ -125,7 +125,6 @@ src/customers/              LANE 2: customers, resumes, approval
 src/characters/             LANE 1: customer character art
   customerModel.js          randomLook() + createCustomerModel() low-poly rig
   portrait25d.js            2.5D photo-card customers (optional, assets built offline)
-  photos/                   source photos (copies live in art/customers/)
   gallery.html, gallery.js  art review page (?style=2.5d for the photo portraits)
 tools/portraits/build_portraits.py   photo -> layered 2.5D assets
 docs/customer-portraits.md           how to add photos and rebuild the portraits
@@ -157,15 +156,14 @@ Update order each frame while playing: **players → kitchen → customers**, th
 Set `busy = true` to freeze a cook (resume reading). After acting on a key press, call `ctx.input.consume(code)` so later systems in the same frame don't also react to it.
 
 ### Item
-`{ id, kind, gpu, mesh }`. Kinds: `wafer` `chip burnt board vram fan gpu extinguisher` (a tool, never combines).
-`gpu = { vram:0..2, cooler:null|'fan', cooled, tested, boxed }`. Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
+`{ id, kind, gpu, mesh }`. Kinds: `wafer` `chip burnt board vram fan liquid gpu extinguisher` (a tool, never combines).
+`gpu = { vram:0..2, cooler:null|'fan'|'liquid', cooled, tested, boxed }`. Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `stationHint(player)` (contextual action text for the operator HUD, or an empty string) and
-`updateGuidance(dt)` (called after the customer update to synchronize the guide with Dispatch),
-`entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
-Station extras: `fire, dir, beltT, label, anim`; defs may add an `animate(st, dt, t)` hook.
+plus `updateGuidance(dt)` (called after the customer update to synchronize the guide with Dispatch),
+`entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, target, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwTarget(player)`, `throwItem(player)`, `squash(obj)`.
+Station extras: `fire, dir, beltT, label, statusLabel, anim`; defs may add an `animate(st, dt, t)` hook.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
 
 ### Customers API (lane 2 provides; the kitchen calls it)
@@ -203,6 +201,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 | `item:conveyed` / `item:burned` / `item:thrown` | `{station, from, item}` / `{station, item}` / `{player, item, station}` | kitchen |
 | `station:start` / `station:done` | `{station, player}` / `{station, item}` | kitchen |
 | `hazard:burn` / `hazard:fire` / `hazard:extinguished` | `{station}` | kitchen |
+| `hazard:heat` / `hazard:spray-contact` | `{station}` / `{player, station}` | kitchen |
 | `hazard:conveyor` | `{reversed}` | kitchen |
 | `rule:card` | `{rule}` | customers |
 | `review:open` / `review:close` | `{player, customer}` / `+ approved` (null = cancelled) | customers |
@@ -210,12 +209,12 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 | `order:delivered` | `{customer, tier, cash, tip, player}` | customers |
 | `customer:left` | `{customer, happy}` | customers |
 
-Sound (todo, core): a small WebAudio synth that listens to these events. No audio files.
+Manufacturing sound uses Web Audio cues triggered by these events.
 
 ## 10. Team lanes: what's built and what's next
 
 ### Lane 1: Customer characters
-Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): source photos are in `art/customers/`, but `assets/customers/` has not been built yet, so the game uses the 3D rig until someone runs the builder.
+Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): all source photos live in `art/customers/baddie/` (the single input folder), and the builder writes `assets/customers/`.
 Next: coat tails clip legs while walking; faces are small at the solo camera, so silhouettes carry the look.
 
 ### Lane 2: Customers & approval

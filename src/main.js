@@ -10,6 +10,8 @@ import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
 import { DAYS } from './customers/campaign.js';
 import { createHud } from './ui/hud.js';
+import { installManufacturingAudio } from './ui/manufacturingAudio.js';
+import { portraitsReady } from './characters/portrait25d.js';
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -40,7 +42,7 @@ scene.add(sun);
 
 // ---------- shared context passed to every system ----------
 const state = {
-  phase: 'title',           // 'title' | 'playing' | 'over'
+  phase: 'title',           // title, intro, playing or over
   mode: 1,                  // 1 = solo, 2 = shared-screen co-op
   timeLeft: CONFIG.SHIFT_SECONDS,
   shiftSeconds: CONFIG.SHIFT_SECONDS,
@@ -73,6 +75,7 @@ window.__game = ctx; // handy for debugging in the console
 ctx.kitchen = createKitchen(ctx);
 ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
+installManufacturingAudio(ctx);
 
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.cash += cash;
@@ -82,7 +85,7 @@ ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
 ctx.bus.on('order:delivered', () => { state.delivered++; });
 
 // ---------- shift lifecycle ----------
-function startDay(mode, dayNumber) {
+function startDay(mode, dayNumber, opening = false) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
@@ -91,7 +94,7 @@ function startDay(mode, dayNumber) {
   const day = DAYS[dayNumber - 1] ?? null;
   const shiftSeconds = day?.seconds ?? CONFIG.SHIFT_SECONDS;
   Object.assign(state, {
-    phase: 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
+    phase: opening ? 'intro' : 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
     cash: 0, rep: CONFIG.START_REP, delivered: 0, shift: state.shift + 1,
   });
 
@@ -104,12 +107,13 @@ function startDay(mode, dayNumber) {
   view.review = null;
   view.reviewBlend = 0;
   ctx.bus.emit('shift:start', { mode, shift: state.shift });
+  if (opening) startOpening();
 }
 
-ctx.startShift = (mode) => {
+ctx.startShift = (mode, opening = false) => {
   state.trumpPatience = 100;
   state.results = [];
-  startDay(mode, params.has('rule') ? 0 : 1);
+  startDay(mode, params.has('rule') ? 0 : 1, opening);
 };
 
 ctx.nextDay = () => {
@@ -181,19 +185,110 @@ function updateCamera(c, aspect, dt) {
   );
 }
 
-function render(dt) {
+function render(dt, camera) {
   renderer.setViewport(0, 0, innerWidth, innerHeight);
   renderer.shadowMap.needsUpdate = true;
-  updateCamera(view, innerWidth / innerHeight, dt);
+  if (!camera) updateCamera(view, innerWidth / innerHeight, dt);
   // The foreground close-up stands in for the buyer during solo review.
   const buyer = view.review?.portrait && view.review.model.group;
   const wasVisible = buyer?.visible;
   if (buyer) buyer.visible = false;
-  renderer.render(scene, view.cam);
+  renderer.render(scene, camera ?? view.cam);
   if (buyer) buyer.visible = wasVisible;
 }
 
-addEventListener('resize', resizeRenderer);
+const titleCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+let titleRendered = false;
+
+function frameTitleCamera() {
+  const aspect = innerWidth / innerHeight;
+  titleCamera.aspect = aspect;
+  const distance = Math.max(1, 1.3 / aspect);
+  titleCamera.position.set(11 * distance, 10 * distance, 14 * distance);
+  titleCamera.lookAt(-3.3, 0.2, -3.6);
+  titleCamera.updateProjectionMatrix();
+}
+
+function renderTitle() {
+  frameTitleCamera();
+  renderer.setViewport(0, 0, innerWidth, innerHeight);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, titleCamera);
+}
+
+const introCamera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+const counterCamera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+let opening;
+
+function startOpening() {
+  const sceneState = { customer: null, ready: false, elapsed: 0, handoff: 0, arrived: false };
+  opening = sceneState;
+  ctx.bus.emit('intro:start');
+  portraitsReady.then(() => {
+    if (opening !== sceneState || sceneState.customer) return;
+    const customer = ctx.customers.startOpening();
+    sceneState.customer = customer;
+    return customer.model.ready;
+  }).finally(() => { sceneState.ready = true; });
+}
+
+function updateOpening(dt) {
+  if (ctx.input.wasPressed('Enter') || ctx.input.wasPressed('Escape')) opening.skip = true;
+  if (opening.skip && opening.customer) {
+    finishOpening();
+    return;
+  }
+  if (!opening.ready) return;
+  opening.elapsed += dt;
+  if (opening.elapsed < 0.65) return;
+  const arrived = ctx.customers.updateOpening(opening.customer, dt);
+  if (!arrived) return;
+  if (!opening.arrived) {
+    opening.arrived = true;
+    ctx.bus.emit('intro:order', opening.customer);
+  }
+  const handoff = opening.handoff + dt;
+  if (opening.handoff < 2.2 && handoff >= 2.2) ctx.bus.emit('intro:pullback');
+  opening.handoff = handoff;
+  if (opening.handoff >= 3.2) finishOpening();
+}
+
+function finishOpening() {
+  ctx.customers.finishOpening(opening.customer);
+  opening = null;
+  state.phase = 'playing';
+  ctx.bus.emit('intro:end');
+}
+
+function openingCamera(dt) {
+  frameTitleCamera();
+  const c = opening.customer;
+  if (!c || !opening.ready) return titleCamera;
+  const aspect = innerWidth / innerHeight;
+  const spot = c.spotPos;
+  counterCamera.position.set(spot.x, 1.85, spot.z + Math.max(2.65, 1.75 / aspect));
+  counterCamera.lookAt(spot.x + 0.22, 1.66, spot.z - 0.35);
+
+  let from = titleCamera, to = counterCamera;
+  let progress = THREE.MathUtils.smoothstep(opening.elapsed, 0, 0.95);
+  if (opening.handoff >= 2.2) {
+    updateCamera(view, aspect, dt);
+    from = counterCamera;
+    to = view.cam;
+    progress = THREE.MathUtils.smoothstep(opening.handoff, 2.2, 3.2);
+  }
+  introCamera.aspect = aspect;
+  introCamera.position.lerpVectors(from.position, to.position, progress);
+  introCamera.quaternion.slerpQuaternions(from.quaternion, to.quaternion, progress);
+  introCamera.fov = THREE.MathUtils.lerp(from.fov, to.fov, progress);
+  introCamera.updateProjectionMatrix();
+  return introCamera;
+}
+
+addEventListener('resize', () => {
+  resizeRenderer();
+  titleRendered = false;
+});
 
 // ---------- loop ----------
 let last = performance.now();
@@ -201,7 +296,8 @@ function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
 
-  if (state.phase === 'playing') {
+  if (state.phase === 'intro') updateOpening(dt);
+  else if (state.phase === 'playing') {
     state.timeLeft -= dt;
     for (const p of ctx.players) p.update(dt);
     ctx.kitchen.update(dt);
@@ -211,7 +307,14 @@ function frame(now) {
     else if (ctx.customers.finishedDay) endShift();
   }
   ctx.hud.update(dt);
-  if (state.phase === 'playing') render(dt);
+  if (state.phase === 'title') {
+    if (!titleRendered) renderTitle();
+    titleRendered = true;
+  } else {
+    titleRendered = false;
+    if (state.phase === 'intro') render(dt, openingCamera(dt));
+    else if (state.phase === 'playing') render(dt);
+  }
   ctx.input.endFrame();
   requestAnimationFrame(frame);
 }

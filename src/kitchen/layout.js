@@ -5,8 +5,8 @@
 //  C  counter          S  solder station (board + chip + VRAM combine here)
 //  R  resume desk      D  delivery / pickup window
 //  B  board crate      V  VRAM crate
-//  F  fan crate        Q  cooling station      T  test bench
-//  E  etcher (load a wafer; pick up the chip before it burns)
+//  W  wafer crate      F  basic fan crate     L  liquid cooler crate
+//  E  etcher           Q  cooling station     T  test bench
 //  P  packing (box it)
 //  X  trash            K  fire extinguisher rack (grab one, hold Work at a fire)
 //  > < ^ v  conveyor belt tiles (carry items one tile at a time in that direction;
@@ -20,8 +20,8 @@ export const LAYOUT = [
   'W...........C',
   'E....1.2....V',
   'E.>>SSCSS<<.F',
-  'E...........C',
-  'C...CQQCC...C',
+  'E...........L',
+  'C...CQQCC...L',
   'B...........C',
   'BCCXTPPKTCCCC',
 ];

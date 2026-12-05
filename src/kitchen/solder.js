@@ -81,7 +81,7 @@ export function createSolderTasks(ctx) {
     isActive: (player) => active.has(player),
 
     start(station, player) {
-      if (player.busy || station.fire || !station.solderPart || station.solderTask) return;
+      if (player.busy || player.item || station.fire || !station.solderPart || station.solderTask) return;
       const memory = [station.item.kind, station.solderPart.kind].includes('vram');
       const count = memory ? 1 : 3;
       const keys = player.bindings;

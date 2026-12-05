@@ -7,6 +7,7 @@ import { at, cyl, mat, lerpAngle } from '../core/gfx.js';
 import { buildChef, buildIntern } from './playerModels.js';
 import { interactGrab, interactWork } from './interact.js';
 import { disposeItem } from './items.js';
+import { canBox } from './stations.js';
 
 export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) {
   const { group, parts } = model === 'chef' ? buildChef() : buildIntern();
@@ -84,8 +85,6 @@ export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) 
       // interact
       p.target = p.busy ? null : kitchen.stationInFront(p.pos, p.facing);
       const workDown = !p.busy && input.isDown(b.work);
-      const t = p.target;
-      p.working = workDown && (p.item?.kind === 'extinguisher' || (!!t && !t.fire && !!t.def.onWork && !!t.item));
       if (!p.busy) {
         if (input.wasPressed(b.grab)) {
           input.consume(b.grab);
@@ -93,7 +92,10 @@ export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) 
           interactGrab(ctx, p, p.target);
           if (had !== p.item) squashT = 0;
         }
+        p.working = workDown && (p.item?.kind === 'extinguisher' || canBox(p.target, p));
         if (workDown) interactWork(ctx, p, p.target, dt);
+      } else {
+        p.working = false;
       }
 
       // ---- animation: turn, walk cycle, work pump, dash lean, squash

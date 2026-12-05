@@ -29,7 +29,7 @@ export function createReviewUI(ctx) {
       <div class="rv-docs" tabindex="0" aria-label="Application documents">
         <section class="rv-paper">
           <h3 class="display">Order form</h3>
-          <div class="rv-order"><span class="rv-tier">${order.quantity} × ${esc(resume.tierName)}</span></div>
+          <div class="rv-order"><span class="rv-tier">${order.quantity} × ${esc(resume.tierName)}</span><strong>${esc(resume.priceText)} each</strong></div>
           <dl>
             <dt>Current employer</dt><dd>${esc(order.employer)}</dd>
             ${day.crossCheck ? `<dt>Final recipient</dt><dd>${esc(order.recipient)}</dd><dt>Intended use</dt><dd>${esc(order.use)}</dd>` : ''}
@@ -83,7 +83,7 @@ export function createReviewUI(ctx) {
           <div class="rv-order">
             <div>
               <h2 class="rv-tier">${esc(r.tierName)}</h2>
-              <div class="rv-build">1 unit · ${tier.vram ? `${tier.vram} VRAM module${tier.vram === 1 ? '' : 's'}` : 'No added VRAM'} · Fan cooler</div>
+              <div class="rv-build">1 unit · ${tier.vram ? `${tier.vram} VRAM module${tier.vram === 1 ? '' : 's'}` : 'No added VRAM'} · ${tier.cooler === 'liquid' ? 'Liquid cooler' : 'Basic fan'}</div>
             </div>
             <strong class="rv-price">${esc(r.priceText)}</strong>
           </div>
