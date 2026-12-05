@@ -39,7 +39,7 @@ export const CONFIG = {
   // Customers / scoring
   PATIENCE: 90,
   START_REP: 50,        // 0..100
-  STAR_CASH: [250, 600, 1000],
+  STAR_CASH: [3000, 27000, 43000],
 
   COLORS: {
     bg: 0x859ba5,
@@ -70,9 +70,9 @@ export const BINDINGS = {
 
 // GPU recipes. `pay` is base cash before tips.
 export const GPU_TIERS = {
-  potato: { name: 'RTX 5090', vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
-  gamer:  { name: 'H100',     vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
-  ai:     { name: 'B200',     vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
+  potato: { name: 'RTX 5090', vram: 0, cooler: 'fan',    pay: 3000,  color: 0xc8a165 },
+  gamer:  { name: 'H100',     vram: 1, cooler: 'fan',    pay: 27000, color: 0x29f0ff },
+  ai:     { name: 'B200',     vram: 2, cooler: 'liquid', pay: 43000, color: 0x76ff3a },
 };
 
 // Orders specify a model. Dispatch assigns a boxed build to a matching order.
@@ -81,3 +81,6 @@ export const GPU_MODELS = {
   gamer: [GPU_TIERS.gamer.name],
   ai: [GPU_TIERS.ai.name],
 };
+
+export const modelPrice = (tier, name) => Object.values(GPU_TIERS).find((recipe) => recipe.name === name)?.pay ?? GPU_TIERS[tier].pay;
+export const formatCash = (amount) => `$${amount.toLocaleString('en-US')}`;

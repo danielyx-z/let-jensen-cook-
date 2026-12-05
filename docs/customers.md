@@ -1,6 +1,6 @@
 # Let Jensen Cook customers
 
-All customer characters use the baddie portrait pool. A buyer's job, order, and screening clues come from her résumé and order form.
+Each day draws from the regenerated baddie portraits without replacement. The opening buyer keeps her portrait and order when gameplay begins. A buyer's job, order, and screening clues come from her résumé and order form.
 
 ## Campaign
 
@@ -8,7 +8,6 @@ All customer characters use the baddie portrait pool. A buyer's job, order, and 
 | --- | --- | --- |
 | 1 | Mei Chen | 1 RTX 5090 |
 | 1 | Vivian Lin | 1 H100 |
-| 1 | Jade Park | 1 B200 |
 | 2 | Sora Kim | 1 RTX 5090 |
 | 2 | Morgan Byte | 1 H100 |
 | 2 | Mia Tran | 4 RTX 5090 |

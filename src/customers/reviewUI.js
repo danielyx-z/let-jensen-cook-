@@ -29,7 +29,7 @@ export function createReviewUI(ctx) {
       <div class="rv-docs" tabindex="0" aria-label="Application documents">
         <section class="rv-paper">
           <h3 class="display">Order form</h3>
-          <div class="rv-order"><span class="rv-tier">${order.quantity} × ${esc(resume.tierName)}</span></div>
+          <div class="rv-order"><span class="rv-tier">${order.quantity} × ${esc(resume.tierName)}</span><strong>${esc(resume.priceText)} each</strong></div>
           <dl>
             <dt>Current employer</dt><dd>${esc(order.employer)}</dd>
             ${day.crossCheck ? `<dt>Final recipient</dt><dd>${esc(order.recipient)}</dd><dt>Intended use</dt><dd>${esc(order.use)}</dd>` : ''}

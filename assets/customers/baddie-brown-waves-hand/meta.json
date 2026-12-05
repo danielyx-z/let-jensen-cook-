@@ -1,0 +1,16 @@
+{
+  "id": "baddie-brown-waves-hand",
+  "archetype": "baddie",
+  "dir": "baddie-brown-waves-hand",
+  "source": "brown-waves-hand.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 816,
+    "h": 1024
+  },
+  "head": null,
+  "pivot": null,
+  "height": 1.15,
+  "top": 1.72
+}

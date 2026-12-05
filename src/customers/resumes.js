@@ -8,7 +8,7 @@
 // Bad actors: scalper, villain, and miner when the rule card bans miners. Bad actors
 // borrow most of their resume from a legit archetype (their disguise) but carry
 // 2 readable, funny TELLS in random fields. All names, brands and GPUs are made up.
-import { GPU_MODELS, GPU_TIERS } from '../core/config.js';
+import { formatCash, GPU_MODELS, modelPrice } from '../core/config.js';
 
 // ---------------------------------------------------------------- rule cards
 export const RULES = {
@@ -193,7 +193,7 @@ function archetypeOdds(rule) {
 
 export const isBadArchetype = (a, rule) => a === 'scalper' || a === 'villain' || (a === 'miner' && !!rule.bansMiners);
 
-const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
+const money = formatCash;
 const round5 = (n) => Math.max(5, Math.round(n / 5) * 5);
 
 /** Build one resume. `rand` is an rng() from gfx.js; same seed + rule = same resume. */
@@ -209,11 +209,12 @@ export function generateResume(rand, rule, id = 0) {
   let tierOdds = TIER_ODDS[archetype];
   if (rule.id === 'aiLab' && (archetype === 'baddie' || archetype === 'gamer')) tierOdds = { potato: 0.25, gamer: 0.47, ai: 0.28 };
   const tier = weighted(rand, tierOdds);
-  const price = GPU_TIERS[tier].pay;
+  const tierName = rand.pick(GPU_MODELS[tier]);
+  const price = modelPrice(tier, tierName);
 
   const r = {
     id, seed: rand.seed, archetype, looksLike, bad, tier, price,
-    tierName: rand.pick(GPU_MODELS[tier]),
+    tierName,
     name: `${rand.pick(FIRST)} ${rand.pick(LAST)}`,
     job: rand.pick(pool.jobs),
     use: tier === 'ai' && pool.aiUses && !pool.lab ? rand.pick(pool.aiUses) : rand.pick(pool.uses),

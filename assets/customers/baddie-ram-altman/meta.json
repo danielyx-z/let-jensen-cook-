@@ -1,0 +1,25 @@
+{
+  "id": "baddie-ram-altman",
+  "archetype": "baddie",
+  "dir": "baddie-ram-altman",
+  "source": "ram-altman.jpg",
+  "fullBody": false,
+  "headFrom": "face",
+  "body": {
+    "w": 990,
+    "h": 1024
+  },
+  "head": {
+    "x": 331,
+    "y": 16,
+    "w": 354,
+    "h": 537
+  },
+  "pivot": [
+    526.3,
+    513.1
+  ],
+  "height": 1.15,
+  "top": 1.72,
+  "name": "Ram Altman"
+}

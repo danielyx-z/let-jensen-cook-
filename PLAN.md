@@ -43,9 +43,9 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 | Tier | Recipe | Base pay |
 |---|---|---|
-| **RTX 5090** | chip + board + fan | $40 |
-| **H100** | + 1 VRAM (fan) | $90 |
-| **B200** | + 2 VRAM + **liquid** cooling | $200 |
+| **RTX 5090** | chip + board + fan | $3,000 |
+| **H100** | + 1 VRAM (fan) | $27,000 |
+| **B200** | + 2 VRAM + **liquid** cooling | $43,000 |
 
 Fit a fan to cards with 0–1 VRAM and liquid cooling to cards with 2 VRAM. The [manufacturing spec](docs/manufacturing-spec.md) covers workstation feedback and onboarding.
 
@@ -128,7 +128,6 @@ src/customers/              LANE 2: customers, resumes, approval
 src/characters/             LANE 1: customer character art
   customerModel.js          randomLook() + createCustomerModel() low-poly rig
   portrait25d.js            2.5D photo-card customers (optional, assets built offline)
-  photos/                   source photos (copies live in art/customers/)
   gallery.html, gallery.js  art review page (?style=2.5d for the photo portraits)
 tools/portraits/build_portraits.py   photo -> layered 2.5D assets
 docs/customer-portraits.md           how to add photos and rebuild the portraits
@@ -216,7 +215,7 @@ Manufacturing sound uses Web Audio cues triggered by these events.
 ## 10. Team lanes: what's built and what's next
 
 ### Lane 1: Customer characters
-Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): source photos are in `art/customers/`, but `assets/customers/` has not been built yet, so the game uses the 3D rig until someone runs the builder.
+Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): all source photos live in `art/customers/baddie/` (the single input folder), and the builder writes `assets/customers/`.
 Next: coat tails clip legs while walking; faces are small at the solo camera, so silhouettes carry the look.
 
 ### Lane 2: Customers & approval

@@ -29,7 +29,7 @@ The kitchen-chaos genre, crossed with a "papers, please" resume check and the jo
 
 ## Brand Commitments
 - Title: "Let Jensen Cook". P1 is a cartoon chef Jensen in a black leather jacket, and P2 is an original intern.
-- GPU tiers are RTX 5090, H100, and B200, with original packaging graphics.
+- GPU tiers are RTX 5090, H100, and B200, with original packaging and model-specific prices. The first buyer hands over an order in first person before the shift timer starts.
 - Quality bar (confirmed): feel at home next to Nintendo party games (Overcooked 2, Mario Party, Splatoon menus): chunky, tactile, bright and clean. The user explicitly rejected the generic dark-neon-glow "AI" look.
 
 ## Product Principles

@@ -39,7 +39,7 @@ if (style === '2.5d') {
     for (const ch of e.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const look = randomLook(rng(h), e.archetype);
     look.portrait = e.id;
-    entries.push({ look, label: e.id, row: 0 });
+    entries.push({ look, label: e.name || e.id, row: 0 });
   }
   if (!entries.length) {
     const note = document.createElement('div');

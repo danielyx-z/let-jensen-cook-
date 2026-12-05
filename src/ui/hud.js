@@ -1,5 +1,5 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
-import { BINDINGS, CONFIG, GPU_TIERS } from '../core/config.js';
+import { BINDINGS, CONFIG, formatCash, GPU_TIERS } from '../core/config.js';
 import { DAYS } from '../customers/campaign.js';
 import { keyLabel } from '../customers/reviewUI.js';
 import { describeItem } from '../kitchen/items.js';
@@ -132,37 +132,30 @@ export function createHud(ctx) {
   }
   bus.on('score:add', ({ cash = 0, rep = 0 }) => {
     if (state.phase !== 'playing') return;
-    if (cash) delta(elCashCard, `${cash > 0 ? '+' : '−'}$${Math.abs(cash)}`, cash > 0);
+    if (cash) delta(elCashCard, `${cash > 0 ? '+' : '−'}${formatCash(Math.abs(cash))}`, cash > 0);
     if (rep) delta(elRepCard, `${rep > 0 ? '+' : '−'}${Math.abs(rep)}`, rep > 0);
   });
 
   function showTitle() {
     overlay.removeAttribute('data-guide');
     overlay.innerHTML = `
-      <main class="console">
-        <header class="console-header caption"><span class="status-light"></span> GPU production floor</header>
-        <div class="console-main">
-          <section class="launch">
-            <h1>Let Jensen<br>Cook<span>.</span></h1>
-            <p class="intro">Build GPUs, screen buyers, and ship before they walk.</p>
-            <div class="actions">
-              <button class="action primary" data-mode="1">Solo shift <kbd>1</kbd></button>
-              <button class="action" data-mode="2">Co-op shift <kbd>2</kbd></button>
-              <button class="action" data-guide-open>Recipe guide</button>
-            </div>
-            <table class="controls" aria-label="Keyboard controls">
-              <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
-              <tbody>
-                <tr><th scope="row"><i class="operator jensen"></i>Jensen</th><td><kbd>W A S D</kbd></td><td><kbd>E</kbd></td><td><kbd>F</kbd></td></tr>
-                <tr><th scope="row"><i class="operator intern"></i>Intern</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
-              </tbody>
-            </table>
-          </section>
-          <div class="wafer-view" aria-hidden="true"><div class="wafer"></div></div>
+      <main class="title-screen">
+        <div class="title-content">
+          <h1>Let Jensen <span>Cook</span></h1>
+          <p>Build GPUs. Screen buyers. Ship before they walk.</p>
+          <div class="title-actions">
+            <button class="title-action primary" data-mode="1"><span>Solo shift</span><kbd>1</kbd></button>
+            <button class="title-action" data-mode="2"><span>Co-op shift</span><kbd>2</kbd></button>
+            <button class="title-action" data-guide-open>Recipe guide</button>
+          </div>
         </div>
-        <ol class="recipe" aria-label="Production sequence">
-          ${['Etch', 'Solder + VRAM', 'Fit cooler', 'Box', 'Ship'].map((step) => `<li>${step}</li>`).join('')}
-        </ol>
+        <table class="title-controls" aria-label="Keyboard controls">
+          <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Jensen</th><td><kbd>W A S D</kbd></td><td><kbd>E</kbd></td><td><kbd>F</kbd></td></tr>
+            <tr><th scope="row">Intern</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
+          </tbody>
+        </table>
       </main>`;
     overlay.style.display = 'flex';
     overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => showGuide(+b.dataset.mode)));
@@ -187,7 +180,11 @@ export function createHud(ctx) {
         </div>
       </main>`;
     const button = overlay.querySelector('[data-guide-continue]');
-    button.onclick = () => mode ? ctx.startShift(mode) : showTitle();
+    button.onclick = () => {
+      if (!mode) return showTitle();
+      overlay.removeAttribute('data-guide');
+      ctx.startShift(mode, true);
+    };
     const back = overlay.querySelector('[data-guide-back]');
     if (back) back.onclick = showTitle;
     button.focus({ preventScroll: true });
@@ -216,7 +213,7 @@ export function createHud(ctx) {
           <h1>${heading}<span>.</span></h1>
           <div class="bigstars">${rating(s)}</div>
           <div class="results">
-            ${metric('Revenue', `<strong class="reading">$${summary.cash}</strong>`)}
+            ${metric('Revenue', `<strong class="reading">${formatCash(summary.cash)}</strong>`)}
             ${metric('Reputation', `<strong class="reading">${Math.round(summary.rep)}%</strong>`)}
             ${metric('Cards shipped', `<strong class="reading">${summary.delivered}</strong>`)}
           </div>
@@ -256,6 +253,37 @@ export function createHud(ctx) {
     hud.dataset.mode = mode;
     setCoach(state.dayNumber === 1 ? 0 : -1);
   });
+  bus.on('intro:start', () => {
+    overlay.innerHTML = `
+      <div class="opening" aria-label="Opening cutscene">
+        <div class="opening-skip"><kbd>Enter</kbd> Skip</div>
+      </div>`;
+    overlay.style.display = 'flex';
+  });
+
+  bus.on('intro:order', ({ resume, order }) => {
+    const opening = overlay.querySelector('.opening');
+    opening.insertAdjacentHTML('beforeend', `
+      <div class="opening-handoff">
+        <p class="opening-line"><strong></strong><span>Here’s my shipment order.</span></p>
+        <div class="opening-paper">
+          <span class="caption">Shipment order</span>
+          <strong class="opening-model"></strong>
+          <span class="opening-total"></span>
+        </div>
+      </div>`);
+    opening.querySelector('.opening-line strong').textContent = resume.name;
+    opening.querySelector('.opening-model').textContent = `${order.quantity} × ${resume.tierName}`;
+    opening.querySelector('.opening-total').textContent = formatCash(order.quantity * resume.price);
+  });
+
+  bus.on('intro:pullback', () => { overlay.querySelector('.opening-handoff')?.classList.add('leaving'); });
+
+  bus.on('intro:end', () => {
+    overlay.style.display = 'none';
+    overlay.innerHTML = '';
+  });
+
   bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
 
   showTitle();
@@ -282,7 +310,7 @@ export function createHud(ctx) {
         lastTime = time;
       }
       if (state.cash !== lastCash) {
-        elCash.textContent = `$${state.cash}`;
+        elCash.textContent = formatCash(state.cash);
         lastCash = state.cash;
       }
       const rep = Math.round(state.rep);

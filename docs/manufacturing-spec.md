@@ -6,9 +6,9 @@ Each card starts with an etcher-supplied wafer and one board. Etch the wafer, ta
 
 | GPU | Wafer | Board | VRAM | Cooler | Base price |
 | --- | --- | --- | --- | --- | --- |
-| RTX 5090 | 1 | 1 | None | Fan | $40 |
-| H100 | 1 | 1 | 1 | Fan | $90 |
-| B200 | 1 | 1 | 2 | Liquid | $200 |
+| RTX 5090 | 1 | 1 | None | Fan | $3,000 |
+| H100 | 1 | 1 | 1 | Fan | $27,000 |
+| B200 | 1 | 1 | 2 | Liquid | $43,000 |
 
 The checkout called these tiers Potato P1, Gamer GX-90, and AI Monster X1. The requested GPU names map to the existing tiers in that order. The recipe table is authoritative for cooler compatibility. A failed fit leaves both parts where they were and shows the required VRAM or cooler.
 
@@ -31,7 +31,7 @@ One item fits in each operator's hands. Jensen uses **E** for Grab and **F** for
 
 Each order ticket shows the model, buyer status, patience, and that model's ingredient pictograms with labels and VRAM quantity. Multi-card orders retain shipment counts. Icons mean parts per card.
 
-The title screen offers an illustrated production guide covering the five actions, all three recipes, and the extinguisher. Starting a new campaign from the title opens the guide before the clock begins. Day 1 then coaches the first RTX 5090 through the actual stations and controls. Both operators contribute to the same sequence. Station prompts and live recipes remain available for the rest of the campaign and in arcade mode.
+The title screen offers an illustrated production guide covering the five actions, all three recipes, and the extinguisher. Starting a new campaign opens the guide, then the first buyer hands over their order before the clock begins. Day 1 coaches the first RTX 5090 through the actual stations and controls. Both operators contribute to the same sequence. Station prompts and live recipes remain available for the rest of the campaign and in arcade mode.
 
 ## Fire and feedback
 

@@ -12,11 +12,11 @@
 //                                                      \-> leaving (denied)
 // Events: review:open/close (reviewUI), order:approved, order:denied, order:delivered,
 //         customer:left, rule:card.
-import { CONFIG, GPU_TIERS } from '../core/config.js';
+import { CONFIG, formatCash, GPU_TIERS } from '../core/config.js';
 import { rng, makeLabel, makeBar } from '../core/gfx.js';
 import { gpuTier } from '../kitchen/items.js';
 import { createCustomerModel, randomLook } from '../characters/customerModel.js';
-import { createPortraitModel, pickPortrait } from '../characters/portrait25d.js';
+import { createPortraitModel, pickPortrait, portraitsReady } from '../characters/portrait25d.js';
 import { generateResume, judge, pickRule, RULE_FOOTER } from './resumes.js';
 import { createReviewUI } from './reviewUI.js';
 import { campaignApplication } from './campaign.js';
@@ -122,11 +122,15 @@ export function createCustomers(ctx) {
     c.bubble.add(c.label);
   }
 
-  function spawn(customer) {
+  const usedPortraits = new Set();
+  let portraitsLoaded = false;
+  portraitsReady.then(() => { portraitsLoaded = true; });
+
+  function spawn(customer, opening = false) {
     const used = new Set(list.filter((c) => c.state !== 'leaving').map((c) => c.spot));
     const free = kitchen.queueSpots.filter((s) => !used.has(s.index));
     if (!free.length) return false;
-    const spot = free[Math.floor(shiftRand.r() * free.length)];
+    const spot = opening ? free[Math.floor(free.length / 2)] : free[Math.floor(shiftRand.r() * free.length)];
     const seed = (shiftRand.r() * 2 ** 32) >>> 0;
     const r = rng(seed);
     const id = nextId++;
@@ -134,8 +138,12 @@ export function createCustomers(ctx) {
     const resume = application?.resume ?? generateResume(r, rule, id);
     const order = application?.order ?? { tier: resume.tier, quantity: 1 };
     const look = randomLook(r, 'baddie');
-    const portrait = pickPortrait(r, 'baddie');
-    if (portrait) look.portrait = portrait.id;
+    const portrait = pickPortrait(r, 'baddie', usedPortraits);
+    if (portrait) {
+      usedPortraits.add(portrait.id);
+      look.portrait = portrait.id;
+      if (portrait.name) resume.name = portrait.name;
+    }
     const model = (portrait && createPortraitModel(look, { scale: 1.25 })) || createCustomerModel(look);
     model.group.position.set(kitchen.entrance.x, 0, kitchen.entrance.z);
     ctx.scene.add(model.group);
@@ -160,7 +168,7 @@ export function createCustomers(ctx) {
     };
     list.push(c);
     spawned++;
-    return true;
+    return c;
   }
 
   function leave(c, mood) {
@@ -173,14 +181,14 @@ export function createCustomers(ctx) {
     review.cancelFor(c);
   }
 
-  function walk(c, dt) {
+  function walk(c, dt, speed = T.WALK_SPEED) {
     const g = c.model.group.position;
     while (c.path.length) {
       const t = c.path[0];
       const dx = t.x - g.x, dz = t.z - g.z;
       const d = Math.hypot(dx, dz);
       if (d < 0.04) { c.path.shift(); continue; }
-      const step = Math.min(d, T.WALK_SPEED * dt);
+      const step = Math.min(d, speed * dt);
       g.x += (dx / d) * step; g.z += (dz / d) * step;
       c.model.group.rotation.y = Math.atan2(dx, dz);
       return false;
@@ -211,7 +219,7 @@ export function createCustomers(ctx) {
         score(0, T.REP_BAD_APPROVE.rule, 'approve-wrong', -15);
         ctx.toast(`${v.reason} Trump Patience −15`, 'bad');
       } else {
-        ctx.toast(`Approved ${c.resume.name}: ${GPU_TIERS[c.order.tier].name}`, 'info');
+        ctx.toast(`Approved ${c.resume.name}: ${c.resume.tierName}`, 'info');
       }
     } else {
       bus.emit('order:denied', { customer: c, correct, player });
@@ -262,7 +270,7 @@ export function createCustomers(ctx) {
         tk.st.textContent = STATUS_TEXT[c.state];
         tk.count.textContent = c.order.quantity > 1 ? `×${c.remaining}` : '';
         tk.count.setAttribute('aria-label', `${c.remaining} remaining`);
-        const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : `$${GPU_TIERS[c.order.tier].pay}`;
+        const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : c.resume.priceText;
         tk.sm.textContent = `${c.resume.name}${who} · ${detail}`;
         tk.sm.title = tk.sm.textContent;
       }
@@ -284,6 +292,17 @@ export function createCustomers(ctx) {
     ordersEl.replaceChildren();
   }
 
+  function arrive(c) {
+    c.approved = !!ctx.state.day && !ctx.state.day.blacklist;
+    c.state = c.approved ? 'approved' : 'needsReview';
+    c.model.group.rotation.y = 0;
+    if (c.lesson) {
+      const lesson = badge.querySelector('.rb-lesson');
+      lesson.textContent = c.lesson;
+      lesson.hidden = false;
+    }
+  }
+
   const api = {
     get list() { return list; },
     get rule() { return rule; },
@@ -292,14 +311,39 @@ export function createCustomers(ctx) {
       return !!ctx.state.day && spawned === ctx.state.day.customers.length && list.length === 0;
     },
 
+    startOpening() {
+      const c = spawn(ctx.state.day?.customers[0], true);
+      const position = c.model.group.position;
+      position.set(c.spotPos.x + 2.4, 0, c.spotPos.z - 2.6);
+      c.path = [{ x: c.spotPos.x + 0.9, z: c.spotPos.z - 2.2 }, c.spotPos];
+      c.bubble.visible = false;
+      return c;
+    },
+
+    updateOpening(c, dt) {
+      const arrived = walk(c, dt, 2.1);
+      if (arrived) c.model.group.rotation.y = 0;
+      c.model.update(dt, arrived ? 'reading' : 'walking');
+      return arrived;
+    },
+
+    finishOpening(c) {
+      if (!ctx.state.day) spawnTimer = T.SECOND_SPAWN;
+      c.path.length = 0;
+      c.model.group.position.set(c.spotPos.x, 0, c.spotPos.z);
+      c.bubble.visible = true;
+      arrive(c);
+      renderOrders();
+    },
+
     update(dt) {
       const { day, timeLeft, shiftSeconds } = ctx.state;
       if (day) {
         const next = day.customers[spawned];
-        if (next && timeLeft >= 25 && shiftSeconds - timeLeft >= next.at) spawn(next);
+        if (portraitsLoaded && next && timeLeft >= 25 && shiftSeconds - timeLeft >= next.at) spawn(next);
       } else {
         spawnTimer -= dt;
-        if (spawnTimer <= 0) {
+        if (portraitsLoaded && spawnTimer <= 0) {
           if (spawn()) {
             const [lo, hi] = T.SPAWN_EVERY;
             const mult = ctx.state.mode === 2 ? T.COOP_SPAWN_MULT : 1;
@@ -314,16 +358,7 @@ export function createCustomers(ctx) {
       for (const c of [...list]) {
         if (c.emote > 0) c.emote -= dt;
         if (c.state === 'walking') {
-          if (walk(c, dt)) {
-            c.approved = !!day && !day.blacklist;
-            c.state = c.approved ? 'approved' : 'needsReview';
-            c.model.group.rotation.y = 0;
-            if (c.lesson) {
-              const lesson = badge.querySelector('.rb-lesson');
-              lesson.textContent = c.lesson;
-              lesson.hidden = false;
-            }
-          }
+          if (walk(c, dt)) arrive(c);
         } else if (c.state === 'needsReview' || c.state === 'approved' || c.state === 'reviewing') {
           c.patience -= dt * (c.state === 'reviewing' ? T.REVIEW_DRAIN : 1);
           if (c.state === 'reviewing') c.patience = Math.max(1, c.patience);
@@ -369,7 +404,7 @@ export function createCustomers(ctx) {
       }
       // most impatient customer first
       const c = waiting.reduce((a, b) => (b.patience / b.maxPatience < a.patience / a.maxPatience ? b : a));
-      const base = GPU_TIERS[tier].pay;
+      const base = c.resume.price;
       const frac = c.patience / c.maxPatience;
       const v = c.verdict;
       let cash, tip = 0, rep;
@@ -377,11 +412,11 @@ export function createCustomers(ctx) {
         tip = Math.round(base * T.TIP_MAX * frac);
         cash = base + tip;
         rep = T.REP_DELIVERY + (frac > 0.6 ? T.REP_FAST_BONUS : 0);
-        ctx.toast(`+$${base} (+$${tip} tip) ${c.resume.tierName}`, 'good');
+        ctx.toast(`+${formatCash(base)} (+${formatCash(tip)} tip) ${c.resume.tierName}`, 'good');
       } else if (ctx.state.day) {
         cash = base;
         rep = 0; // The decision already applied the penalty.
-        ctx.toast(`+$${base} ${c.resume.tierName}`, 'info');
+        ctx.toast(`+${formatCash(base)} ${c.resume.tierName}`, 'info');
       } else {
         // bad approval revealed: they pay (budget permitting) but your reputation tanks
         cash = Math.min(base, c.resume.budget);
@@ -421,6 +456,7 @@ export function createCustomers(ctx) {
       list.length = 0;
       spawnTimer = T.FIRST_SPAWN;
       spawned = 0;
+      usedPortraits.clear();
       clearOrders();
     },
   };
