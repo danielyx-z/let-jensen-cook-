@@ -186,7 +186,7 @@ export function createHud(ctx) {
             ${metric('Cards shipped', `<strong class="reading">${summary.delivered}</strong>`)}
           </div>
           <section class="campaign-news">
-            ${next ? `<h2>Fab News</h2><p>${news}</p><p>${state.day.announcement}</p>` : `<p>${passed ? state.day.victory : state.day.defeat}</p>`}
+            ${next ? `<h2>Fab News · Security briefing</h2><p>${news}</p><p>${state.day.announcement}</p>` : `<p>${passed ? state.day.victory : state.day.defeat}</p>`}
             <p class="day-reaction"><strong>Trump · fictional game dialogue</strong><br>“${DAY_REACTIONS[dayReaction(state)]}”</p>
             <p><strong>Trump Patience ${state.trumpPatience}%</strong></p>
             ${state.day.patienceChange ? `<p>Scripted news event. Trump Patience ${state.day.patienceChange} percentage points.</p>` : ''}

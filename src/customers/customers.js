@@ -48,6 +48,7 @@ export function createCustomers(ctx) {
   let resolved = 0;
   const introducedRecipes = new Set();
   const fulfilled = new Set();
+  const usedPortraits = new Set();
 
   // ---- HUD bits
   const hudEl = document.getElementById('hud');
@@ -94,8 +95,10 @@ export function createCustomers(ctx) {
     // Seed only art choices. The case identity and all shipment data come from the script.
     const seed = Array.from(customer.id ?? resume.name).reduce((hash, ch) => (Math.imul(hash, 31) + ch.codePointAt(0)) >>> 0, 0);
     const r = rng(seed);
-    const look = randomLook(r, 'baddie');
-    const portrait = pickPortrait(r, 'baddie');
+    const look = randomLook(r, customer.appearance ?? 'baddie');
+    if (customer.id === 'ram-altman') Object.assign(look, { hairStyle: 'short', hair: 0x493527, jacketStyle: 'hoodie', jacket: 0x253b54, top: 0x183047, glasses: false, beard: null });
+    const portrait = customer.appearance ? null : pickPortrait(r, 'baddie', usedPortraits);
+    if (portrait) usedPortraits.add(portrait.id);
     if (portrait) look.portrait = portrait.id;
     const model = (portrait && createPortraitModel(look, { scale: 1.25 })) || createCustomerModel(look);
     model.group.position.set(kitchen.entrance.x, 0, kitchen.entrance.z);
@@ -260,7 +263,7 @@ export function createCustomers(ctx) {
     c.approved = !ctx.state.day.blacklist;
     c.state = c.approved ? 'approved' : 'needsReview';
     c.model.group.rotation.y = 0;
-    if (c.dialogue && !opening) ctx.toast(`${c.resume.name} “${c.dialogue}”`);
+    if (c.dialogue && !opening) bus.emit('customer:speak', { customer: c, text: c.dialogue });
     if (c.lesson) {
       const lesson = badge.querySelector('.rb-lesson');
       lesson.textContent = c.lesson;
@@ -424,6 +427,7 @@ export function createCustomers(ctx) {
       resolved = 0;
       uiTimer = 0;
       fulfilled.clear();
+      usedPortraits.clear();
       clearOrders();
     },
   };

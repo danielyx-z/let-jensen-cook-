@@ -9,6 +9,7 @@ import { createKitchen } from './kitchen/kitchen.js';
 import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
 import { DAYS } from './customers/campaign.js';
+import { installCharacterSpeech } from './ui/characterSpeech.js';
 import { createHud } from './ui/hud.js';
 import { installManufacturingAudio } from './ui/manufacturingAudio.js';
 import { portraitsReady } from './characters/portrait25d.js';
@@ -84,6 +85,7 @@ ctx.kitchen = createKitchen(ctx);
 ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
 installManufacturingAudio(ctx);
+const characterSpeech = installCharacterSpeech(ctx);
 
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.cash += cash;
@@ -297,6 +299,7 @@ function frame(now) {
       else if (ctx.customers.finishedDay) endShift();
     }
   }
+  characterSpeech.update(dt);
   ctx.hud.update(dt);
   if (state.phase === 'title') {
     if (!titleRendered) renderTitle();

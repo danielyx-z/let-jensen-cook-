@@ -7,12 +7,9 @@ const expected = [
     ['Average Gamer', 'RTX 5090', 1, true],
   ],
   [
-    ['Mark Zuckerberg', 'H100', 1, true],
-    ['Mysterious Businessman', 'H100', 1, false],
-    ['PewDiePie', 'RTX 5090', 1, true],
-    ['Dario Amodei', 'B200', 1, true],
-    ['Suspicious Researcher', 'B200', 1, false],
-    ['Crypto Bro', 'RTX 5090', 2, true],
+    ['Ram Altman', 'H100', 1, true],
+    ['Mei Chen', 'B200', 1, true],
+    ['Alice Huang', 'RTX 5090', 1, false],
   ],
   [
     ['University Professor', 'H100', 1, true],
