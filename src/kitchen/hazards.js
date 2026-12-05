@@ -1,11 +1,14 @@
 // Kitchen chaos: etcher fires (a chip left to burn ignites) (+ spread + extinguisher), burnt-chip smoke, conveyor reversals.
-// Exposed as kitchen.hazards = { ignite, extinguish, spray, reverseBelts, fires, update, reset }.
+// Exposed as kitchen.hazards = { ignite, extinguish, target, spray, reverseBelts, fires, update, reset }.
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { cone, at, neon, disposeTree } from '../core/gfx.js';
 import { disposeItem } from './items.js';
 
 const _v = new THREE.Vector3();
+const ADJACENT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SPRAY_REACH = 1.8;
+const SPRAY_RATE = 55;
 
 function makeFlames() {
   const g = new THREE.Group();
@@ -30,10 +33,12 @@ export function createHazards(ctx, k) {
   let clock = 0;
   let nextSwitch = 0, warned = false, reversed = false;
   let burntEmit = 0;
+  const sprayCarry = new WeakMap();
 
-  const neighbours = (st) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
+  const neighbours = (st) => ADJACENT
     .map(([dx, dz]) => k.stationAt(st.gx + dx, st.gz + dz))
-    .filter(Boolean);
+    .filter((next) => next && !next.fire && next.type !== 'extinguisher' &&
+      ADJACENT.some(([dx, dz]) => !ctx.kitchen.isSolid(next.gx + dx, next.gz + dz)));
 
   function ignite(st, quiet = false) {
     if (!st || st.fire || fires.size >= CONFIG.FIRE_MAX) return false;
@@ -43,7 +48,10 @@ export function createHazards(ctx, k) {
     fires.add(st);
     bus.emit('hazard:fire', { station: st });
     if (!quiet) {
-      ctx.toast(st.type === 'etcher' ? 'A burnt chip caught FIRE! Grab the extinguisher!' : 'The fire is spreading!', 'bad');
+      const message = st.type === 'etcher' && st.item?.kind === 'burnt'
+        ? 'Etcher on fire! Grab the extinguisher.'
+        : 'The fire is spreading!';
+      ctx.toast(message, 'bad');
     }
     return true;
   }
@@ -54,23 +62,45 @@ export function createHazards(ctx, k) {
     st.fire = null;
     fires.delete(st);
     st.bar.set(-1);
+    if (st.type === 'etcher' && st.item?.kind === 'burnt') {
+      disposeItem(ctx.kitchen.takeItem(st));
+    }
+    if (quiet) return;
     for (let i = 0; i < 14; i++) k.particles.emit('steam', st.x + (Math.random() - 0.5) * 0.6, CONFIG.COUNTER_H + 0.2, st.z + (Math.random() - 0.5) * 0.6, { vy: 1.2 });
     bus.emit('hazard:extinguished', { station: st });
-    if (!quiet) ctx.toast('Fire out!', 'good');
+    ctx.toast('Fire out!', 'good');
   }
 
-  /** Player holds Work with an extinguisher (st = station in front, may be null). */
+  /** Follow the spray to the first counter it hits. */
+  function target(player) {
+    const { pos, facing } = player;
+    const steps = 18;
+    for (let i = 1; i <= steps; i++) {
+      const distance = i * SPRAY_REACH / steps;
+      const { gx, gz } = ctx.kitchen.toGrid(pos.x + facing.x * distance, pos.z + facing.z * distance);
+      const st = k.stationAt(gx, gz);
+      if (st) return st.fire ? st : null;
+    }
+    return null;
+  }
+
+  /** Player holds Work with an extinguisher (st = first burning station hit, if any). */
   function spray(player, st, dt) {
     const f = player.facing;
-    _v.set(player.pos.x + f.x * 0.55, 1.35, player.pos.z + f.z * 0.55);
-    const n = 3;
-    for (let i = 0; i < n; i++) {
-      k.particles.emit('spray', _v.x, _v.y, _v.z, { vx: f.x * 4.2, vy: -1.2, vz: f.z * 4.2 });
+    const x = player.pos.x + f.x * 0.55;
+    const z = player.pos.z + f.z * 0.55;
+    let carry = (sprayCarry.get(player) ?? 0) + SPRAY_RATE * dt;
+    while (carry >= 1) {
+      carry--;
+      k.particles.emit('spray', x, 1.25, z, { vx: f.x * 6, vy: -0.05, vz: f.z * 6 });
     }
+    sprayCarry.set(player, carry);
     if (st?.fire) {
-      st.fire.sprayed = 0.2;
-      st.fire.hp -= dt / CONFIG.EXTINGUISH_TIME;
-      if (st.fire.hp <= 0) extinguish(st);
+      const fire = st.fire;
+      if (fire.sprayed <= 0) bus.emit('hazard:spray-contact', { player, station: st });
+      fire.sprayed = 0.2;
+      fire.hp -= dt / CONFIG.EXTINGUISH_TIME;
+      if (fire.hp <= 0) extinguish(st);
     }
   }
 
@@ -89,7 +119,7 @@ export function createHazards(ctx, k) {
   const hasBelts = () => k.stations.some((s) => s.type === 'conveyor');
 
   return {
-    fires, ignite, extinguish, spray, reverseBelts,
+    fires, ignite, extinguish, target, spray, reverseBelts,
     get reversed() { return reversed; },
 
     update(dt) {
@@ -124,12 +154,13 @@ export function createHazards(ctx, k) {
           c.rotation.y += dt * 2;
         }
         // particles
-        f.emit += dt * 22 * f.hp;
+        f.emit += dt * (f.sprayed > 0 ? 14 : 22 * f.hp);
         while (f.emit >= 1) {
           f.emit--;
           const x = st.x + (Math.random() - 0.5) * 0.6, z = st.z + (Math.random() - 0.5) * 0.6;
           const r = Math.random();
-          if (r < 0.5) k.particles.emit('flame', x, CONFIG.COUNTER_H + 0.3, z, { vy: 1.2 });
+          if (f.sprayed > 0) k.particles.emit('steam', x, CONFIG.COUNTER_H + 0.3, z, { vy: 0.7 });
+          else if (r < 0.5) k.particles.emit('flame', x, CONFIG.COUNTER_H + 0.3, z, { vy: 1.2 });
           else if (r < 0.85) k.particles.emit('soot', x, CONFIG.COUNTER_H + 0.7, z, { vy: 0.8 });
           else k.particles.emit('ember', x, CONFIG.COUNTER_H + 0.4, z, { vy: 2 });
         }
@@ -147,7 +178,7 @@ export function createHazards(ctx, k) {
         f.spread -= dt;
         if (f.spread <= 0) {
           f.spread = CONFIG.FIRE_SPREAD_TIME;
-          const opts = neighbours(st).filter((n) => !n.fire);
+          const opts = neighbours(st);
           if (opts.length) ignite(opts[Math.floor(Math.random() * opts.length)]);
         }
       }

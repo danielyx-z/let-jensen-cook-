@@ -1,8 +1,10 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
-import { BINDINGS, CONFIG } from '../core/config.js';
+import { BINDINGS, CONFIG, GPU_TIERS } from '../core/config.js';
 import { DAYS } from '../customers/campaign.js';
 import { keyLabel } from '../customers/reviewUI.js';
 import { describeItem } from '../kitchen/items.js';
+import { interactionPrompt } from '../kitchen/interact.js';
+import { itemIcon, recipeParts } from './recipeIcons.js';
 
 export function starsFor(state, thresholds = CONFIG.STAR_CASH) {
   let s = 0;
@@ -20,15 +22,31 @@ const metric = (label, value, id = '') => `
   </div>`;
 
 const operatorNames = ['Jensen', 'Intern'];
-const operatorPanels = Object.values(BINDINGS).map((keys, index) => `
+const operatorPanels = operatorNames.map((name) => `
   <section class="operator-panel card">
-    <strong class="caption operator-name">${operatorNames[index]}</strong>
+    <strong class="caption operator-name">${name}</strong>
     <div class="operator-readouts">
-      <span class="caption">Carrying</span><span data-held></span>
+      <span class="caption">Carrying</span><span class="held-item"><span data-held-icon></span><span data-held></span></span>
       <span class="caption">Facing</span><span data-facing></span>
     </div>
-    <div class="operator-controls"><kbd>${keyLabel(keys.grab)}</kbd> Grab · <kbd>${keyLabel(keys.work)}</kbd> Work</div>
+    <div class="operator-action"><kbd data-key hidden></kbd><span data-action></span></div>
   </section>`).join('');
+
+const guideSteps = [
+  ['wafer', 'Etch', 'Start at an Etcher. Take the chip when it’s ready.'],
+  ['board', 'Solder', 'Join a board and chip. Add any VRAM here.'],
+  ['fan', 'Cool', 'Fit the cooler shown on the order.'],
+  ['gpu', 'Box', 'Set the card at Packing. Hold Work until boxed.'],
+  ['boxed', 'Ship', 'Take the box to Pickup for an approved buyer.'],
+];
+const coaching = [
+  ['wafer', 'Face an Etcher on the left and press Grab with empty hands.'],
+  ['chip', 'Wait for Chip ready, then press Grab before it overheats.'],
+  ['board', 'Set the chip at Solder. Get a board from Boards and add it there.'],
+  ['fan', 'Take a fan from Fans and fit it to the bare GPU.'],
+  ['gpu', 'Take the cooled card to Packing. Place it, then hold Work.'],
+  ['boxed', 'Take the boxed RTX 5090 to Pickup and press Grab.'],
+];
 
 function setReadout(element, value) {
   if (element.textContent !== value) element.textContent = value;
@@ -49,6 +67,9 @@ export function createHud(ctx) {
     <div id="toasts" aria-live="polite"></div>
     <div id="divider"></div>
     <div id="operator-dock" aria-label="Operator status">${operatorPanels}</div>
+    <aside id="build-coach" class="card" hidden><span data-coach-icon></span>
+      <div><strong>Build your first RTX 5090</strong><p data-coach-text aria-live="polite"></p></div>
+    </aside>
   `);
   const $ = (id) => document.getElementById(id);
   const elTime = $('h-time'), elTimer = $('h-timer'), elCash = $('h-cash'), elRep = $('h-rep'), elStars = $('h-stars');
@@ -59,8 +80,38 @@ export function createHud(ctx) {
   const dock = $('operator-dock');
   const readouts = [...dock.children].map((panel) => ({
     held: panel.querySelector('[data-held]'),
+    icon: panel.querySelector('[data-held-icon]'),
     facing: panel.querySelector('[data-facing]'),
+    key: panel.querySelector('[data-key]'),
+    action: panel.querySelector('[data-action]'),
   }));
+  const coach = $('build-coach');
+  const coachIcon = coach.querySelector('[data-coach-icon]');
+  const coachText = coach.querySelector('[data-coach-text]');
+  let coachStep = -1;
+  function setCoach(step) {
+    coachStep = step;
+    coach.hidden = step < 0 || step >= coaching.length;
+    if (!coach.hidden) {
+      const [icon, text] = coaching[step];
+      coachIcon.innerHTML = itemIcon(icon);
+      coachText.textContent = text;
+    }
+  }
+  function advanceCoach(step) {
+    if (coachStep >= 0 && coachStep < step) setCoach(step);
+  }
+  bus.on('station:start', () => advanceCoach(1));
+  bus.on('item:pickup', ({ item }) => { if (item.kind === 'chip') advanceCoach(2); });
+  bus.on('item:combine', ({ item }) => {
+    if (item.gpu?.vram !== 0) return;
+    if (!item.gpu.cooler) advanceCoach(3);
+    else if (item.gpu.cooler === 'fan') advanceCoach(4);
+  });
+  bus.on('station:done', ({ item }) => {
+    if (item.gpu?.boxed && item.gpu.vram === 0) advanceCoach(5);
+  });
+  bus.on('order:delivered', ({ tier }) => { if (tier === 'potato') advanceCoach(6); });
 
   // ---- shift notifications
   bus.on('toast', ({ text, kind = 'info' }) => {
@@ -87,6 +138,7 @@ export function createHud(ctx) {
   });
 
   function showTitle() {
+    overlay.removeAttribute('data-guide');
     overlay.innerHTML = `
       <main class="console">
         <header class="console-header caption"><span class="status-light"></span> GPU production floor</header>
@@ -97,6 +149,7 @@ export function createHud(ctx) {
             <div class="actions">
               <button class="action primary" data-mode="1">Solo shift <kbd>1</kbd></button>
               <button class="action" data-mode="2">Co-op shift <kbd>2</kbd></button>
+              <button class="action" data-guide-open>Recipe guide</button>
             </div>
             <table class="controls" aria-label="Keyboard controls">
               <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
@@ -113,7 +166,32 @@ export function createHud(ctx) {
         </ol>
       </main>`;
     overlay.style.display = 'flex';
-    overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => ctx.startShift(+b.dataset.mode)));
+    overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => showGuide(+b.dataset.mode)));
+    overlay.querySelector('[data-guide-open]').onclick = () => showGuide();
+  }
+
+  function showGuide(mode) {
+    overlay.dataset.guide = '';
+    overlay.innerHTML = `
+      <main class="console production-guide" aria-labelledby="guide-title">
+        <h1 id="guide-title">Build a GPU</h1>
+        <ol class="guide-steps">${guideSteps.map(([icon, title, text]) => `
+          <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
+        <div class="guide-recipes">${Object.entries(GPU_TIERS).map(([tier, recipe]) => `
+          <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
+            <h2>${recipe.name}</h2>${recipeParts(tier)}
+          </section>`).join('')}</div>
+        <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
+        <div class="actions">
+          <button class="action primary" data-guide-continue>${mode ? 'Start shift' : 'Back to menu'}</button>
+          ${mode ? '<button class="action" data-guide-back>Back to menu</button>' : ''}
+        </div>
+      </main>`;
+    const button = overlay.querySelector('[data-guide-continue]');
+    button.onclick = () => mode ? ctx.startShift(mode) : showTitle();
+    const back = overlay.querySelector('[data-guide-back]');
+    if (back) back.onclick = showTitle;
+    button.focus({ preventScroll: true });
   }
 
   function showEnd() {
@@ -177,6 +255,8 @@ export function createHud(ctx) {
     overlay.innerHTML = '';
     elDivider.hidden = mode !== 2;
     dock.dataset.mode = mode;
+    hud.dataset.mode = mode;
+    setCoach(state.dayNumber === 1 ? 0 : -1);
   });
   bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
 
@@ -188,8 +268,10 @@ export function createHud(ctx) {
   return {
     update() {
       if (state.phase === 'title') {
-        if (input.wasPressed('Digit1')) ctx.startShift(1);
-        else if (input.wasPressed('Digit2')) ctx.startShift(2);
+        if (overlay.hasAttribute('data-guide')) {
+          if (input.wasPressed('Escape')) showTitle();
+        } else if (input.wasPressed('Digit1')) showGuide(1);
+        else if (input.wasPressed('Digit2')) showGuide(2);
       } else if (state.phase === 'over') {
         if (input.wasPressed('Escape')) { state.phase = 'title'; showTitle(); }
       }
@@ -227,11 +309,18 @@ export function createHud(ctx) {
       if (document.body.dataset.phase !== state.phase) document.body.dataset.phase = state.phase;
       if (state.phase === 'playing') {
         for (const player of ctx.players) {
-          const { held, facing } = readouts[player.index];
-          const station = player.target;
+          const { held, facing, icon, key, action } = readouts[player.index];
+          const kind = player.item?.gpu?.boxed ? 'boxed' : player.item?.kind ?? '';
+          if (icon.dataset.kind !== kind) {
+            icon.dataset.kind = kind;
+            icon.innerHTML = kind ? itemIcon(kind) : '';
+          }
+          const prompt = interactionPrompt(ctx, player);
           setReadout(held, describeItem(player.item) || 'Empty hands');
-          const name = station?.def.label ?? station?.type ?? 'Aisle';
-          setReadout(facing, player.busy ? 'Buyer screening' : station?.fire ? `${name} · Fire` : name);
+          setReadout(facing, prompt.detail);
+          setReadout(action, prompt.action ?? '');
+          setReadout(key, prompt.key ? keyLabel(player.bindings[prompt.key]) : '');
+          key.hidden = !prompt.key;
         }
       }
     },

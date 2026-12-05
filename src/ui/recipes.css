@@ -1,0 +1,184 @@
+.part-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  color: #cbdaea;
+  font-size: 17px;
+  vertical-align: middle;
+}
+
+.part-icon::before, .part-icon::after {
+  content: '';
+  position: absolute;
+}
+
+.part-icon--wafer::before {
+  inset: .12em;
+  border: 1px solid #a6d6fb;
+  border-radius: 50%;
+  background: repeating-linear-gradient(0deg, #ffffff53 0 1px, transparent 1px .24em),
+    repeating-linear-gradient(90deg, #ffffff53 0 1px, transparent 1px .24em),
+    linear-gradient(135deg, #6ccfea, #9774e0);
+}
+
+.part-icon--chip::before, .part-icon--burnt::before {
+  inset: .25em;
+  border: .12em solid #3d4153;
+  border-radius: .13em;
+  background: #7dc4ff;
+  box-shadow: 0 .2em 0 -.12em #eac67c, 0 -.2em 0 -.12em #eac67c,
+    .2em 0 0 -.12em #eac67c, -.2em 0 0 -.12em #eac67c;
+}
+
+.part-icon--burnt::before { background: #54454c; box-shadow: none; }
+.part-icon--burnt::after { inset: .33em .41em; background: #ff9b64; clip-path: polygon(45% 0, 100% 0, 61% 48%, 100% 48%, 0 100%, 31% 57%, 0 57%); }
+
+.part-icon--board::before {
+  inset: .24em .07em;
+  border: 1px solid #6bdbaf;
+  border-radius: .1em;
+  background: #27755e;
+}
+
+.part-icon--board::after {
+  inset: .43em .27em .47em;
+  background: repeating-linear-gradient(90deg, #a7f1c1 0 2px, transparent 2px .23em);
+}
+
+.part-icon--vram::before {
+  inset: .32em .08em;
+  border-radius: .1em;
+  border: 1px solid #b698e5;
+  border-bottom: .12em solid #edc877;
+  background: repeating-linear-gradient(90deg, #41375a 0 .12em, #a686c6 .12em .24em);
+}
+
+.part-icon--fan::before {
+  inset: .13em;
+  border-radius: .19em;
+  border: 1px solid #e0e8ec;
+  background: #394751;
+}
+
+.part-icon--fan::after {
+  inset: .3em;
+  border: 1px solid #c9d7e0;
+  border-radius: 50%;
+  background: conic-gradient(#b5c5d1 0 18%, #394751 18% 33%, #b5c5d1 33% 52%, #394751 52% 66%, #b5c5d1 66% 85%, #394751 85%);
+}
+
+.part-icon--liquid::before {
+  inset: .14em .28em;
+  border-radius: 55% 70% 55% 70%;
+  transform: rotate(40deg);
+  border: 1px solid #a8eef2;
+  background: linear-gradient(160deg, #90ecf0, #349bca);
+}
+
+.part-icon--liquid::after { inset: .65em .6em .25em .43em; border-radius: 50%; background: #d4fbff; }
+
+.part-icon--gpu::before {
+  inset: .2em .02em .27em;
+  border-radius: .16em .1em .1em .16em;
+  border: 1px solid #96b5ce;
+  border-bottom: .12em solid #efd181;
+  background: #334855;
+}
+
+.part-icon--gpu::after {
+  inset: .34em auto auto .21em;
+  width: .33em;
+  height: .33em;
+  border-radius: 50%;
+  background: #9db9d2;
+  box-shadow: .47em 0 #9db9d2;
+}
+
+.part-icon--boxed::before {
+  inset: .15em .09em;
+  border-radius: .12em;
+  border: 1px solid #e9be82;
+  background: linear-gradient(90deg, #a46b3c 36%, #eed19f 36% 64%, #bb8450 64%);
+}
+
+.part-icon--boxed::after { inset: .66em .2em .35em; border-top: 1px solid #704722; }
+
+.part-icon--extinguisher::before {
+  inset: .35em .32em .09em;
+  border-radius: .23em .23em .12em .12em;
+  border: 1px solid #ffa395;
+  background: linear-gradient(#ed6c67 35%, #ffcead 35% 57%, #cc484a 57%);
+}
+
+.part-icon--extinguisher::after { inset: .16em .27em auto .47em; height: .2em; border-radius: .1em .02em 0 0; background: #cbd9e5; }
+
+.recipe-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-parts li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+#orders {
+  width: min(222px, 42vw);
+  max-height: calc(100dvh - 205px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
+}
+
+#orders:empty { display: none; }
+
+#orders .ticket { padding: 7px 9px; }
+#orders .tk-top { align-items: center; }
+#orders .tk-top b { min-width: 0; font-size: 13px; line-height: 1.25; }
+#orders .tk-top .part-icon { margin-right: 3px; font-size: 15px; }
+#orders .tk-count { margin-left: 4px; color: var(--tier); }
+#orders .tk-st { white-space: nowrap; }
+#orders .ticket small { margin: 2px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#orders .recipe-parts {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 2px;
+  margin-bottom: 5px;
+  padding: 3px 1px;
+  border-block: 1px solid var(--edge);
+  background: var(--surface);
+  font-size: 10px;
+  line-height: 1.15;
+}
+#orders .recipe-parts li { flex-direction: column; gap: 1px; }
+#orders .recipe-parts .part-icon { font-size: 15px; }
+#orders .pbar { height: 4px; }
+
+@media (max-width: 460px) {
+  #orders { left: 6px; width: min(175px, 45vw); }
+  #orders .ticket { padding: 6px; }
+  #orders .tk-top b { font-size: 12px; }
+  #orders .recipe-parts { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #orders .recipe-parts li { flex-direction: row; }
+  #orders .recipe-parts .part-icon { font-size: 12px; }
+}
+
+@media (max-height: 560px) {
+  #orders { max-height: calc(100dvh - 235px); gap: 4px; }
+  #orders:has(.ticket)::before { display: none; }
+  #orders .ticket { padding: 4px 6px; }
+  #orders .ticket small { margin: 0 0 2px; line-height: 1.25; }
+  #orders .recipe-parts { margin-bottom: 3px; padding-block: 1px; line-height: 1; }
+  #orders .recipe-parts .part-icon { font-size: 13px; }
+  #orders .pbar { height: 3px; }
+}

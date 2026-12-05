@@ -17,8 +17,8 @@ export const RULES = {
     text: 'Corporate says mining melts the neighborhood. No miners, even the polite ones.',
   },
   aiLab: {
-    id: 'aiLab', title: 'AI MONSTER NEEDS A REAL LAB',
-    text: 'Only people who work in a research lab can take home an AI Monster X1.',
+    id: 'aiLab', title: `${GPU_TIERS.ai.name} NEEDS A REAL LAB`,
+    text: `Only people who work in a research lab can take home a ${GPU_TIERS.ai.name}.`,
   },
   budget: {
     id: 'budget', title: 'BUDGET MUST COVER THE CARD',
@@ -285,7 +285,7 @@ export function judge(resume, rule) {
     return { shouldApprove: false, kind: a, reason: KIND_LINES[a][resume.id % KIND_LINES[a].length] };
   }
   if (rule.id === 'aiLab' && resume.tier === 'ai' && !resume.hasLab) {
-    return { shouldApprove: false, kind: 'rule', reason: 'No lab, no AI Monster (rule card).' };
+    return { shouldApprove: false, kind: 'rule', reason: `No lab, no ${GPU_TIERS.ai.name} (rule card).` };
   }
   if (rule.id === 'budget' && resume.budget < resume.price) {
     return { shouldApprove: false, kind: 'rule', reason: 'Their budget did not cover the card (rule card).' };

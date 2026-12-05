@@ -7,6 +7,11 @@ import { GPU_TIERS } from '../core/config.js';
 
 let nextId = 1;
 
+export const ITEM_NAMES = {
+  wafer: 'Wafer', chip: 'Chip', burnt: 'Burnt chip', board: 'Board', vram: 'VRAM',
+  fan: 'Fan', liquid: 'Liquid cooler', extinguisher: 'Extinguisher',
+};
+
 export function createItem(kind) {
   const item = { id: nextId++, kind, gpu: null, mesh: new THREE.Group() };
   if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
@@ -20,21 +25,22 @@ export function disposeItem(item) {
 
 /** Tier key ('potato'|'gamer'|'ai') for a finished-enough GPU, else null. */
 export function gpuTier(gpu) {
-  if (!gpu || !gpu.cooler) return null;
-  if (gpu.vram === 2) return gpu.cooler === 'liquid' ? 'ai' : null; // double VRAM on a fan overheats
-  if (gpu.vram === 1) return 'gamer';
-  return 'potato';
+  return gpu ? Object.keys(GPU_TIERS).find((tier) => {
+    const recipe = GPU_TIERS[tier];
+    return recipe.vram === gpu.vram && recipe.cooler === gpu.cooler;
+  }) ?? null : null;
 }
 
 export const isBoxed = (item) => item?.kind === 'gpu' && item.gpu.boxed;
 
 export function describeItem(item) {
   if (!item) return '';
-  if (item.kind !== 'gpu') return item.kind;
+  if (item.kind !== 'gpu') return ITEM_NAMES[item.kind];
   const g = item.gpu;
   const tier = gpuTier(g);
-  if (g.boxed) return `boxed ${tier ? GPU_TIERS[tier].name : 'mystery card'}`;
-  return `GPU (vram ${g.vram}, ${g.cooler ?? 'no cooler'}${g.tested ? ', tested' : ''})`;
+  if (g.boxed) return `Boxed ${tier ? GPU_TIERS[tier].name : 'GPU'}`;
+  if (tier) return `${GPU_TIERS[tier].name} • cooled`;
+  return `Bare GPU • ${g.vram} VRAM`;
 }
 
 /**
@@ -43,37 +49,26 @@ export function describeItem(item) {
  * station-only). Callers should try both orders.
  */
 export function combine(base, add, station) {
-  const atSolder = station?.type === 'solder';
-  // board + chip -> bare GPU (solder only)
-  if (atSolder && ((base.kind === 'board' && add.kind === 'chip') || (base.kind === 'chip' && add.kind === 'board'))) {
+  if (!canCombine(base, add, station)) return null;
+  if (base.kind !== 'gpu') {
     base.kind = 'gpu';
     base.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
-    refreshItemMesh(base);
-    return base;
-  }
-  if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested) return null;
-  // + VRAM (solder only, max 2, before the cooler goes on)
-  if (atSolder && add.kind === 'vram' && base.gpu.vram < 2 && !base.gpu.cooler) {
+  } else if (add.kind === 'vram') {
     base.gpu.vram++;
-    refreshItemMesh(base);
-    return base;
-  }
-  // + cooler (any counter)
-  if ((add.kind === 'fan' || add.kind === 'liquid') && !base.gpu.cooler) {
+  } else {
     base.gpu.cooler = add.kind;
-    refreshItemMesh(base);
-    return base;
   }
-  return null;
+  refreshItemMesh(base);
+  return base;
 }
 
 /** Would combine(base, add, station) succeed? (no mutation) */
 export function canCombine(base, add, station) {
   const atSolder = station?.type === 'solder';
   if (atSolder && ((base.kind === 'board' && add.kind === 'chip') || (base.kind === 'chip' && add.kind === 'board'))) return true;
-  if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested) return false;
-  if (atSolder && add.kind === 'vram' && base.gpu.vram < 2 && !base.gpu.cooler) return true;
-  return (add.kind === 'fan' || add.kind === 'liquid') && !base.gpu.cooler;
+  if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested || base.gpu.cooler) return false;
+  if (atSolder && add.kind === 'vram' && base.gpu.vram < 2) return true;
+  return (add.kind === 'fan' || add.kind === 'liquid') && !!gpuTier({ vram: base.gpu.vram, cooler: add.kind });
 }
 
 // ---------- visuals ----------
@@ -93,10 +88,8 @@ function boxArtMaterial(tier) {
   const hex = '#' + t.color.toString(16).padStart(6, '0');
   g.fillStyle = '#fff4dc'; g.fillRect(0, 0, 128, 64);
   g.fillStyle = hex; g.fillRect(0, 0, 10, 64); g.fillRect(0, 54, 128, 10);
-  g.fillStyle = '#1c1a2e'; g.font = 'bold 20px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillText(t.name.split(' ')[0].toUpperCase(), 18, 20);
-  g.fillStyle = '#3a3654'; g.font = 'bold 15px system-ui, sans-serif';
-  g.fillText(t.name.split(' ').slice(1).join(' ') || '', 18, 40);
+  g.fillStyle = '#1c1a2e'; g.font = 'bold 22px system-ui, sans-serif'; g.textBaseline = 'middle';
+  g.fillText(t.name, 18, 28, 100);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, flatShading: true });
@@ -132,9 +125,9 @@ export function refreshItemMesh(item) {
       break;
     }
     case 'chip':
-      g.add(at(box(0.28, 0.05, 0.28, 0x2a8a52), 0, 0.025, 0)); // substrate
-      g.add(at(box(0.2, 0.05, 0.2, CHIP, { metal: 0.3, rough: 0.4 }), 0, 0.07, 0));
-      g.add(at(box(0.1, 0.012, 0.1, GOLD, { metal: 0.8, rough: 0.25 }), 0, 0.1, 0));
+      g.add(at(box(0.38, 0.06, 0.38, GOLD), 0, 0.03, 0)); // substrate
+      g.add(at(box(0.27, 0.07, 0.27, CHIP, { metal: 0.3, rough: 0.4 }), 0, 0.078, 0));
+      g.add(at(box(0.13, 0.012, 0.13, GOLD, { metal: 0.8, rough: 0.25 }), 0, 0.118, 0));
       for (let i = -1; i <= 1; i++) {
         g.add(at(box(0.03, 0.02, 0.32, GOLD, { metal: 0.8, rough: 0.3 }), i * 0.07, 0.012, 0));
       }

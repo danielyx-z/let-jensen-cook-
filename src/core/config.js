@@ -10,6 +10,7 @@ export const CONFIG = {
   // Kitchen timings (seconds)
   ETCH_TIME: 3,
   BURN_TIME: 6,         // after etching finishes, chip burns if left this long
+  HEAT_WARNING_TIME: 3, // last part of the ready window
   PACK_TIME: 1.2,       // hold "work" this long to box a cooled GPU
 
   // Hazards (lane 3)
@@ -68,9 +69,9 @@ export const BINDINGS = {
   p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', grab: 'Period', work: 'Slash' },
 };
 
-// GPU recipes. Names are made up. `pay` is base cash before tips.
+// GPU recipes. `pay` is base cash before tips.
 export const GPU_TIERS = {
-  potato: { name: 'Potato P1',      vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
-  gamer:  { name: 'Gamer GX-90',    vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
-  ai:     { name: 'AI Monster X1',  vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
+  potato: { name: 'RTX 5090', vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
+  gamer:  { name: 'H100',     vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
+  ai:     { name: 'B200',     vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
 };

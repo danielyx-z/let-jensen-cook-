@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { mat } from '../core/gfx.js';
 import { LAYOUT } from './layout.js';
-import { STATION_DEFS, buildStation } from './stations.js';
+import { STATION_DEFS, buildStation, updateStationStatus } from './stations.js';
 import { disposeItem, combine, canCombine } from './items.js';
 import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
@@ -148,6 +148,7 @@ export function createKitchen(ctx) {
   function placeItem(st, item) {
     st.item = item;
     st.progress = 0;
+    st.working = 0;
     if (st.type === 'conveyor') st.beltT = 0.5;
     root.add(item.mesh);
     item.mesh.position.set(st.x, CONFIG.COUNTER_H, st.z);
@@ -160,6 +161,7 @@ export function createKitchen(ctx) {
     const item = st.item;
     st.item = null;
     st.progress = 0;
+    st.working = 0;
     st.bar.set(-1);
     return item;
   }
@@ -203,19 +205,22 @@ export function createKitchen(ctx) {
     if (st.type === 'conveyor') return false;
     return canCombine(st.item, item, st) || canCombine(item, st.item, st);
   }
-  function throwItem(player) {
-    const item = player.item;
-    if (!item) return false;
+  function throwTarget(player) {
+    if (!player.item || player.item.kind === 'extinguisher') return null;
     const f = player.facing;
     const step = 0.15, max = CONFIG.THROW_RANGE * T;
-    let target = null;
     for (let d = T * 0.5; d <= max; d += step) {
       const g = toGrid(player.pos.x + f.x * d, player.pos.z + f.z * d);
       if (!inBounds(g.gx, g.gz)) break;
       const st = grid[g.gz][g.gx];
-      if (st) { target = st; break; }
+      if (st) return canLand(st, player.item) ? st : null;
     }
-    if (!canLand(target, item)) return false;
+    return null;
+  }
+  function throwItem(player) {
+    const target = throwTarget(player);
+    if (!target) return false;
+    const item = player.item;
     player.item = null;
     const from = new THREE.Vector3();
     item.mesh.getWorldPosition(from);
@@ -281,7 +286,7 @@ export function createKitchen(ctx) {
     toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem,
     findStations: (type) => stations.filter((s) => s.type === type),
     // lane 3 extras
-    particles, hazards, throwItem, squash,
+    particles, hazards, throwTarget, throwItem, squash,
 
     update(dt) {
       clock += dt;
@@ -297,13 +302,15 @@ export function createKitchen(ctx) {
       }
       for (const p of ctx.players) {
         if (p.item) spinItem(p.item, dt);
-        if (p.target) {
-          p.target.highlight.visible = true;
-          { const hc = p.target.fire ? 0xff3030 : p.color; p.target.highlight.material = mat(hc, { emissive: hc, emissiveIntensity: 0.35 }); }
+        const target = (p.item?.kind === 'extinguisher' && hazards.target(p)) || p.target;
+        if (!p.busy && target) {
+          target.highlight.visible = true;
+          { const hc = target.fire ? 0xff3030 : p.color; target.highlight.material = mat(hc, { emissive: hc, emissiveIntensity: 0.35 }); }
         }
       }
       hazards.update(dt);
       tickFlights(dt);
+      for (const st of stations) updateStationStatus(st);
       tickSquash(dt);
       particles.update(dt);
     },
@@ -317,9 +324,11 @@ export function createKitchen(ctx) {
         if (st.item) disposeItem(st.item);
         st.item = null;
         st.progress = 0;
-        st.fireRoll = null;
+        st.working = 0;
+        st.workedThisFrame = false;
         st.bar.set(-1);
         st.highlight.visible = false;
+        if (st.statusLabel) st.statusLabel.visible = false;
       }
       particles.clear();
       clock = 0;

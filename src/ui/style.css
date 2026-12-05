@@ -167,7 +167,7 @@ kbd, .key {
 .bigstars { margin-top: 12px; font-size: 22px; }
 
 /* Live readouts */
-body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #operator-dock, #divider) { display: none !important; }
+body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #operator-dock, #divider, #build-coach) { display: none !important; }
 .topbar {
   position: absolute;
   top: 14px;
@@ -212,7 +212,7 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 }
 #operator-dock[data-mode="1"] { grid-template-columns: 1fr; justify-items: start; }
 #operator-dock[data-mode="1"] .operator-panel:nth-child(2) { display: none; }
-.operator-panel { width: min(100%, 245px); padding: 8px 10px; --operator: var(--p1); border-top: 2px solid var(--operator); }
+.operator-panel { width: min(100%, 272px); padding: 8px 10px; --operator: var(--p1); border-top: 2px solid var(--operator); }
 .operator-panel:nth-child(2) { --operator: var(--p2); }
 .operator-name { color: var(--operator); }
 .operator-readouts {
@@ -223,17 +223,65 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
   margin-block: 3px 6px;
   font-size: 12px;
 }
-.operator-readouts [data-facing], .operator-readouts [data-held] {
+.operator-readouts [data-facing], .held-item {
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: capitalize;
   white-space: nowrap;
 }
-.operator-controls { color: var(--muted); font-size: 11px; }
-.operator-controls kbd { min-width: 18px; padding: 1px 3px; }
+.held-item .part-icon { font-size: 15px; margin-right: 4px; }
+.operator-action { display: flex; gap: 6px; align-items: center; min-height: 22px; color: var(--ink); font-size: 12px; font-weight: 650; }
+.operator-action kbd { min-width: 20px; padding: 2px 4px; color: var(--operator); border-color: var(--operator); }
+.operator-action kbd[hidden] { display: none; }
+#build-coach {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: min(330px, calc(100% - 28px));
+  padding: 8px 10px;
+  border-left: 3px solid var(--warning);
+  font-size: 12px;
+}
+#build-coach[hidden] { display: none; }
+#build-coach strong { color: var(--warning); }
+#build-coach p { margin: 1px 0 0; }
+#build-coach .part-icon { font-size: 24px; }
+#hud[data-mode="2"] #build-coach { right: 50%; translate: 50%; }
+.production-guide { max-width: 810px; padding: clamp(16px, 4vw, 36px); }
+.production-guide h1 { margin: 0 0 16px; font-size: clamp(28px, 5vw, 42px); line-height: 1.15; }
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 17px;
+  padding: 0;
+  list-style: none;
+}
+.guide-steps li { position: relative; display: grid; align-content: start; gap: 4px; padding: 8px; background: var(--surface); border-radius: 5px; }
+.guide-steps li + li::before { content: '›'; position: absolute; top: 15px; left: -10px; color: var(--signal); }
+.guide-steps li > .part-icon { font-size: 29px; }
+.guide-steps li > span:last-child { color: var(--muted); font-size: 12px; }
+.guide-recipes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.guide-recipes section { padding: 8px 10px; border: 1px solid var(--edge); border-top: 2px solid var(--recipe-color); border-radius: 5px; }
+.guide-recipes h2 { margin: 0 0 4px; font-size: 14px; }
+.guide-recipes li { font-size: 12px; }
+.guide-fire { display: flex; gap: 6px; align-items: center; margin-block: 14px; color: var(--warning); font-size: 12px; }
+.production-guide .actions { margin-top: 0; }
+@media (max-width: 1240px) {
+  #hud[data-mode="2"] #build-coach { bottom: 130px; }
+  #hud[data-mode="2"]:has(#build-coach:not([hidden])) #toasts { bottom: 207px; }
+}
+@media (max-width: 650px) {
+  #build-coach, #hud[data-mode="2"] #build-coach { right: 14px; bottom: 130px; translate: none; }
+  #hud:has(#build-coach:not([hidden])) #toasts { bottom: 205px; }
+  .guide-steps { grid-template-columns: 1fr; gap: 5px; }
+  .guide-steps li { grid-template-columns: 32px 55px 1fr; align-items: center; }
+  .guide-steps li + li::before { display: none; }
+}
 @media (max-height: 540px) {
-  .operator-controls { display: none; }
-  #toasts { bottom: 88px; }
+  #toasts { bottom: 114px; }
 }
 
 @media (max-width: 680px) {

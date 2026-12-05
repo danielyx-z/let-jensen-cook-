@@ -27,7 +27,7 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 ## 3. GPU assembly
 
 ```
-ETCHER: grab at an empty etcher = load a wafer + etch (auto, 3s) ─▶ chip ──┐
+ETCHER: grab with empty hands = load a wafer + etch (auto, 3s) ─▶ chip ────┐
           └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
 Board crate ─────────────────────────▶ SOLDER station: board + chip = bare GPU
 VRAM crate  ─────────────────────────▶ SOLDER: +VRAM (max 2, before cooler)
@@ -41,15 +41,15 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 | Tier | Recipe | Base pay |
 |---|---|---|
-| **Potato P1** | chip + board + fan | $40 |
-| **Gamer GX-90** | + 1 VRAM (fan) | $90 |
-| **AI Monster X1** | + 2 VRAM + **liquid** cooling | $200 |
+| **RTX 5090** | chip + board + fan | $40 |
+| **H100** | + 1 VRAM (fan) | $90 |
+| **B200** | + 2 VRAM + **liquid** cooling | $200 |
 
-2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. All GPU names and brands are **made up**. Never use real logos or trademarks.
+Fit a fan to cards with 0–1 VRAM and liquid cooling to cards with 2 VRAM. The [manufacturing spec](docs/manufacturing-spec.md) covers workstation feedback and onboarding.
 
 ## 4. Kitchen chaos (hazards)
 
-- **Etcher burn + fire** (done): a chip left in the etcher burns, and the etcher catches fire. Fire destroys what's on the station after 5s and spreads to a neighbour every 7s (max 4). Grab an **extinguisher** from the `K` rack and hold Work facing the fire (~1s) to put it out. Burning stations can't be used.
+- **Etcher burn + fire**: a chip is Ready for 3s and Overheating for another 3s before it burns. Fire destroys station contents after 5s and spreads to a reachable neighbour every 7s (max 4). Grab an **extinguisher** from the `K` rack and hold Work facing the fire (~1s). Burning stations are locked until extinguished.
 - **Conveyors** (done): `> < ^ v` tiles move an item one tile every 0.8s into the station they point at (combining if possible). All belts reverse at 40% and 72% of the shift, with a warning.
 
 ## 5. Customers & resumes
@@ -60,7 +60,7 @@ The original arcade shift is available with `?rule=<id>`. Its randomly generated
 
 Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
 
-- A **rule card** changes each shift, e.g. "No crypto miners", "AI Monster needs a real lab", "Budget must cover the card".
+- A **rule card** changes each shift, e.g. "No crypto miners", "B200 needs a real lab", "Budget must cover the card".
 - Some customers are **scalpers or villains in disguise**, with **clues hidden in the resume** (e.g. a budget far above the card price, "references: my other 40 accounts", a fun fact about reselling, an intended use that contradicts the job). Some clues should also be **visible on the character model** (sunglasses indoors, trench coat, cash bag).
 - **Customer cast**: the main crowd is stylish **"baddie"** fashion customers (big hair, hoops, statement nails, crop jackets, platform sneakers, phone in hand, designer-ish bag), plus gamers, lab researchers, crypto miners, scalpers and villains. Art rules: cartoon, chunky, confident and fun. **Not sexualized and no ethnic caricature.** Style comes from outfits, hair and accessories.
 
@@ -163,8 +163,8 @@ Set `busy = true` to freeze a cook (resume reading). After acting on a key press
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
-Station extras: `fire, dir, beltT, label, anim`; defs may add an `animate(st, dt, t)` hook.
+plus `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, target, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwTarget(player)`, `throwItem(player)`, `squash(obj)`.
+Station extras: `fire, dir, beltT, label, statusLabel, anim`. Defs may add an `animate(st, dt, t)` hook. `interactionPrompt(ctx, player)` describes the focused action for the HUD.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
 
 ### Customers API (lane 2 provides; the kitchen calls it)
@@ -201,6 +201,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 | `item:conveyed` / `item:burned` / `item:thrown` | `{station, from, item}` / `{station, item}` / `{player, item, station}` | kitchen |
 | `station:start` / `station:done` | `{station, player}` / `{station, item}` | kitchen |
 | `hazard:burn` / `hazard:fire` / `hazard:extinguished` | `{station}` | kitchen |
+| `hazard:heat` / `hazard:spray-contact` | `{station}` / `{player, station}` | kitchen |
 | `hazard:conveyor` | `{reversed}` | kitchen |
 | `rule:card` | `{rule}` | customers |
 | `review:open` / `review:close` | `{player, customer}` / `+ approved` (null = cancelled) | customers |
@@ -208,7 +209,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 | `order:delivered` | `{customer, tier, cash, tip, player}` | customers |
 | `customer:left` | `{customer, happy}` | customers |
 
-Sound (todo, core): a small WebAudio synth that listens to these events. No audio files.
+Manufacturing sound uses Web Audio cues triggered by these events.
 
 ## 10. Team lanes: what's built and what's next
 

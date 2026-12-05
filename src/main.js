@@ -10,6 +10,7 @@ import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
 import { DAYS } from './customers/campaign.js';
 import { createHud } from './ui/hud.js';
+import { installManufacturingAudio } from './ui/manufacturingAudio.js';
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -73,6 +74,7 @@ window.__game = ctx; // handy for debugging in the console
 ctx.kitchen = createKitchen(ctx);
 ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
+installManufacturingAudio(ctx);
 
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.cash += cash;

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
-import { createItem, disposeItem, refreshItemMesh, isBoxed, combine } from './items.js';
+import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier } from './items.js';
 
 const C = CONFIG.COLORS;
 const any = () => true;
@@ -74,11 +74,9 @@ export const STATION_DEFS = {
 
   E: {
     type: 'etcher', label: 'ETCHER', color: 0x8a7fd6, tag: '#ff4fa3',
-    // One step: grab at an EMPTY etcher and it loads its own wafer and starts etching.
-    // Grab again when the chip is ready. Leave it too long and it burns, then catches fire.
     accepts: () => false,
     onGrab(st, player, ctx) {
-      if (st.item) return false;            // chip/burnt ready: normal pickup
+      if (st.item || player.item) return false;
       ctx.kitchen.placeItem(st, createItem('wafer'));
       ctx.bus.emit('station:start', { station: st, player });
       return true;
@@ -92,15 +90,22 @@ export const STATION_DEFS = {
         if (st.progress >= 1) {
           it.kind = 'chip'; refreshItemMesh(it);
           st.progress = 0;
+          st.bar.set(1, 0x86e2c6);
           ctx.bus.emit('station:done', { station: st, item: it });
         }
       } else if (it.kind === 'chip') {
-        st.progress += dt / CONFIG.BURN_TIME;
-        st.bar.set(st.progress, st.progress > 0.5 && Math.floor(performance.now() / 150) % 2 ? 0xff3030 : 0xffb020);
-        if (st.progress >= 1) {
+        const remaining = CONFIG.BURN_TIME - st.progress;
+        st.progress += dt;
+        const left = CONFIG.BURN_TIME - st.progress;
+        for (const mark of heatWarningMarks) {
+          if (remaining > mark && left <= mark) ctx.bus.emit('hazard:heat', { station: st });
+        }
+        if (left <= 0) {
           it.kind = 'burnt'; refreshItemMesh(it);
           ctx.bus.emit('hazard:burn', { station: st });
           if (!ctx.kitchen.hazards?.ignite(st)) ctx.toast('A chip burned in the etcher!', 'bad');
+        } else if (left <= CONFIG.HEAT_WARNING_TIME) {
+          st.bar.set(left / CONFIG.HEAT_WARNING_TIME, 0xff6738);
         }
       } else {
         st.bar.set(-1);
@@ -111,7 +116,11 @@ export const STATION_DEFS = {
       let col = 0x6a5acd, k = 0.5;
       if (st.fire) { col = 0xff5a1a; k = 1.5; }
       else if (it?.kind === 'wafer') { col = 0x29f0ff; k = 1.2 + Math.sin(t * 12) * 0.6; }
-      else if (it?.kind === 'chip') { col = st.progress > 0.5 ? 0xff3030 : 0xffb020; k = 1 + Math.sin(t * (st.progress > 0.5 ? 20 : 6)) * 0.5; }
+      else if (it?.kind === 'chip') {
+        const hot = isOverheating(st);
+        col = hot ? 0xff5833 : 0x35c46a;
+        k = hot ? 1.2 + Math.sin(t * 12) * 0.45 : 1;
+      }
       else if (it?.kind === 'burnt') { col = 0x5a2a1a; k = 0.6; }
       a.glow.color.setHex(col); a.glow.emissive.setHex(col); a.glow.emissiveIntensity = k;
       a.ring.rotation.y += dt * (it?.kind === 'wafer' ? 6 : 0.8);
@@ -119,23 +128,24 @@ export const STATION_DEFS = {
   },
 
   P: {
-    type: 'pack', label: 'BOX IT', color: 0xd9a866, tag: '#fff4dc',
-    accepts: (it) => it.kind === 'gpu',
+    type: 'pack', label: 'PACKING', color: 0xd9a866, tag: '#fff4dc',
+    accepts: (it) => it.kind === 'gpu' && !!gpuTier(it.gpu),
     onWork(st, player, dt, ctx) {
       const it = st.item;
-      if (!it || it.gpu.boxed) return;
-      if (!it.gpu.cooler) { if (!st.warned) ctx.toast('Add a cooler first!', 'warn'); st.warned = true; return; }
+      if (!canBox(st, player) || st.workedThisFrame) return;
+      st.workedThisFrame = true;
       st.progress += dt / CONFIG.PACK_TIME;
       st.bar.set(st.progress, 0xffd166);
       st.working = 0.15;
       if (st.progress >= 1) {
         it.gpu.boxed = true; refreshItemMesh(it);
-        st.progress = 0; st.bar.set(-1);
+        st.progress = 0; st.bar.set(1, 0x86e2c6);
         ctx.bus.emit('station:done', { station: st, item: it });
       }
     },
     update(st, dt) {
-      if (!st.item) { st.progress = 0; st.warned = false; st.bar.set(-1); }
+      st.workedThisFrame = false;
+      if (st.item) st.bar.set(st.item.gpu.boxed ? 1 : st.progress, st.item.gpu.boxed ? 0x86e2c6 : 0xffd166);
       st.working = Math.max(0, (st.working ?? 0) - dt);
     },
     animate(st, dt, t) {
@@ -183,6 +193,62 @@ export const STATION_DEFS = {
     },
   },
 };
+
+const heatWarningMarks = [CONFIG.HEAT_WARNING_TIME, 2, 1];
+
+export function isOverheating(st) {
+  return st.type === 'etcher' && st.item?.kind === 'chip' && st.progress >= CONFIG.BURN_TIME - CONFIG.HEAT_WARNING_TIME;
+}
+
+export function canBox(st, player) {
+  return st?.type === 'pack' && !st.fire && !player.item && st.item?.kind === 'gpu'
+    && !st.item.gpu.boxed && !!gpuTier(st.item.gpu);
+}
+
+export function stationStatus(st) {
+  if (st.fire) return st.fire.sprayed > 0 ? 'Extinguishing' : 'On fire';
+  if (st.type === 'etcher') {
+    if (st.item?.kind === 'wafer') return 'Etching';
+    if (st.item?.kind === 'chip') return isOverheating(st) ? 'Overheating' : 'Chip ready';
+    if (st.item?.kind === 'burnt') return 'Scrap';
+  }
+  if (st.type === 'pack' && st.item) {
+    if (st.item.gpu.boxed) return 'Boxed';
+    if (st.working > 0) return 'Boxing';
+    return st.progress > 0 ? 'Boxing paused' : 'Ready to box';
+  }
+  return '';
+}
+
+const statusColors = {
+  Etching: '#8fd0ff', 'Chip ready': '#86e2c6', Overheating: '#ff845f', Scrap: '#ff845f',
+  'On fire': '#ff634a', Extinguishing: '#8fd0ff', Boxed: '#86e2c6',
+  'Ready to box': '#f4ce83', Boxing: '#f4ce83', 'Boxing paused': '#f4ce83',
+};
+const statusStyles = new Map();
+
+export function updateStationStatus(st) {
+  const text = stationStatus(st);
+  if (!text) {
+    if (st.statusLabel) st.statusLabel.visible = false;
+    return;
+  }
+  if (!statusStyles.has(text)) {
+    const style = makeLabel(text, { color: statusColors[text], height: 0.3 });
+    style.material.depthTest = false;
+    statusStyles.set(text, style);
+  }
+  const style = statusStyles.get(text);
+  if (!st.statusLabel) {
+    st.statusLabel = new THREE.Sprite(style.material);
+    st.statusLabel.position.set(0, CONFIG.COUNTER_H + 0.64, 0);
+    st.statusLabel.renderOrder = 8;
+    st.mesh.add(st.statusLabel);
+  }
+  st.statusLabel.material = style.material;
+  st.statusLabel.scale.copy(style.scale);
+  st.statusLabel.visible = true;
+}
 
 // ---------- belt visuals ----------
 let beltTex = null;

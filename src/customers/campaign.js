@@ -1,4 +1,6 @@
 // Authored shifts share the same recipes and kitchen as the original arcade shift.
+import { GPU_TIERS } from '../core/config.js';
+
 const frontCompany = 'Red Lantern Computing';
 const university = 'Waterloo Research Lab';
 const blacklist = [frontCompany, 'Volcano Systems'];
@@ -7,12 +9,12 @@ export const DAYS = [
   {
     title: 'Business as Usual', seconds: 110, starCash: [40, 140, 325],
     briefing: 'Build and ship GPUs. Every order is cleared for pickup.',
-    news: `${frontCompany}, a front company based in China, acquired a shipment of Gamer GX-90s. Trump orders a buyer blacklist.`,
+    news: `${frontCompany}, a front company based in China, acquired a shipment of ${GPU_TIERS.gamer.name} cards. Trump orders a buyer blacklist.`,
     patienceChange: -20,
     customers: [
-      { at: 1.5, name: 'Grandma', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire', lesson: 'Etch a chip, solder it to a board, add a fan, box it, then ship at Pickup.' },
-      { at: 30, name: 'University Professor', archetype: 'researcher', tier: 'gamer', employer: university, use: 'Academic research', lesson: 'For the GX-90, add one VRAM at Solder before attaching the fan.' },
-      { at: 62, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'ai', employer: 'Meta', use: 'Training another Llama', lesson: 'For the AI Monster, add two VRAM at Solder and use liquid cooling.' },
+      { at: 1.5, name: 'Grandma', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire' },
+      { at: 30, name: 'University Professor', archetype: 'researcher', tier: 'gamer', employer: university, use: 'Academic research', lesson: 'Add 1 VRAM at Solder before fitting the H100 fan.' },
+      { at: 62, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'ai', employer: 'Meta', use: 'Training another Llama', lesson: 'Add 2 VRAM at Solder before fitting the B200 liquid cooler.' },
     ],
   },
   {

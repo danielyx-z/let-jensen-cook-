@@ -1,7 +1,7 @@
 // Static fab hall, production floor and visitor pickup area.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CONFIG } from '../core/config.js';
+import { CONFIG, GPU_TIERS } from '../core/config.js';
 import { box, cyl, ball, at } from '../core/gfx.js';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -161,7 +161,7 @@ export function buildDecor(parent, { W, H, T }) {
   board.position.set(0, 1.85, wallZ + 0.2);
   board.add(at(box(4.3, 1.5, 0.08, INK), 0, 0, 0));
   board.add(at(box(4.1, 1.3, 0.1, steel), 0, 0, 0.01));
-  const menu = [['POTATO P1', '$40', 0xd9a55b], ['GAMER GX-90', '$90', 0xbfe6ff], ['AI MONSTER X1', '$200', 0xb4f3df]];
+  const menu = Object.values(GPU_TIERS).map(({ name, pay, color }) => [name, `$${pay}`, color]);
   menu.forEach(([n, pr, c], i) => {
     const w = signText(n, c, 0.34); w.position.set(-0.5, 0.42 - i * 0.42, 0.07); board.add(w);
     const q = signText(pr, COL.sun, 0.34); q.position.set(1.55, 0.42 - i * 0.42, 0.07); board.add(q);

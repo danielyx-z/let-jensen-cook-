@@ -20,6 +20,7 @@ import { createPortraitModel, pickPortrait } from '../characters/portrait25d.js'
 import { generateResume, judge, pickRule, RULE_FOOTER } from './resumes.js';
 import { createReviewUI } from './reviewUI.js';
 import { campaignApplication } from './campaign.js';
+import { itemIcon, recipeParts } from '../ui/recipeIcons.js';
 
 // Tuning for this lane (kept here so lane 2 doesn't need to edit core config).
 const T = {
@@ -66,7 +67,7 @@ const LINES = {
 };
 
 const TIER_CSS = { potato: 'var(--warning)', gamer: '#9cc9f9', ai: 'var(--signal)' };
-const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'REVIEW', reviewing: 'READING', approved: 'READY' };
+const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'REVIEW', reviewing: 'READING', approved: 'APPROVED' };
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const fill = (s, c) => s.replace('{name}', c.resume.name.split(' ')[0]);
 
@@ -235,7 +236,7 @@ export function createCustomers(ctx) {
   let uiTimer = 0;
   // Keyed DOM: tickets are created once (customers arrive in list order, so appending keeps
   // the order) and then only patched, so their entrance animation doesn't replay every tick.
-  const tickets = new Map(); // customer id -> { el, st, sm, bar, key }
+  const tickets = new Map();
   function renderOrders() {
     const live = list.filter((c) => c.state !== 'leaving');
     const keep = new Set(live.map((c) => c.id));
@@ -245,9 +246,12 @@ export function createCustomers(ctx) {
       if (!tk) {
         const el = document.createElement('div');
         el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
-        el.innerHTML = `<div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
-          <small></small><div class="pbar"><i></i></div>`;
-        tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '', percent: -1, band: '' };
+        el.innerHTML = `<div class="tk-top"><b>${itemIcon('gpu')}${GPU_TIERS[c.order.tier].name}<span class="tk-count"></span></b><span class="tk-st"></span></div>
+          <small></small>${recipeParts(c.order.tier)}<div class="pbar" role="progressbar" aria-label="Order patience"><i></i></div>`;
+        tk = {
+          el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), count: el.querySelector('.tk-count'),
+          bar: el.querySelector('.pbar i'), key: '', percent: -1, band: '',
+        };
         tickets.set(c.id, tk);
         ordersEl.appendChild(el);
       }
@@ -259,8 +263,11 @@ export function createCustomers(ctx) {
         tk.key = key;
         tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}`;
         tk.st.textContent = STATUS_TEXT[c.state];
+        tk.count.textContent = c.order.quantity > 1 ? `×${c.remaining}` : '';
+        tk.count.setAttribute('aria-label', `${c.remaining} remaining`);
         const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : `$${GPU_TIERS[c.order.tier].pay}`;
         tk.sm.textContent = `${c.resume.name}${who} · ${detail}`;
+        tk.sm.title = tk.sm.textContent;
       }
       const band = frac > 0.5 ? '' : low ? 'low' : 'mid';
       if (band !== tk.band) {
@@ -271,6 +278,7 @@ export function createCustomers(ctx) {
       if (percent !== tk.percent) {
         tk.percent = percent;
         tk.bar.style.width = `${percent}%`;
+        tk.bar.parentElement.setAttribute('aria-valuenow', percent);
       }
     }
   }
