@@ -35,7 +35,7 @@ const ONE_SHOTS = {
 };
 const BEDS = {
   'fab-room': ['ambience', 0.22],
-  'menu-ambient': ['music', 0.65],
+  'menu-theme': ['music', 0.45],
   'shift-theme': ['music', 0.42],
 };
 const CUES = [
@@ -120,7 +120,7 @@ export function installManufacturingAudio(ctx) {
   }
 
   function wantedBeds() {
-    return state.phase === 'title' ? ['menu-ambient', 'fab-room']
+    return state.phase === 'title' ? ['menu-theme', 'fab-room']
       : state.phase === 'intro' ? ['fab-room']
       : ['playing', 'lesson'].includes(state.phase) ? ['fab-room', 'shift-theme'] : [];
   }
