@@ -261,6 +261,12 @@ body[data-phase="over"] .topbar, body[data-phase="over"] #orders { display: none
 @keyframes starin { from { transform: scale(0) rotate(-40deg); } }
 .results { display: flex; gap: 16px; justify-content: center; }
 .results .stat { margin: 0; }
+.campaign-news { padding: 12px 18px; max-width: 520px; }
+.campaign-news h2, .campaign-news p { margin: 0; }
+.campaign-news p + p { margin-top: 6px; }
+.campaign-news h2 { margin-bottom: 4px; }
+.campaign-patience { position: absolute; left: 18px; top: 30px; padding: 6px 10px; font-size: 14px; }
+.campaign-patience strong { margin-left: 4px; }
 
 
 @keyframes drop { from { opacity: 0; transform: translateY(-28px); } }
@@ -286,4 +292,5 @@ body[data-phase="over"] .topbar, body[data-phase="over"] #orders { display: none
   .controls .who { font-size: 15px; }
   .results { flex-wrap: wrap; }
   .topbar { gap: 8px; transform: translateX(-50%) scale(.8); transform-origin: top center; }
+  .campaign-patience { top: auto; bottom: 12px; left: 12px; }
 }

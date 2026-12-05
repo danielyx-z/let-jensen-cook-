@@ -8,6 +8,7 @@ import { clamp } from './core/gfx.js';
 import { createKitchen } from './kitchen/kitchen.js';
 import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
+import { DAYS } from './customers/campaign.js';
 import { createHud } from './ui/hud.js';
 
 // ---------- renderer / scene ----------
@@ -36,11 +37,18 @@ const state = {
   phase: 'title',           // 'title' | 'playing' | 'over'
   mode: 1,                  // 1 = solo, 2 = co-op split screen
   timeLeft: CONFIG.SHIFT_SECONDS,
+  shiftSeconds: CONFIG.SHIFT_SECONDS,
   cash: 0,
   rep: CONFIG.START_REP,
   delivered: 0,
   shift: 0,
+  dayNumber: 0,
+  day: null,
+  trumpPatience: 100,
+  results: [],
 };
+
+const params = new URLSearchParams(location.search);
 
 const ctx = {
   THREE, scene, renderer, state, config: CONFIG,
@@ -52,6 +60,7 @@ const ctx = {
   hud: null,
   toast: (text, kind = 'info') => ctx.bus.emit('toast', { text, kind }),
   startShift: null,
+  nextDay: null,
 };
 window.__game = ctx; // handy for debugging in the console
 
@@ -59,20 +68,24 @@ ctx.kitchen = createKitchen(ctx);
 ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
 
-ctx.bus.on('score:add', ({ cash = 0, rep = 0 }) => {
+ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.cash += cash;
   state.rep = clamp(state.rep + rep, 0, 100);
+  state.trumpPatience = clamp(state.trumpPatience + trumpPatience, 0, 100);
 });
+ctx.bus.on('order:delivered', () => { state.delivered++; });
 
 // ---------- shift lifecycle ----------
-ctx.startShift = (mode) => {
+function startDay(mode, dayNumber) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
   ctx.customers.reset();
 
+  const day = DAYS[dayNumber - 1] ?? null;
+  const shiftSeconds = day?.seconds ?? CONFIG.SHIFT_SECONDS;
   Object.assign(state, {
-    phase: 'playing', mode, timeLeft: CONFIG.SHIFT_SECONDS,
+    phase: 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
     cash: 0, rep: CONFIG.START_REP, delivered: 0, shift: state.shift + 1,
   });
 
@@ -83,12 +96,29 @@ ctx.startShift = (mode) => {
   }
   for (const c of cams) c.snap = true;
   ctx.bus.emit('shift:start', { mode, shift: state.shift });
+}
+
+ctx.startShift = (mode) => {
+  state.trumpPatience = 100;
+  state.results = [];
+  startDay(mode, params.has('rule') ? 0 : 1);
+};
+
+ctx.nextDay = () => {
+  if (state.phase === 'over' && state.dayNumber > 0 && state.dayNumber < DAYS.length) {
+    startDay(state.mode, state.dayNumber + 1);
+  }
 };
 
 function endShift() {
   state.phase = 'over';
   for (const p of ctx.players) p.busy = false;
-  ctx.bus.emit('shift:end', { cash: state.cash, rep: state.rep, delivered: state.delivered });
+  const result = { cash: state.cash, rep: state.rep, delivered: state.delivered };
+  if (state.day) {
+    state.results.push(result);
+    state.trumpPatience = clamp(state.trumpPatience + (state.day.patienceChange ?? 0), 0, 100);
+  }
+  ctx.bus.emit('shift:end', result);
 }
 
 // ---------- cameras ----------
@@ -145,6 +175,7 @@ function frame(now) {
     ctx.kitchen.update(dt);
     ctx.customers.update(dt);
     if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
+    else if (ctx.customers.finishedDay) endShift();
   }
   ctx.hud.update(dt);
   render(dt);
@@ -154,5 +185,5 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Dev shortcut: index.html?start=1 (solo) or ?start=2 (co-op) skips the title screen.
-const autostart = new URLSearchParams(location.search).get('start');
+const autostart = params.get('start');
 if (autostart === '1' || autostart === '2') ctx.startShift(+autostart);

@@ -6,7 +6,7 @@
 
 ## 1. The game in one paragraph
 
-**Let Jensen Cook** is an Overcooked-style party game set in a GPU kitchen. You build graphics cards, vet the buyer and ship before they walk. Customers queue at the pass counter, each with a GPU order and a **resume**. Cooks read the resume and **approve or deny** the buyer. Approved orders get built from parts across the kitchen, boxed and delivered for cash and tips. A shift lasts **4 minutes** and ends with **1 to 3 stars**.
+**Let Jensen Cook** is an Overcooked-style party game set in a GPU kitchen. You build graphics cards, vet the buyer and ship before they walk. The campaign spans three shifts that end when the clock runs out or the queue is cleared. Day 1 clears all orders for manufacturing. Day 2 adds employer screening. Day 3 checks the final recipient and compares the order with the résumé. Shifts share a kitchen, with news between days and a combined rating at the end.
 
 Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-style **fab hall** (concrete floor, safety stripes, steel columns, gas tanks, crane, racks, pallets, forklift). Customers enter a **visitor pickup lounge** through IN/OUT doors and queue at the pass. No street or outdoor setting: GPUs are made in a factory. The UI and scene share one bright **blister-card toy packaging** style (see §7a). No neon or glow look: the user rejected it.
 
@@ -14,14 +14,14 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 2. Core loop
 
-1. A **customer walks up** to the back counter with an order (a GPU tier) and a resume.
-2. A cook goes to a **RESUMES** desk and reads it. That cook **stands still while reading**.
+1. A **customer walks up** to the back counter with a GPU order. Orders can request multiple boxed cards.
+2. On Days 2 and 3, a cook goes to the **RESUMES** desk to review the order. That cook **stands still while reading**.
 3. **Approve or deny.**
    - Good approval: the order is now active, so build it.
    - Bad approval (scalper, villain, rule breaker): lose **reputation**.
    - Wrongly denying a legit customer: **lost sale** (and a small rep hit).
 4. **Build the GPU** (see §3).
-5. Drop the boxed card at a **PICKUP** window to earn **cash plus a tip** (faster delivery means a bigger tip).
+5. Drop each boxed card at a **PICKUP** window to earn cash and, on a valid order, a tip based on the customer's remaining patience. The order stays open until its quantity is filled.
 6. Customers who wait too long **walk out**, which costs rep.
 
 ## 3. GPU assembly
@@ -54,6 +54,10 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 ## 5. Customers & resumes
 
+Campaign cases live in `src/customers/campaign.js`. On Day 2, compare the current employer against the displayed blacklist. Day 3 adds the final recipient and requires the current employer and intended use to match on the two documents. Past jobs are background. Incorrect approvals immediately cost reputation and 15 points of Trump Patience. Day 1's scripted news costs 20 points once. The meter carries over and caps the final star rating below 70% and 40%.
+
+The original arcade shift is available with `?rule=<id>`. Its randomly generated applications follow the rules below.
+
 Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
 
 - A **rule card** changes each shift, e.g. "No crypto miners", "AI Monster needs a real lab", "Budget must cover the card".
@@ -72,7 +76,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 - **Solo**: full screen, and the camera drifts toward the cook.
 - **Co-op**: one keyboard, **side-by-side split screen**, a shared kitchen and a camera following each cook.
 - Either cook can review resumes. While reading, `player.busy = true` freezes that cook, and their grab/work keys drive the review UI.
-- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` forces a rule card. The game context is on `window.__game` for console debugging.
+- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` starts the four-minute arcade shift with a forced rule card. The game context is on `window.__game` for console debugging.
 
 ## 7. Tech
 
@@ -141,9 +145,11 @@ ctx = {
   customers,   // see Customers API
   hud,
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
-  startShift(mode),    // 1 or 2
+  startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
+  nextDay(),          // advances from campaign results after Day 1 or 2
 }
-state = { phase: 'title'|'playing'|'over', mode, timeLeft, cash, rep (0..100), delivered, shift }
+state = { phase: 'title'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
+          dayNumber, day, trumpPatience, results } // dayNumber is 0 in arcade mode
 ```
 Update order each frame while playing: **players → kitchen → customers**, then the HUD, then render, then `input.endFrame()`.
 
@@ -168,7 +174,7 @@ createCustomers(ctx) -> {
   tryDeliver(item, player) -> bool,  // boxed GPU at PICKUP; true = accepted (kitchen disposes the item)
   openReview(player),                 // grab pressed at a RESUMES desk
   list,                               // current customers (read-only for others)
-  rule, spawned,                      // today's rule card, customers spawned this shift
+  rule, spawned, finishedDay,          // current rules, spawn count, and whether the campaign queue is cleared
 }
 ```
 
@@ -189,7 +195,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 |---|---|---|
 | `shift:start` | `{mode, shift}` | core |
 | `shift:end` | `{cash, rep, delivered}` | core |
-| `score:add` | `{cash, rep, reason}` | anyone (core applies it) |
+| `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |
 | `item:pickup` / `item:place` / `item:combine` / `item:trashed` | `{player, station, item}` (`player` null when a belt combines) | kitchen |
 | `item:conveyed` / `item:burned` / `item:thrown` | `{station, from, item}` / `{station, item}` / `{player, item, station}` | kitchen |

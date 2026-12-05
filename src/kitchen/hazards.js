@@ -85,7 +85,7 @@ export function createHazards(ctx, k) {
     if (!quiet) ctx.toast('Conveyors switched direction!', 'warn');
   }
 
-  const switchTimes = () => CONFIG.CONVEYOR_SWITCH_AT.map((f) => f * CONFIG.SHIFT_SECONDS);
+  const switchTimes = () => CONFIG.CONVEYOR_SWITCH_AT.map((f) => f * ctx.state.shiftSeconds);
   const hasBelts = () => k.stations.some((s) => s.type === 'conveyor');
 
   return {

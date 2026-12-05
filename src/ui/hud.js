@@ -1,10 +1,11 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
 // Visual language: blister-card toy packaging (see src/ui/style.css tokens).
 import { CONFIG } from '../core/config.js';
+import { DAYS } from '../customers/campaign.js';
 
-export function starsFor(state) {
+export function starsFor(state, thresholds = CONFIG.STAR_CASH) {
   let s = 0;
-  for (const t of CONFIG.STAR_CASH) if (state.cash >= t) s++;
+  for (const t of thresholds) if (state.cash >= t) s++;
   if (state.rep < 20) s = Math.min(s, 1); // terrible reputation caps you at one star
   return s;
 }
@@ -47,12 +48,14 @@ export function createHud(ctx) {
         <span class="ico">${ICONS.heart}</span><div class="bubble meter"><i id="h-rep"></i></div>
       </div>
     </div>
+    <div id="h-trump-card" class="card sun campaign-patience" hidden>Trump Patience <strong id="h-trump"></strong></div>
     <div id="toasts" aria-live="polite"></div>
     <div id="divider"></div>
   `);
   const $ = (id) => document.getElementById(id);
   const elTime = $('h-time'), elTimer = $('h-timer'), elCash = $('h-cash'), elRep = $('h-rep'), elStars = $('h-stars');
   const elCashCard = $('h-cashcard'), elRepCard = $('h-repcard');
+  const elTrumpCard = $('h-trump-card'), elTrump = $('h-trump');
   const elToasts = $('toasts'), elDivider = $('divider');
 
   // ---- toasts as hang tags
@@ -116,37 +119,67 @@ export function createHud(ctx) {
   }
 
   function showEnd() {
-    const s = starsFor(state);
+    const final = state.dayNumber === DAYS.length;
+    const campaignTotals = state.results.reduce((total, day) => ({
+      cash: total.cash + day.cash,
+      rep: total.rep + day.rep / DAYS.length,
+      delivered: total.delivered + day.delivered,
+    }), { cash: 0, rep: 0, delivered: 0 });
+    const summary = final ? campaignTotals : state;
+    const thresholds = final
+      ? DAYS[0].starCash.map((_, i) => DAYS.reduce((sum, day) => sum + day.starCash[i], 0))
+      : state.day?.starCash;
+    const patienceCap = state.trumpPatience < 40 ? 1 : state.trumpPatience < 70 ? 2 : 3;
+    const earnedStars = starsFor(summary, thresholds);
+    const s = final ? Math.min(earnedStars, patienceCap) : earnedStars;
+    const next = state.day && !final;
+    const heading = final ? 'Campaign complete' : next ? `Day ${state.dayNumber} complete` : 'Shift over';
     overlay.innerHTML = `
       <div class="box">
         <div class="card tomato tab logo"><i class="peg"></i>
-          <h1 class="display inked">Shift over</h1>
+          <h1 class="display inked">${heading}</h1>
           <div class="bigstars">${[0, 1, 2].map((i) => ICONS.star(i < s)).join('')}</div>
         </div>
         <div class="results">
-          <div class="card sun stat"><span class="ico">${ICONS.coin}</span><div class="bubble">$${state.cash}</div></div>
-          <div class="card cobalt stat"><span class="ico">${ICONS.heart}</span><div class="bubble">${Math.round(state.rep)}</div></div>
-          <div class="card p1 stat" aria-label="Cards shipped"><span class="ico">${ICONS.box}</span><div class="bubble">${state.delivered}</div></div>
+          <div class="card sun stat" aria-label="Cash"><span class="ico">${ICONS.coin}</span><div class="bubble">$${summary.cash}</div></div>
+          <div class="card cobalt stat" aria-label="Reputation"><span class="ico">${ICONS.heart}</span><div class="bubble">${Math.round(summary.rep)}</div></div>
+          <div class="card p1 stat" aria-label="Cards shipped"><span class="ico">${ICONS.box}</span><div class="bubble">${summary.delivered}</div></div>
         </div>
+        ${state.day ? `<section class="card sun campaign-news">
+          ${next ? `<h2 class="display">Fab News</h2><p>${state.day.news}</p>` : ''}
+          <p><strong>Trump Patience ${state.trumpPatience}%</strong>${state.day.patienceChange ? ` · ${state.day.patienceChange} percentage points from the scripted shipment` : ''}</p>
+          ${s < earnedStars ? `<p>Trump Patience capped the rating at ${s} ${s === 1 ? 'star' : 'stars'}.</p>` : ''}
+        </section>` : ''}
         <div class="packs">
-          <button class="card p1 tab pack" data-act="again"><i class="peg"></i><div class="name display inked">Again</div><div class="sub"><span class="key">Enter</span></div></button>
+          <button class="card p1 tab pack" data-act="continue"><i class="peg"></i><div class="name display inked">${next ? 'Next Day' : 'Play Again'}</div><div class="sub"><span class="key">Enter</span></div></button>
           <button class="card sun tab pack" data-act="title"><i class="peg"></i><div class="name display inked">Menu</div><div class="sub"><span class="key">Esc</span></div></button>
         </div>
       </div>`;
     overlay.style.display = 'flex';
-    overlay.querySelector('[data-act=again]').onclick = () => ctx.startShift(state.mode);
+    const button = overlay.querySelector('[data-act=continue]');
+    button.onclick = continueRun;
     overlay.querySelector('[data-act=title]').onclick = () => { state.phase = 'title'; showTitle(); };
-    overlay.querySelector('[data-act=again]').focus();
+    button.focus();
   }
 
+  function continueRun() {
+    if (state.dayNumber > 0 && state.dayNumber < DAYS.length) ctx.nextDay();
+    else ctx.startShift(state.mode);
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (state.phase !== 'over' || event.code !== 'Enter' || event.target.closest?.('[data-act="title"]')) return;
+    event.preventDefault();
+    if (!event.repeat) continueRun();
+  });
+
   bus.on('shift:start', () => { overlay.style.display = 'none'; overlay.innerHTML = ''; });
-  bus.on('shift:end', showEnd);
-  bus.on('order:delivered', () => { state.delivered++; });
+  bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
 
   showTitle();
 
   // only touch the DOM when a value actually changes
-  let lastTime = '', lastCash = -1, lastRep = -1, lastStars = -1;
+  let lastTime = '', lastCash = -1, lastRep = -1, lastStars = -1, lastPatience = -1;
 
   return {
     update() {
@@ -154,8 +187,7 @@ export function createHud(ctx) {
         if (input.wasPressed('Digit1')) ctx.startShift(1);
         else if (input.wasPressed('Digit2')) ctx.startShift(2);
       } else if (state.phase === 'over') {
-        if (input.wasPressed('Enter')) ctx.startShift(state.mode);
-        else if (input.wasPressed('Escape')) { state.phase = 'title'; showTitle(); }
+        if (input.wasPressed('Escape')) { state.phase = 'title'; showTitle(); }
       }
 
       const t = Math.max(0, Math.ceil(state.timeLeft));
@@ -177,7 +209,14 @@ export function createHud(ctx) {
         if (lastRep >= 0) popEl(elRep.parentElement);
         lastRep = rep;
       }
-      const s = starsFor(state);
+      const patience = state.trumpPatience;
+      elTrumpCard.hidden = !state.day || state.phase !== 'playing';
+      if (patience !== lastPatience) {
+        elTrump.textContent = `${patience}%`;
+        elTrumpCard.classList.toggle('tomato', patience < 70);
+        lastPatience = patience;
+      }
+      const s = starsFor(state, state.day?.starCash);
       if (s !== lastStars) {
         elStars.innerHTML = [0, 1, 2].map((i) => ICONS.star(i < s)).join('');
         lastStars = s;
