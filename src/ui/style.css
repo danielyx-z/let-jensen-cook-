@@ -154,7 +154,7 @@ kbd, .key {
 .title-content { justify-self: start; padding-left: .12em; }
 .title-content h1 {
   margin: 0;
-  font: 900 clamp(35px, min(8.5vw, 13vh), 125px)/.92 var(--body);
+  font: italic 900 clamp(35px, min(8.5vw, 13vh), 125px)/.92 var(--body);
   letter-spacing: -.075em;
   text-transform: uppercase;
   text-shadow: 0 8px 40px #0005;

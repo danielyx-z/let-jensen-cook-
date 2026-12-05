@@ -35,7 +35,7 @@ const ONE_SHOTS = {
 };
 const BEDS = {
   'fab-room': ['ambience', 0.15],
-  'menu-ambient': ['music', 0.38],
+  'menu-ambient': ['music', 0.65],
   'shift-theme': ['music', 0.13],
 };
 const CUES = [
@@ -114,8 +114,10 @@ export function installManufacturingAudio(ctx) {
   }
 
   function syncBeds() {
-    bus.emit('audio:status', { enabled: audio?.state === 'running' && !muted });
-    if (audio?.state !== 'running') return;
+    if (audio?.state !== 'running') {
+      bus.emit('audio:status', { enabled: false });
+      return;
+    }
     const wanted = state.phase === 'title' ? ['menu-ambient', 'fab-room']
       : state.phase === 'intro' ? ['fab-room']
       : state.phase === 'playing' ? ['fab-room', 'shift-theme']
@@ -141,20 +143,22 @@ export function installManufacturingAudio(ctx) {
       source.start();
       beds.set(name, { source, gain });
     }
+    bus.emit('audio:status', { enabled: !muted && beds.has('menu-ambient') });
   }
 
   function unlock() {
     if (!window.AudioContext) return;
     if (!audio) {
       audio = new AudioContext();
+      audio.addEventListener('statechange', syncBeds);
       master = audio.createGain();
       master.gain.value = muted ? 0 : 1;
       master.connect(audio.destination);
+      for (const [name, [folder]] of Object.entries(BEDS)) loadClip(folder, name);
       for (const name of ['day-good', 'day-bad']) loadClip('voice', name);
       for (const name of Object.keys(ONE_SHOTS)) loadClip('sfx', name);
-      for (const [name, [folder]] of Object.entries(BEDS)) loadClip(folder, name);
     }
-    if (audio.state === 'suspended') audio.resume().then(syncBeds).catch(() => {});
+    if (audio.state === 'suspended') audio.resume().then(syncBeds).catch(() => { bus.emit('audio:status', { enabled: false }); });
     else syncBeds();
   }
   bus.on('audio:enable', () => {
@@ -196,7 +200,7 @@ export function installManufacturingAudio(ctx) {
   }
 
   for (const [event, name] of CUES) bus.on(event, () => play(name));
-  bus.on('menu:show', () => { stopReaction(); syncBeds(); });
+  bus.on('menu:show', () => { stopReaction(); unlock(); });
   bus.on('intro:start', () => { stopReaction(); syncBeds(); });
   bus.on('intro:end', () => { syncBeds(); play('shift-ready'); });
   bus.on('shift:start', () => {
@@ -205,6 +209,9 @@ export function installManufacturingAudio(ctx) {
     if (state.phase === 'playing') play('shift-ready');
   });
   bus.on('shift:end', () => { syncBeds(); play('shift-end'); playReaction(`day-${dayReaction(state)}`); });
+  // Try immediately for browsers that allow autoplay; gestures resume blocked contexts.
+  unlock();
+
   bus.on('station:start', () => { if (!play('etcher-start')) cue([[330, 0.08]], 0.04); });
   bus.on('station:done', ({ station }) => {
     if (!play(station.type === 'etcher' ? 'etcher-ready' : 'pack-seal')) cue([[587, 0.09], [784, 0.15]]);
