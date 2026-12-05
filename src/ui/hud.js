@@ -23,6 +23,17 @@ export const ICONS = {
 const soloArt = `<svg viewBox="0 0 58 56">${ICONS.hat()}</svg>`;
 const coopArt = `<svg viewBox="0 0 76 56"><g transform="translate(18 2) scale(.92)">${ICONS.hat('#fff4dc')}</g><g transform="translate(-6 6) scale(.9)">${ICONS.hat()}</g></svg>`;
 
+/** Scale the title/end card stack so it always fits the window (the overlay never scrolls). */
+function fitBox(overlay) {
+  const box = overlay.querySelector('.box');
+  if (!box) return;
+  box.style.zoom = '';
+  const PEG_ROOM = 120, SIDE_ROOM = 32; // pegs/tabs stick out above the cards
+  const s = Math.min(1, (innerHeight - PEG_ROOM) / box.offsetHeight, (innerWidth - SIDE_ROOM) / box.offsetWidth);
+  box.style.zoom = String(s); // zoom (not transform) so the layout box shrinks too: nothing to scroll
+  box.style.marginTop = `${PEG_ROOM / 3}px`;
+}
+
 function popEl(el) {
   el.classList.remove('pop');
   void el.offsetWidth; // restart the animation
@@ -112,6 +123,7 @@ export function createHud(ctx) {
           .map((s) => `<span>${s}</span>`).join(ICONS.chevron)}</div>
       </div>`;
     overlay.style.display = 'flex';
+    fitBox(overlay);
     overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => ctx.startShift(+b.dataset.mode)));
   }
 
@@ -134,9 +146,10 @@ export function createHud(ctx) {
         </div>
       </div>`;
     overlay.style.display = 'flex';
+    fitBox(overlay);
     overlay.querySelector('[data-act=again]').onclick = () => ctx.startShift(state.mode);
     overlay.querySelector('[data-act=title]').onclick = () => { state.phase = 'title'; showTitle(); };
-    overlay.querySelector('[data-act=again]').focus();
+    overlay.querySelector('[data-act=again]').focus({ preventScroll: true });
   }
 
   bus.on('shift:start', () => { overlay.style.display = 'none'; overlay.innerHTML = ''; });
@@ -144,6 +157,8 @@ export function createHud(ctx) {
   bus.on('order:delivered', () => { state.delivered++; });
 
   showTitle();
+  addEventListener('resize', () => fitBox(overlay));
+  document.fonts?.ready.then(() => fitBox(overlay)); // web fonts change the stack height
 
   // only touch the DOM when a value actually changes
   let lastTime = '', lastCash = -1, lastRep = -1, lastStars = -1;

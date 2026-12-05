@@ -203,8 +203,8 @@ svg { display: block; }
 body[data-phase="title"] .topbar, body[data-phase="title"] #orders,
 body[data-phase="over"] .topbar, body[data-phase="over"] #orders { display: none; }
 
-#overlay { display: flex; align-items: safe center; justify-content: safe center; pointer-events: auto; z-index: 20;
-  overflow-y: auto; padding: 48px 16px 24px;
+#overlay { display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 20;
+  overflow: hidden; /* never scrolls: hud.js scales .box to fit the window */
   background:
     radial-gradient(circle, rgba(28, 26, 46, .55) 3px, rgba(255, 255, 255, .18) 3.6px, transparent 4.6px) 0 0 / 28px 28px,
     var(--cobalt);
@@ -215,7 +215,8 @@ body[data-phase="over"] .topbar, body[data-phase="over"] #orders { display: none
   border-radius: 6px 6px 3px 3px; box-shadow: 0 3px 4px rgba(28, 26, 46, .4); }
 .peg::before { content: ""; position: absolute; left: 50%; top: -9px; width: 22px; height: 10px; margin-left: -11px;
   background: var(--ink); border-radius: 50%; }
-.box { display: flex; flex-direction: column; align-items: center; gap: 24px; width: min(720px, 92vw); }
+.box { display: flex; flex-direction: column; align-items: center; gap: 24px; width: min(720px, 92vw);
+  flex: none; }
 
 .logo { padding: 26px 40px 22px; text-align: center; transform: rotate(-2deg); transform-origin: 50% -20px; animation: drop .6s var(--out); }
 .logo h1 { margin: 0; font-size: clamp(44px, 7vw, 84px); }
