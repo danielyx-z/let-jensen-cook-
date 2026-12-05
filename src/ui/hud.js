@@ -130,10 +130,11 @@ export function createHud(ctx) {
         <h1 id="guide-title">Build a GPU</h1>
         <ol class="guide-steps">${guideSteps.map(([icon, title, text]) => `
           <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
-        <div class="guide-recipes">${Object.entries(GPU_TIERS).map(([tier, recipe]) => `
+        <div class="guide-recipes">${(mode ? [['potato', GPU_TIERS.potato]] : Object.entries(GPU_TIERS)).map(([tier, recipe]) => `
           <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
             <h2>${recipe.recipeName} · ${recipe.name}</h2>${recipeParts(tier)}
           </section>`).join('')}</div>
+        ${mode ? `<p>${DAYS[0].intro}</p>` : ''}
         <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
         <div class="actions">
           <button class="action primary" data-guide-continue>${mode ? 'Start shift' : 'Back to menu'}</button>
@@ -166,7 +167,11 @@ export function createHud(ctx) {
     const earnedStars = starsFor(summary, thresholds);
     const s = final ? Math.min(earnedStars, patienceCap) : earnedStars;
     const next = state.day && !final;
-    const heading = final ? 'Campaign complete' : next ? `Day ${state.dayNumber} complete` : 'Shift over';
+    const passed = final && state.results.every((result, index) =>
+      !result.illegalShipments && result.cash >= DAYS[index].starCash[0]);
+    const heading = final ? (passed ? 'Campaign complete' : 'Campaign failed') : `Day ${state.dayNumber} complete`;
+    const lastDay = state.results.at(-1);
+    const news = state.day.newsWithoutShipment && !lastDay?.incidentFulfilled ? state.day.newsWithoutShipment : state.day.news;
     overlay.innerHTML = `
       <main class="console summary">
         <header class="console-header caption"><span class="status-light"></span> Shift report</header>
@@ -178,11 +183,12 @@ export function createHud(ctx) {
             ${metric('Reputation', `<strong class="reading">${Math.round(summary.rep)}%</strong>`)}
             ${metric('Cards shipped', `<strong class="reading">${summary.delivered}</strong>`)}
           </div>
-          ${state.day ? `<section class="campaign-news">
-            ${next ? `<h2>Fab News</h2><p>${state.day.news}</p>` : ''}
-            <p><strong>Trump Patience ${state.trumpPatience}%</strong>${state.day.patienceChange ? ` · ${state.day.patienceChange} percentage points after the shipment` : ''}</p>
+          <section class="campaign-news">
+            ${next ? `<h2>Fab News</h2><p>${news}</p><p>${state.day.announcement}</p>` : `<p>${passed ? state.day.victory : state.day.defeat}</p>`}
+            <p><strong>Trump Patience ${state.trumpPatience}%</strong></p>
+            ${state.day.patienceChange ? `<p>Scripted news event. Trump Patience ${state.day.patienceChange} percentage points.</p>` : ''}
             ${s < earnedStars ? `<p>Trump Patience capped the rating at ${s} ${s === 1 ? 'star' : 'stars'}.</p>` : ''}
-          </section>` : ''}
+          </section>
           <div class="actions">
             <button class="action primary" data-act="continue">${next ? 'Next Day' : 'Play Again'} <kbd>Enter</kbd></button>
             <button class="action" data-act="title">Main menu <kbd>Esc</kbd></button>
@@ -198,12 +204,16 @@ export function createHud(ctx) {
 
   function continueRun() {
     if (state.dayNumber > 0 && state.dayNumber < DAYS.length) ctx.nextDay();
-    else ctx.startShift(state.mode);
+    else {
+      state.phase = 'title';
+      showGuide(state.mode);
+    }
   }
 
   window.addEventListener('keydown', (event) => {
     if (state.phase !== 'over' || event.code !== 'Enter' || event.target.closest?.('[data-act="title"]')) return;
     event.preventDefault();
+    input.consume('Enter');
     if (!event.repeat) continueRun();
   });
 
@@ -213,6 +223,27 @@ export function createHud(ctx) {
     dock.dataset.mode = mode;
     hud.dataset.mode = mode;
   });
+  bus.on('lesson:show', ({ day, recipe }) => {
+    const name = recipe ? GPU_TIERS[recipe].name : day.title;
+    const detail = recipe
+      ? `Solder ${GPU_TIERS[recipe].vram} VRAM before fitting the ${GPU_TIERS[recipe].cooler === 'liquid' ? 'liquid cooler' : 'fan'}.`
+      : day.intro;
+    overlay.innerHTML = `
+      <main class="console production-guide" aria-labelledby="lesson-title">
+        <h1 id="lesson-title">${name}</h1>
+        <p>${detail}</p>
+        ${recipe ? recipeParts(recipe) : `<h2>Government blacklist</h2><ul>${day.blacklist.map((name) => `<li>${name}</li>`).join('')}</ul>`}
+        <div class="actions"><button class="action primary" data-lesson-continue>Continue <kbd>Enter</kbd></button></div>
+      </main>`;
+    overlay.style.display = 'flex';
+    const button = overlay.querySelector('[data-lesson-continue]');
+    button.onclick = () => {
+      overlay.style.display = 'none';
+      overlay.replaceChildren();
+      ctx.resumeLesson();
+    };
+    button.focus({ preventScroll: true });
+  });
   bus.on('intro:start', () => {
     overlay.innerHTML = `
       <div class="opening" aria-label="Opening cutscene">
@@ -221,7 +252,7 @@ export function createHud(ctx) {
     overlay.style.display = 'flex';
   });
 
-  bus.on('intro:order', ({ resume, order }) => {
+  bus.on('intro:order', ({ resume, order, dialogue }) => {
     const opening = overlay.querySelector('.opening');
     opening.insertAdjacentHTML('beforeend', `
       <div class="opening-handoff">
@@ -233,6 +264,7 @@ export function createHud(ctx) {
         </div>
       </div>`);
     opening.querySelector('.opening-line strong').textContent = resume.name;
+    opening.querySelector('.opening-line span').textContent = `“${dialogue}”`;
     opening.querySelector('.opening-model').textContent = `${order.quantity} × ${resume.tierName}`;
     opening.querySelector('.opening-total').textContent = formatCash(order.quantity * resume.price);
   });
@@ -258,12 +290,14 @@ export function createHud(ctx) {
           if (input.wasPressed('Escape')) showTitle();
         } else if (input.wasPressed('Digit1')) showGuide(1);
         else if (input.wasPressed('Digit2')) showGuide(2);
+      } else if (state.phase === 'lesson') {
+        if (input.wasPressed('Enter')) overlay.querySelector('[data-lesson-continue]')?.click();
       } else if (state.phase === 'over') {
         if (input.wasPressed('Escape')) { state.phase = 'title'; showTitle(); }
       }
 
       const t = Math.max(0, Math.ceil(state.timeLeft));
-      const time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      const time = state.training ? 'Untimed' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
       if (time !== lastTime) {
         elTime.textContent = time;
         elTimer.classList.toggle('urgent', state.phase === 'playing' && t <= 30);

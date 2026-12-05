@@ -33,7 +33,7 @@ One item fits in each operator's hands. Jensen uses **E** for Grab and **F** for
 
 Each order ticket shows the model, buyer status, patience, and that model's ingredient pictograms with labels and VRAM quantity. Multi-card orders retain shipment counts. Icons mean parts per card.
 
-The title screen offers an illustrated production guide covering the five actions, all three recipes, and the extinguisher. Starting a new campaign opens the guide, then the first buyer hands over their order before the clock begins. Day 1 coaches the first RTX 5090 through the actual stations and controls. Both operators contribute to the same sequence. Station prompts and live recipes remain available for the rest of the campaign and in arcade mode.
+The title screen offers an illustrated guide covering the five actions, recipes, and the extinguisher. Starting a campaign opens the RTX 5090 guide, then the first buyer hands over their order. The shift clock starts after the first delivery. Both operators can contribute. Station prompts and active recipes remain visible, and the H100 and B200 get their own introductions before their first orders.
 
 ## Fire and feedback
 
