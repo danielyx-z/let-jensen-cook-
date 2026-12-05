@@ -30,7 +30,6 @@ function makeFlames() {
 export function createHazards(ctx, k) {
   const { bus } = ctx;
   const fires = new Set();
-  let clock = 0;
   let nextSwitch = 0, warned = false, reversed = false;
   let burntEmit = 0;
   const sprayCarry = new WeakMap();
@@ -123,7 +122,7 @@ export function createHazards(ctx, k) {
     get reversed() { return reversed; },
 
     update(dt) {
-      clock += dt;
+      const clock = ctx.state.shiftSeconds - ctx.state.timeLeft;
 
       // --- conveyor reversals (with warning)
       const times = switchTimes();
@@ -204,7 +203,7 @@ export function createHazards(ctx, k) {
       if (reversed) reverseBelts(true);
       for (const st of k.stations) if (st.dir) { st.dir.x = st.def.dir[0]; st.dir.z = st.def.dir[1]; st.warnT = 0; }
       reversed = false;
-      clock = 0; nextSwitch = 0; warned = false;
+      nextSwitch = 0; warned = false;
     },
   };
 }

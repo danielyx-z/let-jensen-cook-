@@ -53,17 +53,9 @@ Dispatch matches each completed recipe to its corresponding order model.
 
 ## 5. Customers & resumes
 
-Campaign cases live in `src/customers/campaign.js`. On Day 2, compare the current employer against the displayed blacklist. Day 3 adds the final recipient and requires the current employer and intended use to match on the two documents. Past jobs are background. Incorrect approvals immediately cost reputation and 15 points of Trump Patience. Day 1's scripted news costs 20 points once. The meter carries over and caps the final star rating below 70% and 40%.
+The [scripted campaign](docs/campaign-spec.md) defines 18 encounters in `src/customers/campaign.js`. Day 1 starts its clock on the first delivery. Day 2 introduces employer screening. Day 3 adds a supporting document and final-recipient checks. Customer appearance is independent of screening.
 
-The original arcade shift is available with `?rule=<id>`. Its randomly generated applications follow the rules below.
-
-Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
-
-- A **rule card** changes each shift, e.g. "No crypto miners", "High-end GPU orders need a real lab", "Budget must cover the card".
-- Some customers are **scalpers or villains in disguise**, with **clues hidden in the resume** (e.g. a budget far above the card price, "references: my other 40 accounts", a fun fact about reselling, an intended use that contradicts the job). Some clues should also be **visible on the character model** (sunglasses indoors, trench coat, cash bag).
-- **Customer cast**: the main crowd is stylish **"baddie"** fashion customers (big hair, hoops, statement nails, crop jackets, platform sneakers, phone in hand, designer-ish bag), plus gamers, lab researchers, crypto miners, scalpers and villains. Art rules: cartoon, chunky, confident and fun. **Not sexualized and no ethnic caricature.** Style comes from outfits, hair and accessories.
-
-Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wrong deny = lost sale. Walkout = −rep. Stars come from cash thresholds (`CONFIG.STAR_CASH`), and rep under 20 caps you at 1 star.
+Legal shipments earn cash, tips, and reputation. Illegal shipments cost reputation and 15 Trump Patience points at delivery. Wrong denials cost reputation and the sale. Day 1's scripted news costs 20 patience points once. Cash thresholds determine stars, with reputation and campaign patience caps.
 
 ## 6. Players & controls
 
@@ -75,7 +67,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 - **Solo**: full screen, and the camera drifts toward the cook.
 - **Co-op**: one keyboard, one shared fab camera and compact task panels.
 - Either cook can review resumes. While reading, `player.busy = true` freezes that cook, and their grab/work keys drive the review UI.
-- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` starts the four-minute arcade shift with a forced rule card. The game context is on `window.__game` for console debugging.
+- Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen and start the campaign. The game context is on `window.__game` for console debugging.
 
 ## 7. Tech
 
@@ -119,7 +111,7 @@ src/kitchen/                LANE 3: kitchen mechanics & visuals
 
 src/customers/              LANE 2: customers, resumes, approval
   customers.js              queue, review states, patience, scoring, #orders tickets, rule badge
-  resumes.js                seeded resume + rule-card generator, scam tells, judge(resume, rule)
+  campaign.js               authored case documents, arrival schedules, dialogue, and policy evaluation
   reviewUI.js               per-cook resume panel in #review with APPROVED/DENIED stamp
 
 src/characters/             LANE 1: customer character art
@@ -145,9 +137,10 @@ ctx = {
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
   startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
   nextDay(),          // advances from campaign results after Day 1 or 2
+  showLesson(lesson), resumeLesson(),
 }
-state = { phase: 'title'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
-          dayNumber, day, trumpPatience, results } // dayNumber is 0 in arcade mode
+state = { phase: 'title'|'intro'|'lesson'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
+          dayNumber, day, training, trumpPatience, results }
 ```
 Update order each frame while playing: **players → kitchen → customers**, then the HUD, then render, then `input.endFrame()`.
 
@@ -174,7 +167,7 @@ createCustomers(ctx) -> {
   openReview(player),                 // grab pressed at a RESUMES desk
   list,                               // current customers (read-only for others)
   dispatchOrder,                      // actionable order highlighted in Dispatch, or undefined
-  rule, spawned, finishedDay,          // current rules, spawn count, and whether the campaign queue is cleared
+  spawned, finishedDay, wasFulfilled(caseId), startCampaign(),
 }
 ```
 
@@ -186,15 +179,13 @@ createCustomerModel(look) -> { group, update(dt, mood), dispose() }
 //   group: feet at y=0, faces +z, ~1.6–1.9 units tall
 //   mood: 'walking' | 'waiting' | 'impatient' | 'happy' | 'angry' | 'reading'
 ```
-Disguised villains/scalpers: lane 2 picks the *true* archetype; `look.disguise` is one of `sunglasses | trench | cashbag | moustache | gpupockets` (aliases like `pockets` are accepted). **Open item:** `customers.js` should call `randomLook(r, resume.archetype, { appearAs: resume.looksLike, disguise: resume.disguise })` so the model matches what the resume claims; today the two are picked separately.
-
-Optional photo portraits: set `look.portrait` to an id from `assets/customers/manifest.json`. `portrait25d.js` exposes `portraitsReady`, `pickPortrait(rand, archetype)` and `createPortraitModel(look)` (returns null when that portrait is not built) with the same model contract. The game uses them for genuine `baddie` customers and keeps the 3D rig for disguised roles whose clue must stay visible.
+Optional portraits use `look.portrait` from `assets/customers/manifest.json`. Portraits and fallback appearance are seeded by case identity. Review decisions come from the documents.
 
 ### Events (`ctx.bus`)
 | Event | Payload | Emitted by |
 |---|---|---|
 | `shift:start` | `{mode, shift}` | core |
-| `shift:end` | `{cash, rep, delivered}` | core |
+| `shift:end` | `{cash, rep, delivered, incidentFulfilled}` | core |
 | `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |
 | `item:pickup` / `item:place` / `item:combine` / `item:trashed` | `{player, station, item}` (`player` null when a belt combines) | kitchen |
@@ -203,7 +194,7 @@ Optional photo portraits: set `look.portrait` to an id from `assets/customers/ma
 | `hazard:burn` / `hazard:fire` / `hazard:extinguished` | `{station}` | kitchen |
 | `hazard:heat` / `hazard:spray-contact` | `{station}` / `{player, station}` | kitchen |
 | `hazard:conveyor` | `{reversed}` | kitchen |
-| `rule:card` | `{rule}` | customers |
+| `lesson:show` | `{day}` or `{recipe}` | core |
 | `review:open` / `review:close` | `{player, customer}` / `+ approved` (null = cancelled) | customers |
 | `order:approved` / `order:denied` | `{customer, correct, player}` | customers |
 | `order:delivered` | `{customer, tier, cash, tip, player}` | customers |

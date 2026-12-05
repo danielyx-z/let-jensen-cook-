@@ -42,13 +42,15 @@ scene.add(sun);
 
 // ---------- shared context passed to every system ----------
 const state = {
-  phase: 'title',           // title, intro, playing or over
+  phase: 'title',           // title, intro, lesson, playing or over
   mode: 1,                  // 1 = solo, 2 = shared-screen co-op
   timeLeft: CONFIG.SHIFT_SECONDS,
   shiftSeconds: CONFIG.SHIFT_SECONDS,
   cash: 0,
   rep: CONFIG.START_REP,
   delivered: 0,
+  illegalShipments: 0,
+  training: false,
   shift: 0,
   dayNumber: 0,
   day: null,
@@ -69,6 +71,13 @@ const ctx = {
   toast: (text, kind = 'info') => ctx.bus.emit('toast', { text, kind }),
   startShift: null,
   nextDay: null,
+  showLesson(lesson) {
+    state.phase = 'lesson';
+    ctx.bus.emit('lesson:show', lesson);
+  },
+  resumeLesson() {
+    if (state.phase === 'lesson') state.phase = 'playing';
+  },
 };
 window.__game = ctx; // handy for debugging in the console
 
@@ -82,7 +91,14 @@ ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.rep = clamp(state.rep + rep, 0, 100);
   state.trumpPatience = clamp(state.trumpPatience + trumpPatience, 0, 100);
 });
-ctx.bus.on('order:delivered', () => { state.delivered++; });
+ctx.bus.on('order:delivered', ({ customer }) => {
+  state.delivered++;
+  if (!customer.verdict.shouldApprove) state.illegalShipments++;
+  if (state.training) {
+    state.training = false;
+    ctx.toast('First card shipped. Your shift clock is running.', 'good');
+  }
+});
 
 // ---------- shift lifecycle ----------
 function startDay(mode, dayNumber, opening = false) {
@@ -91,11 +107,12 @@ function startDay(mode, dayNumber, opening = false) {
   ctx.kitchen.reset();
   ctx.customers.reset();
 
-  const day = DAYS[dayNumber - 1] ?? null;
-  const shiftSeconds = day?.seconds ?? CONFIG.SHIFT_SECONDS;
+  const day = DAYS[dayNumber - 1];
+  const shiftSeconds = day.seconds;
   Object.assign(state, {
     phase: opening ? 'intro' : 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
-    cash: 0, rep: CONFIG.START_REP, delivered: 0, shift: state.shift + 1,
+    training: !!day.untimedFirstOrder,
+    cash: 0, rep: CONFIG.START_REP, delivered: 0, illegalShipments: 0, shift: state.shift + 1,
   });
 
   const { spawns } = ctx.kitchen;
@@ -108,12 +125,14 @@ function startDay(mode, dayNumber, opening = false) {
   view.reviewBlend = 0;
   ctx.bus.emit('shift:start', { mode, shift: state.shift });
   if (opening) startOpening();
+  else if (day.blacklist) ctx.showLesson({ day });
 }
 
 ctx.startShift = (mode, opening = false) => {
   state.trumpPatience = 100;
   state.results = [];
-  startDay(mode, params.has('rule') ? 0 : 1, opening);
+  ctx.customers.startCampaign();
+  startDay(mode, 1, opening);
 };
 
 ctx.nextDay = () => {
@@ -125,11 +144,13 @@ ctx.nextDay = () => {
 function endShift() {
   state.phase = 'over';
   for (const p of ctx.players) p.busy = false;
-  const result = { cash: state.cash, rep: state.rep, delivered: state.delivered };
-  if (state.day) {
-    state.results.push(result);
-    state.trumpPatience = clamp(state.trumpPatience + (state.day.patienceChange ?? 0), 0, 100);
-  }
+  const result = {
+    cash: state.cash, rep: state.rep, delivered: state.delivered,
+    illegalShipments: state.illegalShipments,
+    incidentFulfilled: !!state.day.incidentCustomer && ctx.customers.wasFulfilled(state.day.incidentCustomer),
+  };
+  state.results.push(result);
+  state.trumpPatience = clamp(state.trumpPatience + (state.day.patienceChange ?? 0), 0, 100);
   ctx.bus.emit('shift:end', result);
 }
 
@@ -298,13 +319,15 @@ function frame(now) {
 
   if (state.phase === 'intro') updateOpening(dt);
   else if (state.phase === 'playing') {
-    state.timeLeft -= dt;
+    if (!state.training) state.timeLeft -= dt;
     for (const p of ctx.players) p.update(dt);
     ctx.kitchen.update(dt);
     ctx.customers.update(dt);
-    ctx.kitchen.updateGuidance(dt);
-    if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
-    else if (ctx.customers.finishedDay) endShift();
+    if (state.phase === 'playing') {
+      ctx.kitchen.updateGuidance(dt);
+      if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
+      else if (ctx.customers.finishedDay) endShift();
+    }
   }
   ctx.hud.update(dt);
   if (state.phase === 'title') {

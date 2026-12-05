@@ -1,9 +1,7 @@
 // Shipment screening fills the reviewing player’s viewport.
-import { GPU_TIERS } from '../core/config.js';
 import { portraitLayers } from '../characters/portrait25d.js';
-import { RULE_FOOTER } from './resumes.js';
 
-const KEY_LABEL = { ArrowLeft: '←', ArrowRight: '→', Period: '.', Slash: '/', Comma: ',', Semicolon: ';', Enter: 'Enter', Space: 'Space' };
+const KEY_LABEL = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Slash: '/', Comma: ',', Semicolon: ';', Enter: 'Enter', Space: 'Space' };
 export const keyLabel = (code) => KEY_LABEL[code] ?? code.replace(/^Key|^Digit/, '');
 
 const OPEN_GUARD = 0.3; // seconds before keys count, so a double-tap doesn't auto-approve
@@ -12,7 +10,7 @@ const COOK_NAME = ['Jensen', 'Intern'];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /**
- * createReviewUI(ctx) -> { open(player, customer, rule, tierColorCss, onDecide), update(dt), closeAll(), isOpen(player) }
+ * createReviewUI(ctx) -> { open(player, customer, tierColorCss, onDecide), update(dt), closeAll(), isOpen(player) }
  * onDecide(player, customer, approved) is called once; the panel then animates away.
  */
 export function createReviewUI(ctx) {
@@ -23,7 +21,8 @@ export function createReviewUI(ctx) {
     const { order, resume } = customer;
     return `
       <div class="rv-rule">
-        <span class="display">Blacklist</span><small>${(day.blacklist ?? []).map(esc).join(' · ')}</small>
+        <strong>Government blacklist</strong>
+        <ul class="rv-blacklist">${day.blacklist.map((name) => `<li>${esc(name)}</li>`).join('')}</ul>
         <small>${esc(day.briefing)}</small>
       </div>
       <div class="rv-docs" tabindex="0" aria-label="Application documents">
@@ -32,28 +31,29 @@ export function createReviewUI(ctx) {
           <div class="rv-order"><span class="rv-tier">${order.quantity} × ${esc(resume.tierName)}</span><strong>${esc(resume.priceText)} each</strong></div>
           <dl>
             <dt>Current employer</dt><dd>${esc(order.employer)}</dd>
-            ${day.crossCheck ? `<dt>Final recipient</dt><dd>${esc(order.recipient)}</dd><dt>Intended use</dt><dd>${esc(order.use)}</dd>` : ''}
+            ${day.crossCheck ? `<dt>Declared recipient</dt><dd>${esc(order.recipient)}</dd>` : ''}
+            <dt>Purchase purpose</dt><dd>${esc(order.use)}</dd>
+            <dt>Customer</dt><dd>${esc(order.name)}</dd>
           </dl>
         </section>
         ${day.crossCheck ? `<section class="rv-paper">
-          <h3 class="display">Résumé</h3>
+          <h3 class="display">Supporting document</h3>
           <dl>
             <dt>Current employer</dt><dd>${esc(resume.employer)}</dd>
-            <dt>Previous employer</dt><dd>${esc(resume.previous)}</dd>
+            <dt>Final recipient</dt><dd>${esc(resume.recipient)}</dd>
             <dt>Intended use</dt><dd>${esc(resume.use)}</dd>
+            <dt>Project</dt><dd>${esc(resume.project)}</dd>
           </dl>
         </section>` : ''}
       </div>`;
   }
 
-  function render(player, c, rule, tierColor) {
+  function render(player, c, tierColor) {
     const r = c.resume;
     const b = player.bindings;
-    const campaign = !!ctx.state.day;
     const side = ctx.state.mode === 2 ? (player.index === 0 ? 'rv-left' : 'rv-right') : 'rv-solo';
     const layers = portraitLayers(c.portrait);
     const head = c.portrait?.head;
-    const tier = GPU_TIERS[c.order.tier];
     const portrait = layers ? `
       <div class="rv-portrait-art" style="--portrait-ratio:${c.portrait.body.w / c.portrait.body.h}">
         <img src="${esc(layers.body)}" alt="">
@@ -63,7 +63,7 @@ export function createReviewUI(ctx) {
           transform-origin:${(c.portrait.pivot[0] - head.x) / head.w * 100}% ${(c.portrait.pivot[1] - head.y) / head.h * 100}%">` : ''}
       </div>` : '';
     const el = document.createElement('section');
-    el.className = `rv-panel ${side}${campaign ? ' rv-campaign' : ''}`;
+    el.className = `rv-panel ${side}`;
     el.setAttribute('aria-label', 'Shipment order review');
     el.style.setProperty('--tier', tierColor);
     el.innerHTML = `
@@ -79,27 +79,8 @@ export function createReviewUI(ctx) {
           <div class="caption">${esc(COOK_NAME[player.index] ?? 'Cook')} · Order #${String(r.id).padStart(4, '0')}</div>
           <h1>Shipment order</h1>
         </header>
-        ${campaign ? campaignDocuments(c, rule) : `<div class="rv-paper">
-          <div class="rv-order">
-            <div>
-              <h2 class="rv-tier">${esc(r.tierName)}</h2>
-              <div class="rv-build">1 unit · ${tier.vram ? `${tier.vram} VRAM module${tier.vram === 1 ? '' : 's'}` : 'No added VRAM'} · ${tier.cooler === 'liquid' ? 'Liquid cooler' : 'Basic fan'}</div>
-            </div>
-            <strong class="rv-price">${esc(r.priceText)}</strong>
-          </div>
-          <div class="rv-buyer">
-            <div class="caption">Buyer résumé</div>
-            <h2 class="rv-name">${esc(r.name)}</h2>
-            <div class="rv-job">${esc(r.job)}</div>
-          </div>
-          <dl>
-            <dt>Intended use</dt><dd>${esc(r.use)}</dd>
-            <dt>Budget</dt><dd>${esc(r.budgetText)}</dd>
-            <dt>References</dt><dd>${esc(r.references)}</dd>
-            <dt>Fun fact</dt><dd>${esc(r.funFact)}</dd>
-          </dl>
-        </div>
-        <div class="rv-rule"><strong>${esc(rule.title)}</strong><small>${esc(rule.text)} ${esc(RULE_FOOTER)}</small></div>`}
+        ${campaignDocuments(c, ctx.state.day)}
+        <small class="rv-scroll" hidden><kbd>${esc(keyLabel(b.up))}</kbd> <kbd>${esc(keyLabel(b.down))}</kbd> Scroll documents</small>
         <div class="rv-keys">
           <button type="button" class="rv-btn ok" data-approve><kbd>${esc(keyLabel(b.grab))}</kbd> Approve order</button>
           <button type="button" class="rv-btn no" data-deny><kbd>${esc(keyLabel(b.work))}</kbd> Deny order</button>
@@ -131,10 +112,13 @@ export function createReviewUI(ctx) {
 
   return {
     isOpen: (player) => open.has(player),
-    open(player, customer, rule, tierColor, onDecide) {
+    open(player, customer, tierColor, onDecide) {
       if (open.has(player)) return false;
-      const el = render(player, customer, rule, tierColor);
-      const review = { el, customer, t: 0, onDecide };
+      const el = render(player, customer, tierColor);
+      const review = {
+        el, customer, t: 0, onDecide,
+        documents: el.querySelector('.rv-docs'), scrollHint: el.querySelector('.rv-scroll'),
+      };
       open.set(player, review);
       for (const [selector, approved] of [['[data-approve]', true], ['[data-deny]', false]]) {
         el.querySelector(selector).addEventListener('click', () => {
@@ -149,6 +133,10 @@ export function createReviewUI(ctx) {
       const { input } = ctx;
       for (const [player, o] of [...open]) {
         o.t += dt;
+        const scrollable = o.documents.scrollHeight > o.documents.clientHeight;
+        if (o.scrollHint.hidden === scrollable) o.scrollHint.hidden = !scrollable;
+        const direction = Number(input.isDown(player.bindings.down)) - Number(input.isDown(player.bindings.up));
+        if (direction && scrollable) o.documents.scrollTop += direction * 180 * dt;
         if (o.t < OPEN_GUARD) {
           // swallow early presses so they don't leak to other systems either
           input.consume(player.bindings.grab); input.consume(player.bindings.work);
