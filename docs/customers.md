@@ -1,25 +1,22 @@
-# Let Jensen Cook — Customers
+# Let Jensen Cook customers
 
-## Tech celebrities
+All customer characters use the baddie portrait pool. A buyer's job, order, and screening clues come from her résumé and order form.
 
-| Customer | GPU order | Personality / purpose |
-|---|---|---|
-| Sam Altman | 5 B200s | Always needs more compute |
-| Elon Musk | 4 B200s | Extremely impatient |
-| Mark Zuckerberg | 3 H100s | Training another Llama |
-| Dario Amodei | 3 B200s | Training Claude |
-| PewDiePie | 1 RTX 5090 | Running local AI |
-| MrBeast | 5 RTX 5090s | Giving away gaming PCs |
+## Campaign
 
-## Ordinary customers
+| Day | Buyer | Order |
+| --- | --- | --- |
+| 1 | Mei Chen | 1 GeForce RTX 5060 |
+| 1 | Vivian Lin | 1 GeForce RTX 5070 |
+| 1 | Jade Park | 1 NVIDIA H100 |
+| 2 | Sora Kim | 1 GeForce RTX 5060 |
+| 2 | Morgan Byte | 1 GeForce RTX 5070 |
+| 2 | Mia Tran | 4 GeForce RTX 5060 |
+| 2 | Aria Nguyen | 3 NVIDIA B200 |
+| 3 | Vivian Lin | 2 GeForce RTX 5070 |
+| 3 | Game Developer | 2 GeForce RTX 5060 |
+| 3 | Casey Parcel | 1 GeForce RTX 5070 |
+| 3 | Riley Render | 1 GeForce RTX 5060 |
+| 3 | Serena Lee | 5 NVIDIA B200 |
 
-| Customer | GPU order | Personality / purpose |
-|---|---|---|
-| Average Gamer | 1 RTX 5090 | Minecraft with shaders |
-| Broke University Student | 1 RTX 5090 | Running local LLMs |
-| Crypto Bro | 4 RTX 5090s | Mining cryptocurrency |
-| University Professor | 2 H100s | Academic research |
-| Game Developer | 2 RTX 5090s | Rendering and development |
-| Video Editor | 1 RTX 5090 | Rendering videos |
-| Grandma | 1 RTX 5090 | Playing Solitaire |
-| Discord Moderator | 1 RTX 5090 | Extremely important Discord operations |
+The arcade shift generates a buyer and selects an order model from the compatible recipe tier. Hidden roles still affect the résumé and screening verdict.

@@ -26,12 +26,14 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 3. GPU assembly
 
+[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the implemented soldering task and the plan for the remaining stations.
+
 ```
 ETCHER: grab at an empty etcher = load a wafer + etch (auto, 3s) ─▶ chip ──┐
           └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
-Board crate ─────────────────────────▶ SOLDER station: board + chip = bare GPU
-VRAM crate  ─────────────────────────▶ SOLDER: +VRAM (max 2, before cooler)
-Fan / Liquid crate ──────────────────▶ any counter: + cooler
+Board crate ─────────────────────────▶ SOLDER: complete three joints to make a bare GPU
+VRAM crate  ─────────────────────────▶ SOLDER: one joint per VRAM module (max 2)
+Fan / Liquid crate ──────────────────▶ assembly counter: + cooler
                                        ▼
                          BOX IT (hold Work 1.2s, needs a cooler)
                                        ▼
@@ -41,11 +43,11 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 | Tier | Recipe | Base pay |
 |---|---|---|
-| **Potato P1** | chip + board + fan | $40 |
-| **Gamer GX-90** | + 1 VRAM (fan) | $90 |
-| **AI Monster X1** | + 2 VRAM + **liquid** cooling | $200 |
+| **GeForce RTX 5060** | chip + board + fan | $40 |
+| **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $90 |
+| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM + **liquid** cooling | $200 |
 
-2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. All GPU names and brands are **made up**. Never use real logos or trademarks.
+2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. GPU orders use real NVIDIA model names with arcade recipes and payouts.
 
 ## 4. Kitchen chaos (hazards)
 
@@ -60,7 +62,7 @@ The original arcade shift is available with `?rule=<id>`. Its randomly generated
 
 Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
 
-- A **rule card** changes each shift, e.g. "No crypto miners", "AI Monster needs a real lab", "Budget must cover the card".
+- A **rule card** changes each shift, e.g. "No crypto miners", "High-end GPU orders need a real lab", "Budget must cover the card".
 - Some customers are **scalpers or villains in disguise**, with **clues hidden in the resume** (e.g. a budget far above the card price, "references: my other 40 accounts", a fun fact about reselling, an intended use that contradicts the job). Some clues should also be **visible on the character model** (sunglasses indoors, trench coat, cash bag).
 - **Customer cast**: the main crowd is stylish **"baddie"** fashion customers (big hair, hoops, statement nails, crop jackets, platform sneakers, phone in hand, designer-ish bag), plus gamers, lab researchers, crypto miners, scalpers and villains. Art rules: cartoon, chunky, confident and fun. **Not sexualized and no ethnic caricature.** Style comes from outfits, hair and accessories.
 
@@ -74,7 +76,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 | **P2: Intern** (original character: orange hoodie, backwards cap, lanyard) | Arrows | **.** | **/** |
 
 - **Solo**: full screen, and the camera drifts toward the cook.
-- **Co-op**: one keyboard, **side-by-side split screen**, a shared kitchen and a camera following each cook.
+- **Co-op**: one keyboard, one shared fab camera and compact task panels.
 - Either cook can review resumes. While reading, `player.busy = true` freezes that cook, and their grab/work keys drive the review UI.
 - Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` starts the four-minute arcade shift with a forced rule card. The game context is on `window.__game` for console debugging.
 
@@ -99,7 +101,7 @@ The user rejected the dark neon/glow look. Everything is **printed card stock**:
 
 ```
 index.html                  import map + DOM layers (#app, #hud, #review, #overlay)
-src/main.js                 CORE: renderer, lights, cameras, split screen, loop, shift lifecycle
+src/main.js                 CORE: renderer, lights, shared camera, loop, shift lifecycle
 src/core/config.js          CORE: tuning (timings, colors), key bindings, GPU_TIERS
 src/core/bus.js             CORE: event bus
 src/core/input.js           CORE: keyboard (isDown / wasPressed / consume)

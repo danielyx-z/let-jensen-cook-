@@ -8,7 +8,7 @@
 // Bad actors: scalper, villain, and miner when the rule card bans miners. Bad actors
 // borrow most of their resume from a legit archetype (their disguise) but carry
 // 2 readable, funny TELLS in random fields. All names, brands and GPUs are made up.
-import { GPU_TIERS } from '../core/config.js';
+import { GPU_MODELS, GPU_TIERS } from '../core/config.js';
 
 // ---------------------------------------------------------------- rule cards
 export const RULES = {
@@ -17,8 +17,8 @@ export const RULES = {
     text: 'Corporate says mining melts the neighborhood. No miners, even the polite ones.',
   },
   aiLab: {
-    id: 'aiLab', title: 'AI MONSTER NEEDS A REAL LAB',
-    text: 'Only people who work in a research lab can take home an AI Monster X1.',
+    id: 'aiLab', title: 'HIGH-END GPU ORDERS NEED A REAL LAB',
+    text: 'Only buyers who work in a research lab can order a dual-VRAM liquid-cooled build.',
   },
   budget: {
     id: 'budget', title: 'BUDGET MUST COVER THE CARD',
@@ -213,7 +213,7 @@ export function generateResume(rand, rule, id = 0) {
 
   const r = {
     id, seed: rand.seed, archetype, looksLike, bad, tier, price,
-    tierName: GPU_TIERS[tier].name,
+    tierName: rand.pick(GPU_MODELS[tier]),
     name: `${rand.pick(FIRST)} ${rand.pick(LAST)}`,
     job: rand.pick(pool.jobs),
     use: tier === 'ai' && pool.aiUses && !pool.lab ? rand.pick(pool.aiUses) : rand.pick(pool.uses),
@@ -285,7 +285,7 @@ export function judge(resume, rule) {
     return { shouldApprove: false, kind: a, reason: KIND_LINES[a][resume.id % KIND_LINES[a].length] };
   }
   if (rule.id === 'aiLab' && resume.tier === 'ai' && !resume.hasLab) {
-    return { shouldApprove: false, kind: 'rule', reason: 'No lab, no AI Monster (rule card).' };
+    return { shouldApprove: false, kind: 'rule', reason: 'This build requires a research lab.' };
   }
   if (rule.id === 'budget' && resume.budget < resume.price) {
     return { shouldApprove: false, kind: 'rule', reason: 'Their budget did not cover the card (rule card).' };

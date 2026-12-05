@@ -47,7 +47,6 @@ export function createHud(ctx) {
       <div class="stat" id="h-trump-card" hidden><span class="caption">Trump Patience</span><strong id="h-trump" class="reading"></strong></div>
     </div>
     <div id="toasts" aria-live="polite"></div>
-    <div id="divider"></div>
     <div id="operator-dock" aria-label="Operator status">${operatorPanels}</div>
   `);
   const $ = (id) => document.getElementById(id);
@@ -55,7 +54,7 @@ export function createHud(ctx) {
   const elRepValue = $('h-rep-value');
   const elCashCard = $('h-cashcard'), elRepCard = $('h-repcard');
   const elTrumpCard = $('h-trump-card'), elTrump = $('h-trump');
-  const elToasts = $('toasts'), elDivider = $('divider');
+  const elToasts = $('toasts');
   const dock = $('operator-dock');
   const readouts = [...dock.children].map((panel) => ({
     held: panel.querySelector('[data-held]'),
@@ -175,7 +174,6 @@ export function createHud(ctx) {
   bus.on('shift:start', ({ mode }) => {
     overlay.style.display = 'none';
     overlay.innerHTML = '';
-    elDivider.hidden = mode !== 2;
     dock.dataset.mode = mode;
   });
   bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
@@ -231,7 +229,12 @@ export function createHud(ctx) {
           const station = player.target;
           setReadout(held, describeItem(player.item) || 'Empty hands');
           const name = station?.def.label ?? station?.type ?? 'Aisle';
-          setReadout(facing, player.busy ? 'Buyer screening' : station?.fire ? `${name} · Fire` : name);
+          if (player.busy) {
+            setReadout(facing, ctx.kitchen.solder.isActive(player) ? 'Soldering' : 'Buyer screening');
+          } else {
+            const status = station?.fire ? ' · Fire' : station?.solderPart ? ' · Work to start' : '';
+            setReadout(facing, name + status);
+          }
         }
       }
     },

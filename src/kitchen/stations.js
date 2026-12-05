@@ -15,6 +15,9 @@ import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
 import { createItem, disposeItem, refreshItemMesh, isBoxed, combine } from './items.js';
 
+import { stageSolderPart, takeSolderPart } from './solder.js';
+import { holdItem } from './interact.js';
+
 const C = CONFIG.COLORS;
 const any = () => true;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -34,6 +37,12 @@ function beltUpdate(st, dt, ctx) {
 
   const next = kitchen.stationAt(st.gx + st.dir.x, st.gz + st.dir.z);
   if (!next || next.fire) return; // belt end: item waits at the edge
+  if (next.type === 'solder') {
+    if (!stageSolderPart(next, it, kitchen)) return;
+    kitchen.takeItem(st);
+    ctx.bus.emit('item:conveyed', { station: next, from: st, item: it });
+    return;
+  }
   if (!next.item) {
     if (!next.def.accepts?.(it, next, ctx)) return;
     kitchen.takeItem(st);
@@ -60,7 +69,25 @@ const belt = (dx, dz) => ({ type: 'conveyor', label: null, accepts: any, dir: [d
 export const STATION_DEFS = {
   C: { type: 'counter', label: null, accepts: any },
   S: {
-    type: 'solder', label: 'SOLDER', accepts: any, color: 0xff9f1c, tag: '#ffd23f',
+    type: 'solder', label: 'SOLDER', color: 0xff9f1c, tag: '#ffd23f',
+    onGrab(st, player, ctx) {
+      if (st.solderTask) return true;
+      if (player.item) {
+        if (stageSolderPart(st, player.item, ctx.kitchen)) {
+          player.item = null;
+          if (st.solderPart) ctx.toast('Parts ready. Press Work at the solder station.', 'info');
+        } else ctx.toast('Load a board and chip, or a bare GPU and VRAM.', 'warn');
+        return true;
+      }
+      if (st.solderPart) {
+        holdItem(player, takeSolderPart(st));
+        return true;
+      }
+      return false;
+    },
+    onWork(st, player, dt, ctx) {
+      if (ctx.input.wasPressed(player.bindings.work)) ctx.kitchen.solder.start(st, player);
+    },
     animate(st, dt, t) { st.anim.tip.material = Math.sin(t * 9 + st.gx) > 0 ? neon(0xff9f1c, 3) : neon(0xff5a1a, 2); },
   },
 

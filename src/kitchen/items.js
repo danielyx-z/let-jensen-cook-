@@ -3,7 +3,7 @@
 //   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', tested, boxed }
 import * as THREE from 'three';
 import { box, cyl, at, neon, mat, disposeTree } from '../core/gfx.js';
-import { GPU_TIERS } from '../core/config.js';
+import { GPU_BUILD_LABELS, GPU_TIERS } from '../core/config.js';
 
 let nextId = 1;
 
@@ -33,7 +33,7 @@ export function describeItem(item) {
   if (item.kind !== 'gpu') return item.kind;
   const g = item.gpu;
   const tier = gpuTier(g);
-  if (g.boxed) return `boxed ${tier ? GPU_TIERS[tier].name : 'mystery card'}`;
+  if (g.boxed) return `boxed ${tier ? GPU_BUILD_LABELS[tier].toLowerCase() : 'mystery card'}`;
   return `GPU (vram ${g.vram}, ${g.cooler ?? 'no cooler'}${g.tested ? ', tested' : ''})`;
 }
 
@@ -86,17 +86,18 @@ const boxArt = new Map();
 function boxArtMaterial(tier) {
   const key = tier ?? 'mystery';
   if (boxArt.has(key)) return boxArt.get(key);
-  const t = tier ? GPU_TIERS[tier] : { name: '???', color: 0x888888 };
+  const color = tier ? GPU_TIERS[tier].color : 0x888888;
+  const label = GPU_BUILD_LABELS[tier] ?? 'Mystery card';
   const c = document.createElement('canvas');
   c.width = 128; c.height = 64;
   const g = c.getContext('2d');
-  const hex = '#' + t.color.toString(16).padStart(6, '0');
+  const hex = '#' + color.toString(16).padStart(6, '0');
   g.fillStyle = '#fff4dc'; g.fillRect(0, 0, 128, 64);
   g.fillStyle = hex; g.fillRect(0, 0, 10, 64); g.fillRect(0, 54, 128, 10);
   g.fillStyle = '#1c1a2e'; g.font = 'bold 20px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillText(t.name.split(' ')[0].toUpperCase(), 18, 20);
+  g.fillText('GPU BUILD', 18, 20, 102);
   g.fillStyle = '#3a3654'; g.font = 'bold 15px system-ui, sans-serif';
-  g.fillText(t.name.split(' ').slice(1).join(' ') || '', 18, 40);
+  g.fillText(label, 18, 40, 102);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, flatShading: true });

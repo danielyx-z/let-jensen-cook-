@@ -21,7 +21,9 @@
       "pivot": [
         414.6,
         679.0
-      ]
+      ],
+      "height": 1.15,
+      "top": 1.72
     },
     {
       "id": "baddie-cream-cardigan",
@@ -34,16 +36,8 @@
         "w": 631,
         "h": 1024
       },
-      "head": {
-        "x": 111,
-        "y": 29,
-        "w": 369,
-        "h": 253
-      },
-      "pivot": [
-        247.3,
-        263.0
-      ]
+      "head": null,
+      "pivot": null
     },
     {
       "id": "baddie-long-black-fringe",
@@ -57,7 +51,9 @@
         "h": 1024
       },
       "head": null,
-      "pivot": null
+      "pivot": null,
+      "height": 1.15,
+      "top": 1.72
     },
     {
       "id": "baddie-navy-halter",
@@ -70,16 +66,32 @@
         "w": 728,
         "h": 1024
       },
+      "head": null,
+      "pivot": null
+    },
+    {
+      "id": "baddie-navy-zip",
+      "archetype": "baddie",
+      "dir": "baddie-navy-zip",
+      "source": "navy-zip.webp",
+      "fullBody": true,
+      "headFrom": "face",
+      "body": {
+        "w": 601,
+        "h": 1024
+      },
       "head": {
-        "x": 104,
-        "y": 18,
-        "w": 524,
-        "h": 413
+        "x": 0,
+        "y": 6,
+        "w": 601,
+        "h": 654
       },
       "pivot": [
-        282.9,
-        399.7
-      ]
+        293.2,
+        611.2
+      ],
+      "height": 1.15,
+      "top": 1.72
     },
     {
       "id": "baddie-red-floral",
@@ -101,29 +113,9 @@
       "pivot": [
         576.9,
         689.6
-      ]
-    },
-    {
-      "id": "baddie-silver-holo",
-      "archetype": "baddie",
-      "dir": "baddie-silver-holo",
-      "source": "silver-holo.jpg",
-      "fullBody": false,
-      "headFrom": "face",
-      "body": {
-        "w": 743,
-        "h": 1024
-      },
-      "head": {
-        "x": 163,
-        "y": 15,
-        "w": 563,
-        "h": 473
-      },
-      "pivot": [
-        420.9,
-        452.9
-      ]
+      ],
+      "height": 1.15,
+      "top": 1.72
     }
   ]
 }

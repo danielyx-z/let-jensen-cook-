@@ -33,7 +33,6 @@ export const CONFIG = {
   // aspect = viewport aspect below which the camera starts pulling back to keep the width.
   CAMERA: {
     solo:  { follow: 0.08, offsetZ: -3.6, clampX: 1, clampZ: [-4.2, -3.0], dist: 23, elev: 0.76, fov: 40, aspect: 1.75 },
-    split: { follow: 1, offsetZ: -0.5, clampX: 4.6, clampZ: [-3.6, 1.5], dist: 12.5, elev: 0.82, fov: 46, aspect: 0.85 },
   },
 
   // Customers / scoring
@@ -68,9 +67,18 @@ export const BINDINGS = {
   p2: { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', grab: 'Period', work: 'Slash' },
 };
 
-// GPU recipes. Names are made up. `pay` is base cash before tips.
+// Arcade recipes. `pay` is base cash before tips.
 export const GPU_TIERS = {
-  potato: { name: 'Potato P1',      vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
-  gamer:  { name: 'Gamer GX-90',    vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
-  ai:     { name: 'AI Monster X1',  vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
+  potato: { name: 'GeForce RTX 5060',      vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
+  gamer:  { name: 'GeForce RTX 5070',    vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
+  ai:     { name: 'GeForce RTX 5090',  vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
 };
+
+// Orders specify a model. Dispatch assigns a boxed build to a matching order.
+export const GPU_MODELS = {
+  potato: [GPU_TIERS.potato.name],
+  gamer: [GPU_TIERS.gamer.name, 'NVIDIA RTX A6000'],
+  ai: [GPU_TIERS.ai.name, 'NVIDIA A100', 'NVIDIA H100', 'NVIDIA H200', 'NVIDIA B200', 'NVIDIA B300'],
+};
+
+export const GPU_BUILD_LABELS = { potato: 'Fan build', gamer: 'VRAM + fan build', ai: 'Dual VRAM + liquid build' };
