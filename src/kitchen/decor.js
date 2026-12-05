@@ -1,5 +1,6 @@
 // Static fab hall, production floor and visitor pickup area.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, ball, at } from '../core/gfx.js';
 
@@ -48,11 +49,45 @@ function signText(text, fill, h = 0.9) {
   return m;
 }
 
+// Batch opaque static scenery by material and shadow behavior.
+function batchScenery(root) {
+  root.updateMatrixWorld(true);
+  const batches = new Map();
+  const inverseRoot = root.matrixWorld.clone().invert();
+  const transform = new THREE.Matrix4();
+  root.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material.transparent || Array.isArray(mesh.material)) return;
+    const key = `${mesh.material.id}/${mesh.castShadow}/${mesh.receiveShadow}`;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(mesh);
+  });
+  for (const meshes of batches.values()) {
+    if (meshes.length < 2) continue;
+    const parts = meshes.map((mesh) =>
+      mesh.geometry.clone().applyMatrix4(transform.multiplyMatrices(inverseRoot, mesh.matrixWorld)),
+    );
+    const geometry = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
+    if (!geometry) continue;
+    const [first] = meshes;
+    const batch = new THREE.Mesh(geometry, first.material);
+    batch.castShadow = first.castShadow;
+    batch.receiveShadow = first.receiveShadow;
+    for (const mesh of meshes) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    root.add(batch);
+  }
+}
+
 /**
  * Build the decor into `root`. Returns pickup-area coordinates.
  * W/H = grid size, T = tile.
  */
-export function buildDecor(root, { W, H, T }) {
+export function buildDecor(parent, { W, H, T }) {
+  const root = new THREE.Group();
+  parent.add(root);
   const COL = CONFIG.COLORS;
   const steel = 0x45606d;
   const enamel = 0xd5e0e2;
@@ -232,6 +267,7 @@ export function buildDecor(root, { W, H, T }) {
   root.add(at(box(width + 0.8, 0.28, 0.3, steel), 0, 0.14, frontZ + 0.15));
   root.add(at(box(width + 0.82, 0.06, 0.32, INK), 0, 0.3, frontZ + 0.15));
 
+  batchScenery(root);
   return {
     lounge: { wallZ, laneZ, doorIn: { x: -doorX, z: wallZ }, doorOut: { x: doorX, z: wallZ } },
   };

@@ -247,7 +247,7 @@ export function createCustomers(ctx) {
         el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
         el.innerHTML = `<div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
           <small></small><div class="pbar"><i></i></div>`;
-        tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '' };
+        tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '', percent: -1, band: '' };
         tickets.set(c.id, tk);
         ordersEl.appendChild(el);
       }
@@ -262,8 +262,16 @@ export function createCustomers(ctx) {
         const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : `$${GPU_TIERS[c.order.tier].pay}`;
         tk.sm.textContent = `${c.resume.name}${who} · ${detail}`;
       }
-      tk.bar.className = frac > 0.5 ? '' : low ? 'low' : 'mid';
-      tk.bar.style.width = `${(frac * 100).toFixed(0)}%`;
+      const band = frac > 0.5 ? '' : low ? 'low' : 'mid';
+      if (band !== tk.band) {
+        tk.band = band;
+        tk.bar.className = band;
+      }
+      const percent = Math.round(frac * 100);
+      if (percent !== tk.percent) {
+        tk.percent = percent;
+        tk.bar.style.width = `${percent}%`;
+      }
     }
   }
   function clearOrders() {

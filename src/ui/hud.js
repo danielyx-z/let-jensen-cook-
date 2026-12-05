@@ -1,6 +1,8 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
-import { CONFIG } from '../core/config.js';
+import { BINDINGS, CONFIG } from '../core/config.js';
 import { DAYS } from '../customers/campaign.js';
+import { keyLabel } from '../customers/reviewUI.js';
+import { describeItem } from '../kitchen/items.js';
 
 export function starsFor(state, thresholds = CONFIG.STAR_CASH) {
   let s = 0;
@@ -17,10 +19,19 @@ const metric = (label, value, id = '') => `
     <span class="caption">${label}</span>${value}
   </div>`;
 
-function popEl(el) {
-  el.classList.remove('pop');
-  void el.offsetWidth; // restart the animation
-  el.classList.add('pop');
+const operatorNames = ['Jensen', 'Intern'];
+const operatorPanels = Object.values(BINDINGS).map((keys, index) => `
+  <section class="operator-panel card">
+    <strong class="caption operator-name">${operatorNames[index]}</strong>
+    <div class="operator-readouts">
+      <span class="caption">Carrying</span><span data-held></span>
+      <span class="caption">Facing</span><span data-facing></span>
+    </div>
+    <div class="operator-controls"><kbd>${keyLabel(keys.grab)}</kbd> Grab · <kbd>${keyLabel(keys.work)}</kbd> Work</div>
+  </section>`).join('');
+
+function setReadout(element, value) {
+  if (element.textContent !== value) element.textContent = value;
 }
 
 export function createHud(ctx) {
@@ -37,6 +48,7 @@ export function createHud(ctx) {
     </div>
     <div id="toasts" aria-live="polite"></div>
     <div id="divider"></div>
+    <div id="operator-dock" aria-label="Operator status">${operatorPanels}</div>
   `);
   const $ = (id) => document.getElementById(id);
   const elTime = $('h-time'), elTimer = $('h-timer'), elCash = $('h-cash'), elRep = $('h-rep'), elStars = $('h-stars');
@@ -44,6 +56,11 @@ export function createHud(ctx) {
   const elCashCard = $('h-cashcard'), elRepCard = $('h-repcard');
   const elTrumpCard = $('h-trump-card'), elTrump = $('h-trump');
   const elToasts = $('toasts'), elDivider = $('divider');
+  const dock = $('operator-dock');
+  const readouts = [...dock.children].map((panel) => ({
+    held: panel.querySelector('[data-held]'),
+    facing: panel.querySelector('[data-facing]'),
+  }));
 
   // ---- shift notifications
   bus.on('toast', ({ text, kind = 'info' }) => {
@@ -155,7 +172,12 @@ export function createHud(ctx) {
     if (!event.repeat) continueRun();
   });
 
-  bus.on('shift:start', () => { overlay.style.display = 'none'; overlay.innerHTML = ''; });
+  bus.on('shift:start', ({ mode }) => {
+    overlay.style.display = 'none';
+    overlay.innerHTML = '';
+    elDivider.hidden = mode !== 2;
+    dock.dataset.mode = mode;
+  });
   bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
 
   showTitle();
@@ -181,7 +203,6 @@ export function createHud(ctx) {
       }
       if (state.cash !== lastCash) {
         elCash.textContent = `$${state.cash}`;
-        if (lastCash >= 0 && state.cash !== 0) popEl(elCash);
         lastCash = state.cash;
       }
       const rep = Math.round(state.rep);
@@ -189,7 +210,6 @@ export function createHud(ctx) {
         elRepValue.textContent = `${rep}%`;
         elRep.style.width = `${rep}%`;
         elRep.classList.toggle('low', rep < 25);
-        if (lastRep >= 0) popEl(elRepValue);
         lastRep = rep;
       }
       const patience = state.trumpPatience;
@@ -205,7 +225,15 @@ export function createHud(ctx) {
         lastStars = s;
       }
       if (document.body.dataset.phase !== state.phase) document.body.dataset.phase = state.phase;
-      elDivider.style.display = state.phase !== 'title' && state.mode === 2 ? 'block' : 'none';
+      if (state.phase === 'playing') {
+        for (const player of ctx.players) {
+          const { held, facing } = readouts[player.index];
+          const station = player.target;
+          setReadout(held, describeItem(player.item) || 'Empty hands');
+          const name = station?.def.label ?? station?.type ?? 'Aisle';
+          setReadout(facing, player.busy ? 'Buyer screening' : station?.fire ? `${name} · Fire` : name);
+        }
+      }
     },
   };
 }
