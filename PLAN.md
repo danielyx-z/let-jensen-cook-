@@ -26,12 +26,14 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 3. GPU assembly
 
+[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the implemented soldering task and the plan for the remaining stations.
+
 ```
 ETCHER: grab with empty hands = load a wafer + etch (auto, 3s) ─▶ chip ────┐
           └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
-Board crate ─────────────────────────▶ SOLDER station: board + chip = bare GPU
-VRAM crate  ─────────────────────────▶ SOLDER: +VRAM (max 2, before cooler)
-Fan / Liquid crate ──────────────────▶ any counter: + cooler
+Board crate ─────────────────────────▶ SOLDER: complete three joints to make a bare GPU
+VRAM crate  ─────────────────────────▶ SOLDER: one joint per VRAM module (max 2)
+Fan / Liquid crate ──────────────────▶ assembly counter: + cooler
                                        ▼
                          BOX IT (hold Work 1.2s, needs a cooler)
                                        ▼
@@ -60,7 +62,7 @@ The original arcade shift is available with `?rule=<id>`. Its randomly generated
 
 Each resume lists: **name, job, intended use, budget, references, one "fun fact"**, plus the order tier.
 
-- A **rule card** changes each shift, e.g. "No crypto miners", "B200 needs a real lab", "Budget must cover the card".
+- A **rule card** changes each shift, e.g. "No crypto miners", "High-end GPU orders need a real lab", "Budget must cover the card".
 - Some customers are **scalpers or villains in disguise**, with **clues hidden in the resume** (e.g. a budget far above the card price, "references: my other 40 accounts", a fun fact about reselling, an intended use that contradicts the job). Some clues should also be **visible on the character model** (sunglasses indoors, trench coat, cash bag).
 - **Customer cast**: the main crowd is stylish **"baddie"** fashion customers (big hair, hoops, statement nails, crop jackets, platform sneakers, phone in hand, designer-ish bag), plus gamers, lab researchers, crypto miners, scalpers and villains. Art rules: cartoon, chunky, confident and fun. **Not sexualized and no ethnic caricature.** Style comes from outfits, hair and accessories.
 
@@ -74,7 +76,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 | **P2: Intern** (original character: orange hoodie, backwards cap, lanyard) | Arrows | **.** | **/** |
 
 - **Solo**: full screen, and the camera drifts toward the cook.
-- **Co-op**: one keyboard, **side-by-side split screen**, a shared kitchen and a camera following each cook.
+- **Co-op**: one keyboard, one shared fab camera and compact task panels.
 - Either cook can review resumes. While reading, `player.busy = true` freezes that cook, and their grab/work keys drive the review UI.
 - Dash: double-tap a direction. Throw: grab while facing open floor. Dev shortcuts: `index.html?start=1` / `?start=2` skip the title screen, `?rule=<id>` starts the four-minute arcade shift with a forced rule card. The game context is on `window.__game` for console debugging.
 
@@ -83,7 +85,7 @@ Scoring: good approval + delivery = cash + tip + rep. Bad approval = −rep. Wro
 - **Three.js r160 from the jsDelivr CDN** via an import map in `index.html`. Plain JavaScript ES modules, **no build step, no backend, no asset files**: every shape and sound is generated in code (canvas textures for text labels are fine). The one exception is the optional 2.5D customer photo portraits in `assets/customers`, built offline by `tools/portraits/build_portraits.py` (see `docs/customer-portraits.md`).
 - **Run locally:** `python3 -m http.server 8000`, then open <http://localhost:8000>. ES modules don't load over `file://`.
 - **Hosting:** any static host. If a single file is required for deploy, inline the modules into `index.html` as a final build step (*todo*: a small script).
-- Rendering: one `WebGLRenderer`, scissor/viewport split for co-op, flat-shaded `MeshStandardMaterial`, one shadow-casting directional light.
+- Rendering: one `WebGLRenderer` and a shared camera, flat-shaded `MeshStandardMaterial`, one shadow-casting directional light.
 
 ## 7a. Visual style: blister-card toy packaging
 
@@ -99,7 +101,7 @@ The user rejected the dark neon/glow look. Everything is **printed card stock**:
 
 ```
 index.html                  import map + DOM layers (#app, #hud, #review, #overlay)
-src/main.js                 CORE: renderer, lights, cameras, split screen, loop, shift lifecycle
+src/main.js                 CORE: renderer, lights, shared camera, loop, shift lifecycle
 src/core/config.js          CORE: tuning (timings, colors), key bindings, GPU_TIERS
 src/core/bus.js             CORE: event bus
 src/core/input.js           CORE: keyboard (isDown / wasPressed / consume)
@@ -158,7 +160,7 @@ Update order each frame while playing: **players → kitchen → customers**, th
 Set `busy = true` to freeze a cook (resume reading). After acting on a key press, call `ctx.input.consume(code)` so later systems in the same frame don't also react to it.
 
 ### Item
-`{ id, kind, gpu, mesh }`. Kinds: `wafer` (only inside an etcher) `chip burnt board vram fan liquid gpu extinguisher` (a tool, never combines).
+`{ id, kind, gpu, mesh }`. Kinds include `wafer` (only inside an etcher), `chip`, `burnt`, `board`, `vram`, `fan`, `liquid`, `gpu`, and `extinguisher`.
 `gpu = { vram:0..2, cooler:null|'fan'|'liquid', boxed }` (a leftover `tested` flag is always false now). Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
 
 ### Kitchen API (lane 3 provides)

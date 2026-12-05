@@ -34,7 +34,6 @@ export const CONFIG = {
   // aspect = viewport aspect below which the camera starts pulling back to keep the width.
   CAMERA: {
     solo:  { follow: 0.08, offsetZ: -3.6, clampX: 1, clampZ: [-4.2, -3.0], dist: 23, elev: 0.76, fov: 40, aspect: 1.75 },
-    split: { follow: 1, offsetZ: -0.5, clampX: 4.6, clampZ: [-3.6, 1.5], dist: 12.5, elev: 0.82, fov: 46, aspect: 0.85 },
   },
 
   // Customers / scoring
@@ -74,4 +73,11 @@ export const GPU_TIERS = {
   potato: { name: 'RTX 5090', vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
   gamer:  { name: 'H100',     vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
   ai:     { name: 'B200',     vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
+};
+
+// Orders specify a model. Dispatch assigns a boxed build to a matching order.
+export const GPU_MODELS = {
+  potato: [GPU_TIERS.potato.name],
+  gamer: [GPU_TIERS.gamer.name],
+  ai: [GPU_TIERS.ai.name],
 };

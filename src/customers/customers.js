@@ -133,14 +133,10 @@ export function createCustomers(ctx) {
     const application = customer && campaignApplication(customer, rule, id);
     const resume = application?.resume ?? generateResume(r, rule, id);
     const order = application?.order ?? { tier: resume.tier, quantity: 1 };
-    const look = randomLook(r, resume.archetype);
-    if (resume.bad && 'disguise' in look) look.disguise = look.disguise || resume.disguise;
-    // Main-crowd baddies use the 2.5D photo portraits once they are built. Other
-    // archetypes (and disguised scalpers/villains, whose clue has to be visible)
-    // keep the 3D rig.
-    const portrait = look.archetype === 'baddie' ? pickPortrait(r, 'baddie') : null;
+    const look = randomLook(r, 'baddie');
+    const portrait = pickPortrait(r, 'baddie');
     if (portrait) look.portrait = portrait.id;
-    const model = (portrait && createPortraitModel(look)) || createCustomerModel(look);
+    const model = (portrait && createPortraitModel(look, { scale: 1.25 })) || createCustomerModel(look);
     model.group.position.set(kitchen.entrance.x, 0, kitchen.entrance.z);
     ctx.scene.add(model.group);
 
@@ -152,7 +148,7 @@ export function createCustomers(ctx) {
 
     const maxPatience = customer?.patience ?? CONFIG.PATIENCE * T.TIER_PATIENCE[order.tier];
     const c = {
-      id, resume, look, model, bubble, bar, label: null, bubbleText: '',
+      id, resume, look, portrait, model, bubble, bar, label: null, bubbleText: '',
       spot: spot.index, spotPos: spot,
       path: kitchen.entryPath ? kitchen.entryPath(spot) : [{ x: spot.x, z: kitchen.entrance.z }, { x: spot.x, z: spot.z }],
       order, remaining: order.quantity, lesson: application?.lesson,
@@ -246,8 +242,9 @@ export function createCustomers(ctx) {
       if (!tk) {
         const el = document.createElement('div');
         el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
-        el.innerHTML = `<div class="tk-top"><b>${itemIcon('gpu')}${GPU_TIERS[c.order.tier].name}<span class="tk-count"></span></b><span class="tk-st"></span></div>
+        el.innerHTML = `<div class="tk-top"><b>${itemIcon('gpu')}<span class="tk-model"></span><span class="tk-count"></span></b><span class="tk-st"></span></div>
           <small></small>${recipeParts(c.order.tier)}<div class="pbar" role="progressbar" aria-label="Order patience"><i></i></div>`;
+        el.querySelector('.tk-model').textContent = c.resume.tierName;
         tk = {
           el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), count: el.querySelector('.tk-count'),
           bar: el.querySelector('.pbar i'), key: '', percent: -1, band: '',
@@ -351,7 +348,7 @@ export function createCustomers(ctx) {
 
         if (c.state === 'needsReview') setBubble(c, 'REVIEW', '#ff3fb4');
         else if (c.state === 'reviewing') setBubble(c, 'READING...', '#ffd166');
-        else if (c.state === 'approved') setBubble(c, GPU_TIERS[c.order.tier].name, hex(GPU_TIERS[c.order.tier].color));
+        else if (c.state === 'approved') setBubble(c, c.resume.tierName, hex(GPU_TIERS[c.order.tier].color));
         if (c.state !== 'leaving' && c.state !== 'walking') {
           c.bar.set(frac, frac > 0.5 ? 0x76ff3a : frac > T.IMPATIENT_AT ? 0xffd166 : 0xff3030);
         }
@@ -367,7 +364,7 @@ export function createCustomers(ctx) {
       const waiting = list.filter((x) => x.state === 'approved' && x.order.tier === tier);
       if (!waiting.length) {
         const unreviewed = list.some((x) => (x.state === 'needsReview' || x.state === 'reviewing') && x.order.tier === tier);
-        ctx.toast(unreviewed ? `Approve an order for that ${GPU_TIERS[tier].name} first!` : `Nobody is waiting on a ${GPU_TIERS[tier].name}`, 'warn');
+        ctx.toast(unreviewed ? 'Approve a matching order first!' : `Nobody is waiting on a ${GPU_TIERS[tier].name}.`, 'warn');
         return false;
       }
       // most impatient customer first
@@ -380,11 +377,11 @@ export function createCustomers(ctx) {
         tip = Math.round(base * T.TIP_MAX * frac);
         cash = base + tip;
         rep = T.REP_DELIVERY + (frac > 0.6 ? T.REP_FAST_BONUS : 0);
-        ctx.toast(`+$${base} (+$${tip} tip) ${GPU_TIERS[tier].name}`, 'good');
+        ctx.toast(`+$${base} (+$${tip} tip) ${c.resume.tierName}`, 'good');
       } else if (ctx.state.day) {
         cash = base;
         rep = 0; // The decision already applied the penalty.
-        ctx.toast(`+$${base} ${GPU_TIERS[tier].name}`, 'info');
+        ctx.toast(`+$${base} ${c.resume.tierName}`, 'info');
       } else {
         // bad approval revealed: they pay (budget permitting) but your reputation tanks
         cash = Math.min(base, c.resume.budget);

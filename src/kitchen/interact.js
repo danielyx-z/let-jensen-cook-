@@ -1,13 +1,14 @@
 // Grab / work rules shared by both cooks (Overcooked-style).
 import { createItem, combine, canCombine, describeItem, disposeItem, ITEM_NAMES, isBoxed } from './items.js';
 import { canBox, stationStatus } from './stations.js';
+import { acceptsSolderPart } from './solder.js';
 
 export function interactionPrompt(ctx, player) {
   const st = player.target;
   const held = player.item;
   const tool = held?.kind === 'extinguisher';
   const fire = tool && ctx.kitchen.hazards.target(player);
-  if (player.busy) return { detail: 'Buyer screening' };
+  if (player.busy) return { detail: ctx.kitchen.solder.isActive(player) ? 'Soldering' : 'Buyer screening' };
   if (fire) return { detail: stationStatus(fire), key: 'work', action: 'Hold to extinguish' };
   if (!st) {
     if (tool) return { detail: 'Aisle', action: 'Face a burning station' };
@@ -36,6 +37,14 @@ export function interactionPrompt(ctx, player) {
   }
   if (st.type === 'resume') return grab('Review buyer');
   if (st.type === 'trash') return held ? grab('Discard held item') : hint('Bring scrap or spare parts');
+  if (st.type === 'solder') {
+    if (st.solderTask) return hint('Fixture in use');
+    if (st.solderPart) {
+      if (held) return hint('Free your hands to solder');
+      return { detail, key: 'work', action: 'Start soldering' };
+    }
+    if (held && acceptsSolderPart(st, held)) return grab(`Load ${describeItem(held)}`);
+  }
   if (canBox(st, player)) return { detail, key: 'work', action: 'Hold to box GPU' };
   if (st.type === 'pack' && item && held && !item.gpu.boxed) return hint('Free your hands to box');
   if (!held) {

@@ -1,5 +1,8 @@
 {
-  "baddie/long-black-fringe.jpg": { "noHead": true, "height": 0.72, "top": 1.6 },
-  "baddie/bunny-pendant.jpg": { "neck": [0.5, 0.64], "height": 0.72, "top": 1.6 },
-  "baddie/red-floral.webp": { "neck": [0.5, 0.65], "height": 0.72, "top": 1.6 }
+  "baddie/long-black-fringe.jpg": { "noHead": true, "height": 1.15, "top": 1.72 },
+  "baddie/bunny-pendant.jpg": { "neck": [0.5, 0.64], "height": 1.15, "top": 1.72 },
+  "baddie/red-floral.webp": { "neck": [0.5, 0.65], "height": 1.15, "top": 1.72 },
+  "baddie/cream-cardigan.jpg": { "noHead": true },
+  "baddie/navy-halter.jpg": { "noHead": true },
+  "baddie/navy-zip.webp": { "height": 1.15, "top": 1.72 }
 }

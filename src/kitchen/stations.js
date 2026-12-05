@@ -15,6 +15,9 @@ import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
 import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier } from './items.js';
 
+import { stageSolderPart, takeSolderPart } from './solder.js';
+import { holdItem } from './interact.js';
+
 const C = CONFIG.COLORS;
 const any = () => true;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -34,6 +37,12 @@ function beltUpdate(st, dt, ctx) {
 
   const next = kitchen.stationAt(st.gx + st.dir.x, st.gz + st.dir.z);
   if (!next || next.fire) return; // belt end: item waits at the edge
+  if (next.type === 'solder') {
+    if (!stageSolderPart(next, it, kitchen)) return;
+    kitchen.takeItem(st);
+    ctx.bus.emit('item:conveyed', { station: next, from: st, item: it });
+    return;
+  }
   if (!next.item) {
     if (!next.def.accepts?.(it, next, ctx)) return;
     kitchen.takeItem(st);
@@ -60,7 +69,34 @@ const belt = (dx, dz) => ({ type: 'conveyor', label: null, accepts: any, dir: [d
 export const STATION_DEFS = {
   C: { type: 'counter', label: null, accepts: any },
   S: {
-    type: 'solder', label: 'SOLDER', accepts: any, color: 0xff9f1c, tag: '#ffd23f',
+    type: 'solder', label: 'SOLDER', color: 0xff9f1c, tag: '#ffd23f',
+    onGrab(st, player, ctx) {
+      if (st.solderTask) return true;
+      if (player.item) {
+        if ((player.item.kind === 'fan' || player.item.kind === 'liquid') && !st.solderPart
+          && st.item && combine(st.item, player.item, st)) {
+          disposeItem(player.item);
+          player.item = null;
+          ctx.bus.emit('item:combine', { player, station: st, item: st.item });
+          return true;
+        }
+        if (stageSolderPart(st, player.item, ctx.kitchen)) {
+          const item = player.item;
+          player.item = null;
+          ctx.bus.emit('item:place', { player, station: st, item });
+        }
+        return true;
+      }
+      if (st.solderPart) {
+        holdItem(player, takeSolderPart(st));
+        ctx.bus.emit('item:pickup', { player, station: st, item: player.item });
+        return true;
+      }
+      return false;
+    },
+    onWork(st, player, dt, ctx) {
+      if (ctx.input.wasPressed(player.bindings.work)) ctx.kitchen.solder.start(st, player);
+    },
     animate(st, dt, t) { st.anim.tip.material = Math.sin(t * 9 + st.gx) > 0 ? neon(0xff9f1c, 3) : neon(0xff5a1a, 2); },
   },
 
@@ -207,6 +243,10 @@ export function canBox(st, player) {
 
 export function stationStatus(st) {
   if (st.fire) return st.fire.sprayed > 0 ? 'Extinguishing' : 'On fire';
+  if (st.type === 'solder') {
+    if (st.solderTask) return 'Soldering';
+    if (st.solderPart) return 'Parts ready';
+  }
   if (st.type === 'etcher') {
     if (st.item?.kind === 'wafer') return 'Etching';
     if (st.item?.kind === 'chip') return isOverheating(st) ? 'Overheating' : 'Chip ready';
@@ -224,6 +264,7 @@ const statusColors = {
   Etching: '#8fd0ff', 'Chip ready': '#86e2c6', Overheating: '#ff845f', Scrap: '#ff845f',
   'On fire': '#ff634a', Extinguishing: '#8fd0ff', Boxed: '#86e2c6',
   'Ready to box': '#f4ce83', Boxing: '#f4ce83', 'Boxing paused': '#f4ce83',
+  Soldering: '#f4ce83', 'Parts ready': '#86e2c6',
 };
 const statusStyles = new Map();
 
