@@ -61,7 +61,7 @@ function loadAssets(e) {
 }
 
 /** Resolves once assets/customers/manifest.json is read (to [] if there is none). */
-export const portraitsReady = fetch(`${BASE}manifest.json`, { cache: 'no-cache' })
+export const portraitsReady = fetch(`${BASE}manifest.json`, { cache: 'no-store' })
   .then((r) => (r.ok ? r.json() : null))
   .then((m) => {
     entries = m?.customers ?? [];
@@ -71,10 +71,11 @@ export const portraitsReady = fetch(`${BASE}manifest.json`, { cache: 'no-cache' 
   .catch(() => entries);
 
 /** A portrait entry for this archetype (any portrait if none match), or null if none are built. */
-export function pickPortrait(rand, archetype) {
+export function pickPortrait(rand, archetype, used) {
   if (!entries.length) return null;
   const match = archetype ? entries.filter((e) => e.archetype === archetype) : entries;
-  const pool = match.length ? match : entries;
+  const pool = (match.length ? match : entries).filter((entry) => !used?.has(entry.id));
+  if (!pool.length) return null;
   return pool[Math.floor(rand() * pool.length)];
 }
 
@@ -181,6 +182,7 @@ export function createPortraitModel(look, { scale = 1 } = {}) {
 
   return {
     group,
+    ready: a.ready,
     update(dt, mood) {
       t += dt;
 

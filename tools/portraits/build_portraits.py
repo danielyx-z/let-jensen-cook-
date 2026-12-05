@@ -214,6 +214,9 @@ def process(src: Path, archetype: str, models: Models, args, override: dict) -> 
     for key in ("height", "top"):
         if key in override:
             meta[key] = round(float(override[key]), 3)
+    # Optional display name, so a portrait can carry its own customer name.
+    if override.get("name"):
+        meta["name"] = str(override["name"])
 
     if not no_head:
         hy, hx = np.nonzero(head_a > 0.01)

@@ -43,11 +43,11 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 
 | Tier | Recipe | Base pay |
 |---|---|---|
-| **GeForce RTX 5060** | chip + board + fan | $40 |
-| **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $90 |
-| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM (fan) | $200 |
+| **GeForce RTX 5060** | chip + board + fan | $350 |
+| **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $650–$4,900 |
+| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM (fan) | $3,000–$55,000 |
 
-All three tiers use a fan. GPU orders use real NVIDIA model names with arcade recipes and payouts.
+All three tiers use a fan. GPU orders use real NVIDIA model names with arcade recipes and model-specific prices.
 
 ## 4. Kitchen chaos (hazards)
 
@@ -128,7 +128,6 @@ src/customers/              LANE 2: customers, resumes, approval
 src/characters/             LANE 1: customer character art
   customerModel.js          randomLook() + createCustomerModel() low-poly rig
   portrait25d.js            2.5D photo-card customers (optional, assets built offline)
-  photos/                   source photos (copies live in art/customers/)
   gallery.html, gallery.js  art review page (?style=2.5d for the photo portraits)
 tools/portraits/build_portraits.py   photo -> layered 2.5D assets
 docs/customer-portraits.md           how to add photos and rebuild the portraits
@@ -215,7 +214,7 @@ Sound (todo, core): a small WebAudio synth that listens to these events. No audi
 ## 10. Team lanes: what's built and what's next
 
 ### Lane 1: Customer characters
-Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): source photos are in `art/customers/`, but `assets/customers/` has not been built yet, so the game uses the 3D rig until someone runs the builder.
+Built: low-poly rig for all six archetypes (10 skin tones, big hair, hoops, nails, outfits), five disguise clues, six mood animations, `bubbleAnchor`, about 12–15 draw calls per customer, plus `gallery.html` (`?mood= ?cam=game ?focus=N ?style=2.5d`). Optional 2.5D photo portraits for the baddie crowd (`docs/customer-portraits.md`): all source photos live in `art/customers/baddie/` (the single input folder), and the builder writes `assets/customers/`.
 Next: coat tails clip legs while walking; faces are small at the solo camera, so silhouettes carry the look.
 
 ### Lane 2: Customers & approval

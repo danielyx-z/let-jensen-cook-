@@ -74,6 +74,8 @@ manual override keyed by the input path relative to `--src`:
   matches the 3D rigs. Lower close-up cards (e.g. `1.15` with `top: 1.72`) so their
   heads don't dwarf the 3D customers; keep `top - height` below the pass counter (about
   `0.9`) so the cut edge stays hidden.
+- `name`: optional display name. When this portrait is picked, it overrides the resume
+  name, so the customer is introduced as that person.
 
 The next run rebuilds only the images named in `overrides.json`; use `--force` to rebuild
 everything.
@@ -87,7 +89,7 @@ assets/customers/<archetype>-<name>/
   head.webp          separate head (when found)
   head_depth.png
   preview.jpg
-  meta.json          sizes, pivot, fullBody flag, optional height/top
+  meta.json          sizes, pivot, fullBody flag, optional height/top/name
 assets/customers/manifest.json
 ```
 

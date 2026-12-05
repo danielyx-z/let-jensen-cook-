@@ -1,4 +1,4 @@
-import { GPU_TIERS } from '../core/config.js';
+import { formatCash, GPU_TIERS, modelPrice } from '../core/config.js';
 
 // Authored shifts share the same recipes and kitchen as the original arcade shift.
 const frontCompany = 'Red Lantern Computing';
@@ -7,18 +7,17 @@ const blacklist = [frontCompany, 'Volcano Systems'];
 
 export const DAYS = [
   {
-    title: 'Business as Usual', seconds: 110, starCash: [40, 140, 325],
+    title: 'Business as Usual', seconds: 110, starCash: [350, 750, 1050],
     briefing: 'Build and ship GPUs. Every order is cleared for pickup.',
     news: `${frontCompany}, a front company based in China, acquired a shipment of GeForce RTX 5070 GPUs. Trump orders a buyer blacklist.`,
     patienceChange: -20,
     customers: [
       { at: 1.5, name: 'Mei Chen', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire', lesson: 'Etch a chip, solder it to a board, add a fan, box it, then ship at Pickup.' },
       { at: 30, name: 'Vivian Lin', archetype: 'researcher', tier: 'gamer', employer: university, use: 'Academic research', lesson: 'For the GeForce RTX 5070, add one VRAM at Solder before attaching the fan.' },
-      { at: 62, name: 'Jade Park', archetype: 'researcher', tier: 'ai', model: 'NVIDIA H100', employer: 'Meta', use: 'Training another Llama', lesson: 'For the NVIDIA H100, add two VRAM at Solder, then attach a fan.' },
     ],
   },
   {
-    title: 'The Blacklist', seconds: 120, starCash: [40, 180, 455], blacklist,
+    title: 'The Blacklist', seconds: 120, starCash: [350, 1800, 65000], blacklist,
     briefing: 'Use the review desk. Deny orders from blacklisted employers.',
     news: 'Listed companies are ordering through intermediaries. Tomorrow, verify the final recipient and cross-check the résumé.',
     customers: [
@@ -29,7 +28,7 @@ export const DAYS = [
     ],
   },
   {
-    title: 'Know Your Customer', seconds: 150, starCash: [90, 290, 700], blacklist, crossCheck: true,
+    title: 'Know Your Customer', seconds: 150, starCash: [650, 1600, 90000], blacklist, crossCheck: true,
     briefing: 'Check the employer and final recipient against the blacklist. Match the current employer and intended use on both documents.',
     customers: [
       { at: 1.5, name: 'Vivian Lin', archetype: 'researcher', tier: 'gamer', quantity: 2, employer: university, use: 'Academic research', previous: 'Campus IT' },
@@ -45,8 +44,10 @@ export function campaignApplication(customer, day, id) {
   const { name, archetype, tier, use, lesson } = customer;
   const employer = customer.employer ?? 'Self-employed';
   const order = { tier, quantity: customer.quantity ?? 1, employer, recipient: customer.recipient ?? employer, use };
+  const tierName = customer.model ?? GPU_TIERS[tier].name;
+  const price = modelPrice(tier, tierName);
   const resume = {
-    id, name, archetype, tierName: customer.model ?? GPU_TIERS[tier].name, employer: customer.resumeEmployer ?? employer,
+    id, name, archetype, tierName, price, priceText: formatCash(price), employer: customer.resumeEmployer ?? employer,
     previous: customer.previous ?? 'None listed', use: customer.resumeUse ?? use,
   };
   return { order, resume, lesson, verdict: reviewApplication(order, resume, day) };

@@ -38,7 +38,7 @@ export const CONFIG = {
   // Customers / scoring
   PATIENCE: 90,
   START_REP: 50,        // 0..100
-  STAR_CASH: [250, 600, 1000],
+  STAR_CASH: [1200, 4500, 12000],
 
   COLORS: {
     bg: 0x859ba5,
@@ -69,9 +69,9 @@ export const BINDINGS = {
 
 // Arcade recipes. `pay` is base cash before tips.
 export const GPU_TIERS = {
-  potato: { name: 'GeForce RTX 5060',      vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
-  gamer:  { name: 'GeForce RTX 5070',    vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
-  ai:     { name: 'GeForce RTX 5090',  vram: 2, cooler: 'fan', pay: 200, color: 0x76ff3a },
+  potato: { name: 'GeForce RTX 5060',      vram: 0, cooler: 'fan',    pay: 350,  color: 0xc8a165 },
+  gamer:  { name: 'GeForce RTX 5070',    vram: 1, cooler: 'fan',    pay: 650,  color: 0x29f0ff },
+  ai:     { name: 'GeForce RTX 5090',  vram: 2, cooler: 'fan', pay: 3000, color: 0x76ff3a },
 };
 
 // Orders specify a model. Dispatch assigns a boxed build to a matching order.
@@ -82,3 +82,15 @@ export const GPU_MODELS = {
 };
 
 export const GPU_BUILD_LABELS = { potato: 'Fan build', gamer: 'VRAM + fan build', ai: 'Dual VRAM + fan build' };
+
+const COMMERCIAL_PRICES = {
+  'NVIDIA RTX A6000': 4900,
+  'NVIDIA A100': 12000,
+  'NVIDIA H100': 27000,
+  'NVIDIA H200': 34000,
+  'NVIDIA B200': 43000,
+  'NVIDIA B300': 55000,
+};
+
+export const modelPrice = (tier, name) => COMMERCIAL_PRICES[name] ?? GPU_TIERS[tier].pay;
+export const formatCash = (amount) => `$${amount.toLocaleString('en-US')}`;

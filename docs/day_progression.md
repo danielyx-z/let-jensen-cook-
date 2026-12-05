@@ -4,10 +4,11 @@ Each day introduces a new gameplay mechanic. All previously introduced restricti
 
 ## Day 1 — Business as Usual
 
+- Two buyers. The first walks up and hands over her order in first person before the shift timer starts.
 - No restrictions or document inspection.
 - All customer orders are automatically approved; there is no deny button.
 - Players learn to manufacture and deliver GPUs.
-- End-of-day news cutscene: A fictional Chinese front company acquired a shipment of H100s.
+- End-of-day news cutscene: A fictional Chinese front company acquired a shipment of GeForce RTX 5070 GPUs.
 - Trump is unhappy. Trump Patience decreases by 20 percentage points.
 - The incident is scripted and unavoidable, not a player error.
 
