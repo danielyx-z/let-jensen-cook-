@@ -7,12 +7,9 @@ const expected = [
     ['Average Gamer', 'RTX 5090', 1, true],
   ],
   [
-    ['Mark Zuckerberg', 'H100', 1, true],
-    ['Mysterious Businessman', 'H100', 1, false],
-    ['PewDiePie', 'RTX 5090', 1, true],
-    ['Dario Amodei', 'B200', 1, true],
-    ['Suspicious Researcher', 'B200', 1, false],
-    ['Crypto Bro', 'RTX 5090', 2, true],
+    ['Ram Altman', 'H100', 1, true],
+    ['Mei Chen', 'B200', 1, true],
+    ['Alice Huang', 'RTX 5090', 1, false],
   ],
   [
     ['University Professor', 'H100', 1, true],
@@ -63,12 +60,12 @@ test('recipient screening uses both documents and retains the employer restricti
 test('daily revenue goals use the price and quantity of every eligible scripted order', () => {
   assert.deepEqual(DAYS.map(revenueGoals), [
     { maximum: 3000, thresholds: [1500, 2400, 3000] },
-    { maximum: 79000, thresholds: [51350, 63200, 75050] },
+    { maximum: 70000, thresholds: [45500, 56000, 66500] },
     { maximum: 133000, thresholds: [86450, 106400, 126350] },
   ]);
   const [firstDay, secondDay] = DAYS;
   const withoutRestrictions = { ...secondDay, blacklist: undefined };
-  assert.equal(revenueGoals(withoutRestrictions).maximum, 149000);
+  assert.equal(revenueGoals(withoutRestrictions).maximum, 73000);
   const custom = { ...firstDay, starPercentages: [50, 75, 100] };
   assert.deepEqual(revenueGoals(custom), { maximum: 3000, thresholds: [1500, 2250, 3000] });
 });

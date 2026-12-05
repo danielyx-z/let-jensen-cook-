@@ -56,7 +56,7 @@ export const DAYS = [
     blacklist,
     executiveOrder: { title: 'The blacklist takes effect', rules: ['Deny orders from listed employers.'] },
     briefing: 'Use the review desk. Deny orders from blacklisted employers.',
-    intro: 'Go to Review and open each order. Check the employer against the blacklist before shipping.',
+    intro: 'Watch out for spies. Review every order and compare the employer to the blacklist. Deny a listed employer.',
     broadcast: {
       headline: 'Front companies find a way around the list',
       lead: 'Blacklisted companies are routing GPU orders through intermediaries with clean paperwork.',
@@ -73,29 +73,21 @@ export const DAYS = [
     },
     customers: [
       {
-        at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', recipeIntro: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
-        dialogue: 'It’s a very social GPU. It already knows three of my friends.',
+        id: 'ram-altman', name: 'Ram Altman', appearance: 'researcher', at: 0,
+        archetype: 'researcher', tier: 'gamer', recipeIntro: 'gamer', employer: 'OpenAI',
+        use: 'Training a very talkative model', patience: 180,
+        dialogue: 'More RAM. More ambition. One H100, please.',
       },
       {
-        ...businessman, at: 11, tier: 'gamer', employer: frontCompany, use: 'Academic research', patience: 105,
-        dialogue: 'Same research. More official letterhead.',
-        lesson: `Compare the employer to the blacklist. ${frontCompany} is a match.`,
+        id: 'mei-chen', name: 'Mei Chen', at: 25, after: 1, archetype: 'baddie', tier: 'ai', recipeIntro: 'ai',
+        employer: university, use: 'University research benchmarks', patience: 200,
+        dialogue: 'One B200 for the lab. The paperwork is all there.',
       },
       {
-        at: 28, name: 'PewDiePie', archetype: 'gamer', tier: 'potato', use: 'Running games and local AI', patience: 130,
-        dialogue: 'Can it run a local AI and my game at the same time?',
-      },
-      {
-        at: 55, name: 'Dario Amodei', archetype: 'researcher', tier: 'ai', employer: 'Anthropic', use: 'Training Claude', patience: 150, recipeIntro: 'ai',
-        dialogue: 'One B200. It’s for a very long conversation.',
-      },
-      {
-        at: 71, name: 'Suspicious Researcher', archetype: 'researcher', tier: 'ai', employer: shadowLab, use: 'Research simulations', patience: 120,
-        dialogue: 'I brought a document for the document.',
-      },
-      {
-        at: 95, name: 'Crypto Bro', archetype: 'miner', tier: 'potato', quantity: 2, use: 'Testing mining rigs', patience: 185,
-        dialogue: 'Two cards, please. My spreadsheet calls this diversification.',
+        id: 'alice-huang', name: 'Alice Huang', at: 45, after: 1, archetype: 'baddie', tier: 'potato',
+        employer: shadowLab, use: 'Private research', patience: 150,
+        dialogue: 'Just a small research order. You can skip the paperwork, right?',
+        lesson: 'Check the employer. Shadow Silicon Labs is on the blacklist.',
       },
     ],
   },
