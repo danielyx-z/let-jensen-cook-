@@ -108,57 +108,48 @@ export function buildChef() {
   return { group: g, parts: { ...parts, body, head } };
 }
 
-/** Player 2: original intern "Pixel" — orange hoodie, backwards cap, lanyard, headphones. */
+/** Player 2: Elon-inspired caricature with swept brown hair and a black tee. */
 export function buildIntern() {
   const g = new THREE.Group();
-  const HOODIE = 0xff7a1a;
+  const skin = 0xedc4ae;
+  const shirt = 0x202229;
   const parts = limbs(g, {
-    pants: 0x2c3e66, shoe: 0xf2f2f2, shoeTrim: 0xff3fb4,
-    sleeve: HOODIE, cuff: 0xe0661a, skin: SKIN_B,
+    pants: 0x303746, shoe: 0x15171b, shoeTrim: 0x6c727a,
+    sleeve: shirt, cuff: skin, skin,
   });
-
   const body = pivot(0, 0.46, 0);
-  body.add(at(box(0.62, 0.58, 0.4, HOODIE), 0, 0.3, 0));
-  body.add(at(box(0.64, 0.08, 0.42, 0xe0661a), 0, 0.03, 0));                 // hem
-  body.add(at(box(0.36, 0.16, 0.02, 0xe0661a), 0, 0.14, 0.205));             // kangaroo pocket
-  body.add(at(box(0.02, 0.14, 0.02, 0xffffff), -0.06, 0.48, 0.205));         // drawstrings
-  body.add(at(box(0.02, 0.14, 0.02, 0xffffff), 0.06, 0.48, 0.205));
-  body.add(at(box(0.5, 0.22, 0.16, 0xe0661a), 0, 0.6, -0.2));               // hood (down, behind)
-  // lanyard + badge
-  body.add(at(box(0.03, 0.24, 0.02, 0x29f0ff), -0.08, 0.42, 0.212));
-  body.add(at(box(0.03, 0.24, 0.02, 0x29f0ff), 0.08, 0.42, 0.212));
-  body.add(at(box(0.14, 0.17, 0.02, 0xffffff), 0, 0.26, 0.222));
-  body.add(at(box(0.1, 0.04, 0.005, 0xff3fb4), 0, 0.31, 0.233));
-  body.add(at(box(0.06, 0.06, 0.005, 0x8a8a9a), -0.02, 0.24, 0.233));
+  body.add(at(box(0.68, 0.57, 0.42, shirt), 0, 0.3, 0));
+  body.add(at(cyl(0.13, 0.14, 0.12, 10, skin), 0, 0.6, 0));
+  const badge = box(0.14, 0.025, 0.018, 0xeeeeee);
+  badge.rotation.z = 0.7;
+  body.add(at(badge, 0, 0.39, 0.22));
+  const cross = badge.clone();
+  cross.rotation.z = -0.7;
+  body.add(cross);
   g.add(body);
-
-  const head = pivot(0, 1.08, 0);
-  head.add(at(box(0.48, 0.46, 0.44, SKIN_B), 0, 0.24, 0));
-  head.add(at(box(0.08, 0.1, 0.06, SKIN_B), -0.26, 0.22, 0));
-  head.add(at(box(0.08, 0.1, 0.06, SKIN_B), 0.26, 0.22, 0));
-  // curly hair poking out from under the cap
-  for (const [x, y, z] of [[-0.22, 0.4, 0.12], [0.22, 0.4, 0.1], [-0.2, 0.36, -0.16], [0.2, 0.38, -0.16], [0.0, 0.36, -0.24], [-0.1, 0.44, 0.2], [0.1, 0.45, 0.2]]) {
-    head.add(at(ball(0.09, 0x2a1a12, undefined, 0), x, y, z));
+  const head = pivot(0, 1.09, 0);
+  const face = cyl(0.285, 0.23, 0.46, 8, skin);
+  face.rotation.y = Math.PI / 8;
+  face.scale.z = 0.83;
+  head.add(at(face, 0, 0.24, 0));
+  for (const side of [-1, 1]) {
+    head.add(at(ball(0.063, skin), side * 0.263, 0.23, 0));
+    head.add(eye(side * 0.113, 0.28, 0.235, 0.045));
+    const brow = box(0.13, 0.025, 0.02, 0x584437);
+    brow.rotation.z = side * 0.08;
+    head.add(at(brow, side * 0.115, 0.355, 0.23));
   }
-  // big friendly eyes, cheeks, smile
-  head.add(eye(-0.11, 0.26, 0.222, 0.08));
-  head.add(eye(0.11, 0.26, 0.222, 0.08));
-  head.add(at(box(0.08, 0.04, 0.02, 0xe06a6a), -0.17, 0.17, 0.222));
-  head.add(at(box(0.08, 0.04, 0.02, 0xe06a6a), 0.17, 0.17, 0.222));
-  head.add(at(box(0.12, 0.03, 0.02, 0x4a1a1a), 0, 0.12, 0.222));
-  head.add(at(box(0.04, 0.03, 0.02, 0x4a1a1a), -0.07, 0.14, 0.222));
-  head.add(at(box(0.04, 0.03, 0.02, 0x4a1a1a), 0.07, 0.14, 0.222));
-  // backwards cap
-  head.add(at(box(0.5, 0.14, 0.48, 0x29f0ff), 0, 0.5, 0));
-  head.add(at(box(0.52, 0.04, 0.5, 0x1fb8c4), 0, 0.44, 0));
-  head.add(at(box(0.34, 0.04, 0.22, 0x1fb8c4), 0, 0.45, -0.33));
-  head.add(at(box(0.08, 0.05, 0.08, 0xff3fb4), 0, 0.59, 0));
-  // headphones around the neck
-  head.add(at(box(0.56, 0.05, 0.08, 0x6a3aff), 0, -0.02, -0.06));
-  head.add(at(cyl(0.08, 0.08, 0.06, 8, 0x6a3aff), -0.27, -0.02, 0.06));
-  head.add(at(cyl(0.08, 0.08, 0.06, 8, 0x6a3aff), 0.27, -0.02, 0.06));
-  head.children.slice(-2).forEach((c) => (c.rotation.z = Math.PI / 2));
+  const hair = ball(0.28, 0x4b3930);
+  hair.scale.set(1.02, 0.57, 0.86);
+  head.add(at(hair, 0, 0.46, -0.055));
+  const quiff = ball(0.23, 0x624b3a);
+  quiff.scale.set(1, 0.44, 0.73);
+  quiff.rotation.z = -0.19;
+  head.add(at(quiff, 0.02, 0.515, 0.04));
+  head.add(at(ball(0.048, 0xdca98e), 0, 0.225, 0.235));
+  const smile = box(0.145, 0.02, 0.02, 0x996457);
+  smile.rotation.z = -0.06;
+  head.add(at(smile, 0.018, 0.13, 0.214));
   g.add(head);
-
   return { group: g, parts: { ...parts, body, head } };
 }

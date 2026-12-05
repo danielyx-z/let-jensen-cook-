@@ -89,7 +89,6 @@ export function createSolderTasks(ctx) {
       const panel = document.createElement('section');
       panel.className = 'solder-panel card';
       panel.dataset.operator = player.index;
-      panel.dataset.mode = ctx.state.mode;
       panel.innerHTML = `
         <header><strong>${memory ? 'Solder VRAM' : 'Solder GPU die'}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Intern'}</span></header>
         <div class="solder-pads">${Array.from({ length: count }, (_, i) => `<span class="solder-pad">${i + 1}</span>`).join('')}</div>
@@ -129,6 +128,7 @@ export function createSolderTasks(ctx) {
           if (task.heat >= GREEN_START && task.heat <= GREEN_END) {
             done[task.index] = true;
             pads[task.index].classList.add('complete');
+            if (!done.every(Boolean)) ctx.bus.emit('solder:joint');
             if (done.every(Boolean)) {
               finish(task);
               continue;
@@ -139,6 +139,7 @@ export function createSolderTasks(ctx) {
             feedback.textContent = 'Joint set. Heat the next pad.';
           } else if (task.heat < GREEN_START) {
             feedback.textContent = 'Too cool. Try that pad again.';
+            ctx.bus.emit('solder:rework');
           }
           task.heat = 0;
         }
@@ -159,6 +160,7 @@ export function createSolderTasks(ctx) {
             task.cooldown = 0.6;
             task.ready = false;
             feedback.textContent = 'Overheated. Release, then rework the pad.';
+            ctx.bus.emit('solder:rework');
           }
         }
         task.meter.style.left = `${Math.min(1, task.heat) * 100}%`;

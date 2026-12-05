@@ -1,16 +1,153 @@
-// Small synthesized cues. A player gesture unlocks sound where the browser allows it.
+// Audio is unlocked by a player gesture. Missing files leave the original cues available.
+const ROOT = new URL('../../assets/audio/', import.meta.url);
+const ONE_SHOTS = {
+  'menu-click': 0.23,
+  'shift-ready': 0.27,
+  'shift-end': 0.31,
+  'footstep': 0.13,
+  'dash': 0.23,
+  'part-pickup': 0.19,
+  'part-place': 0.20,
+  'part-throw': 0.21,
+  'conveyor-transfer': 0.12,
+  'belt-reverse': 0.24,
+  'etcher-start': 0.26,
+  'etcher-ready': 0.25,
+  'etcher-hot': 0.23,
+  'solder-joint': 0.23,
+  'solder-rework': 0.22,
+  'assembly-lock': 0.28,
+  'fan-mount': 0.26,
+  'pack-seal': 0.27,
+  'trash-drop': 0.21,
+  'chip-burn': 0.24,
+  'fire-alert': 0.20,
+  'extinguisher-burst': 0.23,
+  'fire-out': 0.23,
+  'review-open': 0.23,
+  'review-approve': 0.25,
+  'review-deny': 0.25,
+  'buyer-walkout': 0.21,
+  'order-handoff': 0.32,
+  'shipment-scan': 0.24,
+};
+const BEDS = {
+  'fab-room': ['ambience', 0.15],
+  'menu-theme': ['music', 0.19],
+  'shift-theme': ['music', 0.13],
+};
+const CUES = [
+  ['intro:order', 'order-handoff'],
+  ['player:step', 'footstep'],
+  ['buyer:step', 'footstep'],
+  ['player:dash', 'dash'],
+  ['item:pickup', 'part-pickup'],
+  ['item:place', 'part-place'],
+  ['item:thrown', 'part-throw'],
+  ['item:conveyed', 'conveyor-transfer'],
+  ['item:trashed', 'trash-drop'],
+  ['hazard:conveyor', 'belt-reverse'],
+  ['hazard:burn', 'chip-burn'],
+  ['solder:joint', 'solder-joint'],
+  ['solder:rework', 'solder-rework'],
+  ['review:open', 'review-open'],
+  ['order:approved', 'review-approve'],
+  ['order:denied', 'review-deny'],
+  ['order:walkout', 'buyer-walkout'],
+];
+
 export function installManufacturingAudio(ctx) {
-  let audio;
+  let audio, master;
+  const buffers = new Map();
+  const beds = new Map();
+  const lastPlayed = new Map();
+  const { bus, state } = ctx;
+  let muted = false;
+  try { muted = localStorage.getItem('fab-muted') === 'true'; } catch {}
+
+  async function loadClip(folder, name) {
+    try {
+      const response = await fetch(new URL(`${folder}/${name}.mp3`, ROOT));
+      if (response.ok) buffers.set(name, await audio.decodeAudioData(await response.arrayBuffer()));
+    } catch {
+      // Audio remains optional when a clip can't be downloaded or decoded.
+    }
+    if (folder !== 'sfx') syncBeds();
+  }
+
+  function play(name) {
+    const buffer = buffers.get(name);
+    if (!buffer || audio?.state !== 'running') return false;
+    const time = audio.currentTime;
+    if (time - (lastPlayed.get(name) ?? -Infinity) < 0.065) return true;
+    lastPlayed.set(name, time);
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = name === 'footstep' ? 0.94 + Math.random() * 0.12 : 1;
+    gain.gain.value = ONE_SHOTS[name];
+    source.connect(gain).connect(master);
+    source.start();
+    return true;
+  }
+
+  function syncBeds() {
+    if (audio?.state !== 'running') return;
+    const wanted = state.phase === 'title' ? ['menu-theme']
+      : state.phase === 'intro' ? ['fab-room']
+      : state.phase === 'playing' ? ['fab-room', 'shift-theme']
+      : [];
+    const time = audio.currentTime;
+    for (const [name, { source, gain }] of beds) {
+      if (wanted.includes(name)) continue;
+      gain.gain.cancelAndHoldAtTime(time);
+      gain.gain.linearRampToValueAtTime(0, time + 0.4);
+      source.stop(time + 0.4);
+      beds.delete(name);
+    }
+    for (const name of wanted) {
+      const buffer = buffers.get(name);
+      if (!buffer || beds.has(name)) continue;
+      const source = audio.createBufferSource();
+      const gain = audio.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(BEDS[name][1], time + 0.55);
+      source.connect(gain).connect(master);
+      source.start();
+      beds.set(name, { source, gain });
+    }
+  }
+
   function unlock() {
     if (!window.AudioContext) return;
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    if (!audio) {
+      audio = new AudioContext();
+      master = audio.createGain();
+      master.gain.value = muted ? 0 : 1;
+      master.connect(audio.destination);
+      for (const name of Object.keys(ONE_SHOTS)) loadClip('sfx', name);
+      for (const [name, [folder]] of Object.entries(BEDS)) loadClip(folder, name);
+    }
+    if (audio.state === 'suspended') audio.resume().then(syncBeds).catch(() => {});
+    else syncBeds();
   }
   window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'KeyM' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      muted = !muted;
+      try { localStorage.setItem('fab-muted', String(muted)); } catch {}
+      if (master) master.gain.setTargetAtTime(muted ? 0 : 1, audio.currentTime, 0.018);
+    }
+    unlock();
+  });
+  window.addEventListener('click', (event) => {
+    if (event.target.closest?.('#overlay button')) play('menu-click');
+  }, true);
 
   function cue(notes, volume = 0.055, type = 'sine') {
-    if (audio?.state !== 'running' || ctx.state.phase !== 'playing') return;
+    if (audio?.state !== 'running' || state.phase !== 'playing') return;
     let start = audio.currentTime;
     for (const [pitch, duration] of notes) {
       const oscillator = audio.createOscillator();
@@ -21,20 +158,42 @@ export function installManufacturingAudio(ctx) {
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(volume, start + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.001, finish);
-      oscillator.connect(gain).connect(audio.destination);
+      oscillator.connect(gain).connect(master);
       oscillator.start(start);
       oscillator.stop(finish);
       start = finish;
     }
   }
 
-  const { bus } = ctx;
-  bus.on('station:start', () => cue([[330, 0.08]], 0.04));
-  bus.on('station:done', () => cue([[587, 0.09], [784, 0.15]]));
-  bus.on('item:combine', () => cue([[440, 0.07], [660, 0.09]], 0.04, 'triangle'));
-  bus.on('hazard:heat', () => cue([[880, 0.12]], 0.05, 'triangle'));
-  bus.on('hazard:fire', () => cue([[540, 0.14], [390, 0.19]], 0.07, 'triangle'));
-  bus.on('hazard:spray-contact', () => cue([[250, 0.15]], 0.025, 'triangle'));
-  bus.on('hazard:extinguished', () => cue([[392, 0.09], [523, 0.19]]));
-  bus.on('order:delivered', () => cue([[523, 0.08], [659, 0.08], [784, 0.16]]));
+  for (const [event, name] of CUES) bus.on(event, () => play(name));
+  bus.on('menu:show', syncBeds);
+  bus.on('intro:start', syncBeds);
+  bus.on('intro:end', () => { syncBeds(); play('shift-ready'); });
+  bus.on('shift:start', () => {
+    syncBeds();
+    if (state.phase === 'playing') play('shift-ready');
+  });
+  bus.on('shift:end', () => { syncBeds(); play('shift-end'); });
+  bus.on('station:start', () => { if (!play('etcher-start')) cue([[330, 0.08]], 0.04); });
+  bus.on('station:done', ({ station }) => {
+    if (!play(station.type === 'etcher' ? 'etcher-ready' : 'pack-seal')) cue([[587, 0.09], [784, 0.15]]);
+  });
+  bus.on('item:combine', ({ item } = {}) => {
+    if (!play(item?.gpu?.cooler === 'fan' ? 'fan-mount' : 'assembly-lock')) cue([[440, 0.07], [660, 0.09]], 0.04, 'triangle');
+  });
+  bus.on('hazard:heat', () => {
+    if (!play('etcher-hot')) cue([[880, 0.12]], 0.05, 'triangle');
+  });
+  bus.on('hazard:fire', () => {
+    if (!play('fire-alert')) cue([[540, 0.14], [390, 0.19]], 0.07, 'triangle');
+  });
+  bus.on('hazard:spray-contact', () => {
+    if (!play('extinguisher-burst')) cue([[250, 0.15]], 0.025, 'triangle');
+  });
+  bus.on('hazard:extinguished', () => {
+    if (!play('fire-out')) cue([[392, 0.09], [523, 0.19]]);
+  });
+  bus.on('order:delivered', () => {
+    if (!play('shipment-scan')) cue([[523, 0.08], [659, 0.08], [784, 0.16]]);
+  });
 }

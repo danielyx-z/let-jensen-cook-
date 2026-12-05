@@ -488,19 +488,11 @@ export function buildStation(def, ch) {
     }
     case 'etcher': {
       mesh.add(at(box(T * 0.88, 0.08, T * 0.88, 0x2f6bff), 0, H + 0.04, 0));
-      // glass chamber pillars + glowing hood
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        mesh.add(at(box(0.07, 0.5, 0.07, 0x1c1a2e), sx * T * 0.38, H + 0.3, sz * T * 0.38));
-      }
+      // Open wafer bed keeps the chip visible from the shared camera.
       const glow = new THREE.MeshStandardMaterial({ color: 0x6a5acd, emissive: 0x6a5acd, emissiveIntensity: 0.6, flatShading: true });
-      mesh.add(at(box(T * 0.86, 0.1, T * 0.86, 0x2f6bff), 0, H + 0.58, 0)); // hood
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(T * 0.66, 0.03, T * 0.66), glow);
-      lamp.position.set(0, H + 0.52, 0);
-      mesh.add(lamp);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(T * 0.8, 0.46, T * 0.8), mat(0x9fd8ff, { opacity: 0.16, rough: 0.1, metal: 0.2 }));
-      glass.position.set(0, H + 0.3, 0);
-      glass.castShadow = false;
-      mesh.add(glass);
+      for (const side of [-1, 1]) {
+        mesh.add(at(box(0.06, 0.12, T * 0.8, glow), side * T * 0.4, H + 0.1, 0));
+      }
       const ring = at(cyl(T * 0.32, T * 0.32, 0.02, 12, 0x1a1530), 0, H + 0.09, 0);
       ring.add(at(box(T * 0.6, 0.012, 0.03, mat(0x29f0ff)), 0, 0.012, 0));
       mesh.add(ring);

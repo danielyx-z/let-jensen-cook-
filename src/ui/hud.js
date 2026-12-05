@@ -1,5 +1,6 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
 import { BINDINGS, CONFIG, formatCash, GPU_TIERS } from '../core/config.js';
+import { DAY_REACTIONS, dayReaction } from './dayReaction.js';
 import { DAYS } from '../customers/campaign.js';
 import { keyLabel } from '../customers/reviewUI.js';
 import { describeItem } from '../kitchen/items.js';
@@ -21,14 +22,14 @@ const metric = (label, value, id = '') => `
     <span class="caption">${label}</span>${value}
   </div>`;
 
-const operatorNames = ['Jensen', 'Intern'];
+const operatorNames = ['Jensen', 'Elon'];
 const operatorPanels = operatorNames.map((name) => `
   <section class="operator-panel card">
-    <strong class="caption operator-name">${name}</strong>
     <div class="operator-readouts">
-      <span class="caption">Carrying</span><span class="held-item"><span data-held-icon></span><span data-held></span></span>
-      <span class="caption">Facing</span><span data-facing></span>
+      <strong class="caption operator-name">${name}</strong>
+      <span class="held-item" aria-label="Carrying"><span data-held-icon></span><span data-held></span></span>
     </div>
+    <div data-facing></div>
     <div class="operator-action"><kbd data-key hidden></kbd><span data-action></span></div>
   </section>`).join('');
 
@@ -105,55 +106,53 @@ export function createHud(ctx) {
           <h1>Let Jensen <span>Cook</span></h1>
           <p>Build GPUs. Screen buyers. Ship before they walk.</p>
           <div class="title-actions">
-            <button class="title-action primary" data-mode="1"><span>Solo shift</span><kbd>1</kbd></button>
-            <button class="title-action" data-mode="2"><span>Co-op shift</span><kbd>2</kbd></button>
-            <button class="title-action" data-guide-open>Recipe guide</button>
+            <button class="title-action primary" data-start-duo><span>Start Duo</span><kbd>Enter</kbd></button>
           </div>
         </div>
         <table class="title-controls" aria-label="Keyboard controls">
           <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
           <tbody>
             <tr><th scope="row">Jensen</th><td><kbd>W A S D</kbd></td><td><kbd>E</kbd></td><td><kbd>F</kbd></td></tr>
-            <tr><th scope="row">Intern</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
+            <tr><th scope="row">Elon</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
           </tbody>
         </table>
       </main>`;
     overlay.style.display = 'flex';
-    overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => showGuide(+b.dataset.mode)));
-    overlay.querySelector('[data-guide-open]').onclick = () => showGuide();
+    overlay.querySelector('[data-start-duo]').onclick = showGuide;
+    bus.emit('menu:show');
   }
 
-  function showGuide(mode) {
+  function showGuide() {
+    input.consume('Enter');
     overlay.dataset.guide = '';
     overlay.innerHTML = `
       <main class="console production-guide" aria-labelledby="guide-title">
         <h1 id="guide-title">Build a GPU</h1>
         <ol class="guide-steps">${guideSteps.map(([icon, title, text]) => `
           <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
-        <div class="guide-recipes">${(mode ? [['potato', GPU_TIERS.potato]] : Object.entries(GPU_TIERS)).map(([tier, recipe]) => `
+        <div class="guide-recipes">${[['potato', GPU_TIERS.potato]].map(([tier, recipe]) => `
           <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
             <h2>${recipe.recipeName} · ${recipe.name}</h2>${recipeParts(tier)}
           </section>`).join('')}</div>
-        ${mode ? `<p>${DAYS[0].intro}</p>` : ''}
+        <p>${DAYS[0].intro}</p>
         <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
         <div class="actions">
-          <button class="action primary" data-guide-continue>${mode ? 'Start shift' : 'Back to menu'}</button>
-          ${mode ? '<button class="action" data-guide-back>Back to menu</button>' : ''}
+          <button class="action primary" data-guide-continue>Start shift</button>
+          <button class="action" data-guide-back>Back to menu</button>
         </div>
       </main>`;
     const button = overlay.querySelector('[data-guide-continue]');
     button.onclick = () => {
-      if (!mode) return showTitle();
+      input.consume('Enter');
       overlay.removeAttribute('data-guide');
-      ctx.startShift(mode, true);
+      ctx.startShift();
     };
-    const back = overlay.querySelector('[data-guide-back]');
-    if (back) back.onclick = showTitle;
+    overlay.querySelector('[data-guide-back]').onclick = showTitle;
     button.focus({ preventScroll: true });
   }
 
   function showEnd() {
-    const final = state.dayNumber === DAYS.length;
+    const final = state.dayNumber === DAYS.length - 1;
     const campaignTotals = state.results.reduce((total, day) => ({
       cash: total.cash + day.cash,
       rep: total.rep + day.rep / DAYS.length,
@@ -185,6 +184,7 @@ export function createHud(ctx) {
           </div>
           <section class="campaign-news">
             ${next ? `<h2>Fab News</h2><p>${news}</p><p>${state.day.announcement}</p>` : `<p>${passed ? state.day.victory : state.day.defeat}</p>`}
+            <p class="day-reaction"><strong>Trump · fictional game dialogue</strong><br>“${DAY_REACTIONS[dayReaction(state)]}”</p>
             <p><strong>Trump Patience ${state.trumpPatience}%</strong></p>
             ${state.day.patienceChange ? `<p>Scripted news event. Trump Patience ${state.day.patienceChange} percentage points.</p>` : ''}
             ${s < earnedStars ? `<p>Trump Patience capped the rating at ${s} ${s === 1 ? 'star' : 'stars'}.</p>` : ''}
@@ -203,25 +203,20 @@ export function createHud(ctx) {
   }
 
   function continueRun() {
-    if (state.dayNumber > 0 && state.dayNumber < DAYS.length) ctx.nextDay();
-    else {
-      state.phase = 'title';
-      showGuide(state.mode);
-    }
+    if (state.day && state.dayNumber < DAYS.length - 1) ctx.nextDay();
+    else ctx.startShift();
   }
 
   window.addEventListener('keydown', (event) => {
     if (state.phase !== 'over' || event.code !== 'Enter' || event.target.closest?.('[data-act="title"]')) return;
     event.preventDefault();
-    input.consume('Enter');
+    input.consume(event.code);
     if (!event.repeat) continueRun();
   });
 
-  bus.on('shift:start', ({ mode }) => {
+  bus.on('shift:start', () => {
     overlay.style.display = 'none';
     overlay.innerHTML = '';
-    dock.dataset.mode = mode;
-    hud.dataset.mode = mode;
   });
   bus.on('lesson:show', ({ day, recipe }) => {
     const name = recipe ? GPU_TIERS[recipe].name : day.title;
@@ -288,8 +283,7 @@ export function createHud(ctx) {
       if (state.phase === 'title') {
         if (overlay.hasAttribute('data-guide')) {
           if (input.wasPressed('Escape')) showTitle();
-        } else if (input.wasPressed('Digit1')) showGuide(1);
-        else if (input.wasPressed('Digit2')) showGuide(2);
+        } else if (input.wasPressed('Enter')) showGuide();
       } else if (state.phase === 'lesson') {
         if (input.wasPressed('Enter')) overlay.querySelector('[data-lesson-continue]')?.click();
       } else if (state.phase === 'over') {

@@ -284,12 +284,20 @@ export function createCustomers(ctx) {
       position.set(c.spotPos.x + 2.4, 0, c.spotPos.z - 2.6);
       c.path = [{ x: c.spotPos.x + 0.9, z: c.spotPos.z - 2.2 }, c.spotPos];
       c.bubble.visible = false;
+      c.openingStep = 0.12;
       return c;
     },
 
     updateOpening(c, dt) {
       const arrived = walk(c, dt, 2.1);
       if (arrived) c.model.group.rotation.y = 0;
+      else {
+        c.openingStep -= dt;
+        if (c.openingStep <= 0) {
+          bus.emit('buyer:step');
+          c.openingStep += 0.36;
+        }
+      }
       c.model.update(dt, arrived ? 'reading' : 'walking');
       return arrived;
     },
@@ -421,6 +429,7 @@ export function createCustomers(ctx) {
   };
 
   function walkout(c) {
+    bus.emit('order:walkout');
     if (c.verdict.shouldApprove) {
       score(0, T.REP_WALKOUT, 'walkout');
       ctx.toast(`${c.resume.name} walked out with an empty cart.`, 'bad');

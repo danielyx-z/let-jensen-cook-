@@ -4,7 +4,7 @@
 
 Both cooks play in one shared view of the fab. Every production step involves a short, distinct interaction at its station. Use Among Us as a pacing reference for tasks that are immediately readable, tactile, and quick to repeat. Build original controls and visuals around the tools in this fab.
 
-The open floor remains visible. In solo, the camera can push in toward the active station or buyer. In co-op, the camera keeps both cooks in view and a compact task interface opens on the operator's side of the screen. Keep the interface close to the tool and leave the shared floor readable. If both cooks are working, each gets their own controls and task panel over the same world view. The shift clock, belts, fires, and other cook keep running. Pickup, carrying, and putting parts down stay quick.
+Each day opens with a first-person order handoff before the clock starts. During play, the shared camera keeps both cooks in view and each compact task interface opens on the operator's side of the screen. Keep the interface close to the tool and leave the shared floor readable. If both cooks are working, each gets their own controls and task panel over the same world view. The shift clock, belts, fires, and other cook keep running. Pickup, carrying, and putting parts down stay quick.
 
 ## Start with soldering
 
@@ -22,11 +22,11 @@ Target 3–5 seconds for a practiced chip install. Start with a predictable heat
 | Cooling | Fit the recipe’s basic fan or liquid cooler, then press Work to start **Let Jensen Cool**. Tap Work or the cooling button until the GPU drops from 120°C to 65°C. Heat returns when you pause. |
 | Testing | Place a cooled GPU on the bench, then press Work to start **Benchmark or Bankruptcy**. Use your movement keys to select a core and Work to activate it. Activate five green cores. Selecting a red core costs one point. |
 | Packing | Place a tested GPU at BOX IT and hold Work until it is boxed. |
-| Dispatch | Match the boxed build to an approved order, apply that order's model label, then scan it. Buyer review stays a face-to-face handoff with the live fab visible. |
+| Dispatch | Match the boxed build to an approved order, apply that order's model label, then scan it. Buyer review opens as a compact popup over the live fab. |
 
 ## Implementation order
 
-1. **Shared camera.** Follow the midpoint of both cooks and zoom out as they separate. Check that opposite stations and each operator's status remain readable at the smallest supported viewport. Keep the existing solo camera as the starting point.
+1. **Shared camera.** Follow the midpoint of both cooks and zoom out as they separate. Check that opposite stations and each operator's status remain readable at the smallest supported viewport.
 2. **Soldering slice.** Add a station task session with one owner, staged parts, and an explicit success or exit result. Keep staged parts at the fixture on exit. Prevent a second operator or incoming belt from changing locked slots. Apply the existing GPU combination only after task success, once per completed install.
 3. **Playtest a full shift.** Try two cooks soldering on different fixtures, one cook soldering during buyer review, a belt delivering to an occupied fixture, and a fire or shift end interrupting a task. Check that controls return to movement, no parts duplicate, and the second cook can still navigate. Tune task length before expanding the system.
 4. **Add other stations.** Use the same session lifecycle and give each station distinct mechanics. Validate complete build and shipment flows for the GeForce and commercial order models.

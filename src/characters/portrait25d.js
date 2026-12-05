@@ -79,16 +79,6 @@ export function pickPortrait(rand, archetype, used) {
   return pool[Math.floor(rand() * pool.length)];
 }
 
-/** Layers for a front-facing DOM portrait, using the same cutouts as the world model. */
-export function portraitLayers(entry) {
-  if (!entry) return null;
-  const url = new URL(entry.dir + '/', BASE);
-  return {
-    body: new URL('body.webp', url).href,
-    head: entry.head ? new URL('head.webp', url).href : null,
-  };
-}
-
 // ---------- camera facing (runs per camera, right before the card is drawn) ----------
 const _p = new THREE.Vector3(), _f = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion();

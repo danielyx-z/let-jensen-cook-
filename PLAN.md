@@ -135,11 +135,11 @@ ctx = {
   customers,   // see Customers API
   hud,
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
-  startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
+  startShift(),        // starts a fresh two-player run
   nextDay(),          // advances from campaign results after Day 1 or 2
   showLesson(lesson), resumeLesson(),
 }
-state = { phase: 'title'|'intro'|'lesson'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
+state = { phase: 'title'|'intro'|'lesson'|'playing'|'over', timeLeft, shiftSeconds, cash, rep, delivered, shift,
           dayNumber, day, training, trumpPatience, results }
 ```
 Update order each frame while playing: **players → kitchen → customers**, then the HUD, then render, then `input.endFrame()`.
@@ -184,7 +184,7 @@ Optional portraits use `look.portrait` from `assets/customers/manifest.json`. Po
 ### Events (`ctx.bus`)
 | Event | Payload | Emitted by |
 |---|---|---|
-| `shift:start` | `{mode, shift}` | core |
+| `shift:start` | `{shift}` | core |
 | `shift:end` | `{cash, rep, delivered, incidentFulfilled}` | core |
 | `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |
