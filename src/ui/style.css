@@ -194,9 +194,25 @@ kbd, .key {
 }
 
 .summary { max-width: 670px; }
-.summary h1 { font-size: clamp(39px, 7vw, 69px); }
-.results { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0 24px; border: 1px solid var(--edge); border-radius: 5px; }
-.bigstars { margin-top: 12px; font-size: 22px; }
+#overlay:has(.summary) { padding: clamp(12px, 3vh, 30px); }
+.summary .summary-content { padding: clamp(16px, 4vw, 36px); }
+.summary h1 { font-size: clamp(34px, 7vw, 62px); }
+.summary:not([data-outcome="game-over"]) { animation: report-in .3s ease-out both; }
+.summary:not([data-outcome="passed"]) .status-light { background: var(--danger); box-shadow: none; }
+.shift-totals, .results { display: grid; border: 1px solid var(--edge); border-radius: 5px; }
+.shift-totals { grid-template-columns: 1fr 1fr; background: var(--surface); }
+.shift-totals .stat:first-child .reading { color: var(--warning); }
+.results { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 8px 16px; }
+.results .stat { min-width: 0; }
+.results .stat:nth-child(4) { border-left: 0; }
+.results .stat:nth-child(n+4) { border-top: 1px solid var(--edge); }
+.bigstars { margin-block: 4px 12px; font-size: clamp(32px, 8vw, 56px); line-height: 1.2; }
+.bigstars .star.on { animation: earn-star .34s cubic-bezier(.22, 1.3, .55, 1) both; animation-delay: .12s; }
+.bigstars .star.on:nth-child(2) { animation-delay: .24s; }
+.bigstars .star.on:nth-child(3) { animation-delay: .36s; }
+.shift-note { color: var(--muted); }
+@keyframes report-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes earn-star { from { opacity: 0; scale: .6; } }
 
 /* Live readouts */
 body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #operator-dock, .recipe-guide) { display: none !important; }
@@ -213,10 +229,20 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 .stat .caption { display: block; }
 .reading { display: block; font: 650 23px/1.35 var(--mono); }
 #h-timer.urgent .reading, .delta.down { color: var(--danger); }
-#h-stars { font-size: 11px; line-height: 1; }
 .rating { display: inline-flex; gap: .28em; }
 .star { color: #607680; }
 .star.on { color: var(--warning); }
+.revenue-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#h-revenue { font: 700 17px/1 var(--mono); }
+.revenue-goals { display: flex; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+.revenue-goals li { flex: 1 0 auto; }
+.goal-track { display: block; height: 3px; background: var(--edge); border-radius: 2px; overflow: hidden; }
+.goal-track i { display: block; height: 100%; width: 0; background: var(--warning); transition: width .2s ease-out; }
+.goal-label { display: inline-flex; align-items: baseline; gap: 2px; color: var(--muted); font: 600 10px/1.25 var(--mono); white-space: nowrap; }
+.goal-label .star { font-size: 12px; }
+.achieved .goal-label, .achieved .star { color: var(--warning); }
+.achieved .star { animation: earn-star .32s cubic-bezier(.22, 1.4, .55, 1) both; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .meter, .pbar { height: 3px; border-radius: 3px; background: #ffffff24; overflow: hidden; }
 .meter { margin: 2px auto 0; max-width: 76px; }
 .meter i, .pbar i { display: block; height: 100%; background: var(--signal); transition: width .25s; }
@@ -298,6 +324,7 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .bigstars .star.on { animation-delay: 0s !important; }
 }
 
 /* Dispatch queue and screening policy */
@@ -480,6 +507,9 @@ body:has(.rv-right:not(.rv-done)) #rule-badge { visibility: hidden; }
 .rv-panel:not(.rv-solo) .rv-backer { padding: 16px; }
 .rv-panel:not(.rv-solo) .rv-header h1 { font-size: clamp(23px, 3vw, 44px); }
 
+@media (max-width: 940px) {
+  #hud-right { top: 108px; }
+}
 @media (max-width: 820px) {
   #hud-right { width: min(174px, 24vw); }
   .stat { min-width: 75px; padding-inline: 8px; }
@@ -499,10 +529,22 @@ body:has(.rv-right:not(.rv-done)) #rule-badge { visibility: hidden; }
   .rv-solo .rv-portrait-art { width: min(72%, 300px); }
 }
 @media (max-width: 480px) {
+  .topbar .stat { min-width: 0; padding-inline: 5px; }
+  .topbar .caption { font-size: 9px; letter-spacing: 0; }
+  .topbar .reading { font-size: 15px; }
+  .goal-label { font-size: 9px; }
   #orders { top: 98px; width: min(154px, 42vw); }
   #hud-right { top: 98px; width: min(182px, 42vw); }
   .rv-panel:not(.rv-solo) .rv-backer { padding: 8px; }
   .rv-panel:not(.rv-solo) .rv-paper dl { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (max-width: 400px) {
+  .topbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: calc(100% - 28px); }
+  .topbar .stat { padding-block: 4px; }
+  .topbar .shift-revenue { grid-column: 1 / -1; }
+  .topbar .stat + .stat { border-top: 1px solid var(--edge); }
+  .topbar .shift-revenue + .stat { border-left: 0; }
+  #orders, #hud-right { top: 124px; }
 }
 
 /* Shared recipe and contextual operator readouts. */

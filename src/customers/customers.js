@@ -47,6 +47,7 @@ export function createCustomers(ctx) {
   let spawned = 0;
   let resolved = 0;
   const introducedRecipes = new Set();
+  let startingRecipes = new Set();
   const fulfilled = new Set();
 
   // ---- HUD bits
@@ -272,7 +273,10 @@ export function createCustomers(ctx) {
     get list() { return list; },
     get dispatchOrder() { return dispatchOrder(); },
     wasFulfilled: (caseId) => fulfilled.has(caseId),
-    startCampaign() { introducedRecipes.clear(); },
+    startCampaign() {
+      introducedRecipes.clear();
+      startingRecipes.clear();
+    },
     get spawned() { return spawned; },
     get finishedDay() {
       return !!ctx.state.day && spawned === ctx.state.day.customers.length && list.length === 0;
@@ -408,7 +412,13 @@ export function createCustomers(ctx) {
       review.open(player, c, TIER_CSS[c.order.tier], decide);
     },
 
-    reset() {
+    reset(retry = false) {
+      if (retry) {
+        introducedRecipes.clear();
+        for (const recipe of startingRecipes) introducedRecipes.add(recipe);
+      } else {
+        startingRecipes = new Set(introducedRecipes);
+      }
       review.closeAll();
       for (const c of list) disposeCustomer(c);
       list.length = 0;

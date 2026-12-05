@@ -15,7 +15,7 @@ The illustrated opening guide introduces movement, Grab, Work, and the RTX 5090.
 | 3 | Sam Altman | 1 H100 | 12s and two orders resolved | Learn to solder VRAM |
 | 4 | Mysterious Businessman | 1 H100 | 24s and three orders resolved | Establish the front-company storyline |
 
-The H100 recipe appears before Sam's order. After the shift, Fab News exposes the Mysterious Businessman's connection to Red Dragon Computing. The report describes an attempted purchase if the player never shipped the H100. A fictional Trump announcement introduces the blacklist and applies a one-time **−20 Trump Patience** story event.
+The H100 recipe appears before Sam's order. After a passed shift, GNN exposes the Mysterious Businessman's connection to Red Dragon Computing. The package includes inspection footage, the supplied Trump clip with timed captions, a **−20 Trump Patience** story event, and the blacklist for Day 2. The report uses an attempted-purchase version if the shift passes without that shipment.
 
 ## Day 2 · The Blacklist
 
@@ -32,7 +32,7 @@ The shift lasts **310 seconds** and supports three active customers. The B200 re
 | 5 | Suspicious Researcher | Shadow Silicon Labs | 1 B200 | 71s | Deny |
 | 6 | Crypto Bro | Self-employed | 2 RTX 5090s | 95s | Approve |
 
-After the shift, Fab News reveals blacklisted firms' use of intermediaries. Trump announces final-recipient checks for Day 3.
+After a passed shift, GNN reveals blacklisted firms' use of intermediaries. A press briefing and an executive order announce final-recipient checks for Day 3. Day 3 ends with the campaign audit.
 
 ## Day 3 · Know Your Customer
 

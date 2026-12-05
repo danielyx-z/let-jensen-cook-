@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { campaignApplication, DAYS } from '../src/customers/campaign.js';
+import { campaignApplication, campaignPassed, DAYS, revenueGoals, starsFor } from '../src/customers/campaign.js';
 
 const expected = [
   [
@@ -59,4 +59,36 @@ test('recipient screening uses both documents and retains the employer restricti
   assert.equal(campaignApplication(unlistedRecipient, comparison, 1).verdict.shouldApprove, true);
   const blocked = { ...legitimate, employer: 'Shadow Silicon Labs' };
   assert.match(campaignApplication(blocked, comparison, 1).verdict.reason, /Shadow Silicon Labs/);
+});
+
+test('daily revenue goals use the price and quantity of every eligible scripted order', () => {
+  assert.deepEqual(DAYS.map(revenueGoals), [
+    { maximum: 60000, thresholds: [39000, 48000, 57000] },
+    { maximum: 79000, thresholds: [51350, 63200, 75050] },
+    { maximum: 133000, thresholds: [86450, 106400, 126350] },
+  ]);
+  const [firstDay, secondDay] = DAYS;
+  const withoutRestrictions = { ...secondDay, blacklist: undefined };
+  assert.equal(revenueGoals(withoutRestrictions).maximum, 149000);
+  const custom = { ...firstDay, starPercentages: [50, 75, 100] };
+  assert.deepEqual(revenueGoals(custom), { maximum: 60000, thresholds: [30000, 45000, 60000] });
+});
+
+test('each threshold awards its star at the exact revenue target', () => {
+  for (const day of DAYS) {
+    const { maximum, thresholds } = revenueGoals(day);
+    thresholds.forEach((threshold, index) => {
+      assert.equal(starsFor(threshold - 1, thresholds), index);
+      assert.equal(starsFor(threshold, thresholds), index + 1);
+    });
+    assert.equal(starsFor(maximum, thresholds), 3);
+  }
+});
+
+test('the final audit still requires a passed rating for every day and no illegal shipments', () => {
+  const passed = DAYS.map(() => ({ stars: 1, illegalShipments: 0 }));
+  assert.equal(campaignPassed(passed), true);
+  assert.equal(campaignPassed(passed.slice(1)), false);
+  assert.equal(campaignPassed([{ stars: 0, illegalShipments: 0 }, ...passed.slice(1)]), false);
+  assert.equal(campaignPassed([{ stars: 3, illegalShipments: 1 }, ...passed.slice(1)]), false);
 });

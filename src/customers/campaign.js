@@ -6,6 +6,7 @@ const blacklist = [frontCompany, shadowLab, 'Underground AI Systems'];
 const university = 'Waterloo Research Lab';
 const businessman = { id: 'mysterious-businessman', name: 'Mysterious Businessman', archetype: 'gamer' };
 const founder = { id: 'sam-altman', name: 'Sam Altman', archetype: 'researcher', employer: 'OpenAI' };
+const DEFAULT_STAR_PERCENTAGES = [65, 80, 95];
 
 // Arrival times are minimum seconds on the regular shift clock. "after" counts
 // resolved earlier orders, including orders that were denied or walked out.
@@ -14,14 +15,35 @@ export const DAYS = [
     id: 'business-as-usual',
     title: 'Business as Usual',
     seconds: 190,
-    starCash: [6000, 33000, 60000],
     untimedFirstOrder: true,
     maxLive: 1,
     briefing: 'Build and ship GPUs. Every order is cleared for pickup.',
     intro: 'Follow the station prompts to build your first RTX 5090. The shift clock starts when you ship it.',
-    news: `BREAKING NEWS. ${frontCompany}, a front company based in China, bought H100s through the Mysterious Businessman. His academic research was reselling the shipment.`,
-    newsWithoutShipment: `BREAKING NEWS. Investigators caught the Mysterious Businessman trying to buy H100s for ${frontCompany}, a front company based in China.`,
-    announcement: 'Trump: “Tomorrow you get a blacklist. Three names. Very readable. I made sure.”',
+    broadcast: {
+      headline: 'H100 shipment intercepted',
+      lead: `Inspectors seized an H100 bound for ${frontCompany}, a front company based in China.`,
+      alternate: {
+        headline: 'Investigators uncover H100 plot',
+        lead: `Investigators caught a buyer trying to secure an H100 for ${frontCompany}, a front company based in China.`,
+        evidence: { status: 'Purchase blocked', source: 'Shipment reconstruction' },
+      },
+      evidence: {
+        title: 'Following the H100',
+        status: 'Cargo intercepted',
+        source: 'Inspection footage',
+        rows: [['Declared buyer', 'Cedar Bridge Research'], ['Final recipient', frontCompany], ['Declared use', 'Academic research']],
+      },
+      press: {
+        headline: 'White House responds',
+        audio: 'trump_1.mp3',
+        cues: [
+          [0.11, 2.23, 'Jensen, what are we doing?'],
+          [2.23, 5.13, 'We’re giving away the chips to China.'],
+          [5.13, 7.28, 'Big chips, beautiful chips.'],
+          [7.28, 10.96, 'From now on, you’re checking who buys them.'],
+        ],
+      },
+    },
     incidentCustomer: businessman.id,
     patienceChange: -20,
     customers: [
@@ -47,13 +69,25 @@ export const DAYS = [
     id: 'blacklist',
     title: 'The Blacklist',
     seconds: 310,
-    starCash: [27000, 43000, 79000],
     maxLive: 3,
     blacklist,
+    executiveOrder: { title: 'The blacklist takes effect', rules: ['Deny orders from listed employers.'] },
     briefing: 'Use the review desk. Deny orders from blacklisted employers.',
     intro: 'Go to Review and open each order. Check the employer against the blacklist before shipping.',
-    news: 'BREAKING NEWS. Blacklisted companies are routing their orders through intermediaries with clean paperwork.',
-    announcement: 'Trump: “They found a middleman. Tomorrow, find out who actually gets the GPUs.”',
+    broadcast: {
+      headline: 'Front companies find a way around the list',
+      lead: 'Blacklisted companies are routing GPU orders through intermediaries with clean paperwork.',
+      evidence: {
+        title: 'The paperwork trail',
+        status: 'Recipient concealed',
+        source: 'Shipment reconstruction',
+        rows: [['Submitted by', 'Unlisted intermediaries'], ['Final recipient', 'Blacklisted companies']],
+      },
+      press: {
+        headline: 'White House tightens screening',
+        quote: 'They found a middleman. Tomorrow, find out who actually gets the GPUs.',
+      },
+    },
     customers: [
       {
         at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
@@ -86,10 +120,13 @@ export const DAYS = [
     id: 'know-your-customer',
     title: 'Know Your Customer',
     seconds: 435,
-    starCash: [43000, 97000, 133000],
     maxLive: 4,
     blacklist,
     crossCheck: true,
+    executiveOrder: {
+      title: 'Final-recipient checks required',
+      rules: ['Keep screening employers against the blacklist.', 'Compare the order with its supporting document.', 'Deny if either document names a blacklisted employer or final recipient.'],
+    },
     briefing: 'Check the employer and both final recipients against the blacklist. Compare the documents.',
     intro: 'Compare the order to the supporting document. Check both final recipients as well as the employer.',
     victory: 'The line stayed open and the paperwork held up. Corporate has promoted you to more paperwork.',
@@ -141,6 +178,25 @@ export const DAYS = [
     ],
   },
 ];
+
+export function campaignPassed(results) {
+  return results.length === DAYS.length && results.every((result) => result.stars > 0 && !result.illegalShipments);
+}
+
+export function revenueGoals(day) {
+  const maximum = day.customers.reduce((total, customer, index) => {
+    const { order, resume, verdict } = campaignApplication(customer, day, index + 1);
+    return verdict.shouldApprove ? total + order.quantity * resume.price : total;
+  }, 0);
+  // A day can override starPercentages with three ascending percentages.
+  const thresholds = (day.starPercentages ?? DEFAULT_STAR_PERCENTAGES)
+    .map((percentage) => Math.ceil(maximum * percentage / 100));
+  return { maximum, thresholds };
+}
+
+export function starsFor(revenue, thresholds) {
+  return thresholds.filter((goal) => revenue >= goal).length;
+}
 
 export function campaignApplication(customer, day, id) {
   const { name, archetype, tier, use, lesson, dialogue } = customer;

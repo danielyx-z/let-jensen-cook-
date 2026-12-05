@@ -8,8 +8,10 @@ import { clamp } from './core/gfx.js';
 import { createKitchen } from './kitchen/kitchen.js';
 import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
-import { DAYS } from './customers/campaign.js';
+import { DAYS, revenueGoals, starsFor } from './customers/campaign.js';
+import { createBroadcast } from './customers/broadcast.js';
 import { createHud } from './ui/hud.js';
+import { createBroadcastOverlay } from './ui/broadcast.js';
 import { installManufacturingAudio } from './ui/manufacturingAudio.js';
 import { portraitsReady } from './characters/portrait25d.js';
 
@@ -42,11 +44,12 @@ scene.add(sun);
 
 // ---------- shared context passed to every system ----------
 const state = {
-  phase: 'title',           // title, intro, lesson, playing or over
+  phase: 'title',           // title, intro, lesson, playing, broadcast or over
   mode: 1,                  // 1 = solo, 2 = shared-screen co-op
   timeLeft: CONFIG.SHIFT_SECONDS,
   shiftSeconds: CONFIG.SHIFT_SECONDS,
   cash: 0,
+  revenue: 0,
   rep: CONFIG.START_REP,
   delivered: 0,
   illegalShipments: 0,
@@ -55,6 +58,8 @@ const state = {
   dayNumber: 0,
   day: null,
   trumpPatience: 100,
+  goals: null,
+  shiftResult: null,
   results: [],
 };
 
@@ -71,6 +76,7 @@ const ctx = {
   toast: (text, kind = 'info') => ctx.bus.emit('toast', { text, kind }),
   startShift: null,
   nextDay: null,
+  retryDay: null,
   showLesson(lesson) {
     state.phase = 'lesson';
     ctx.bus.emit('lesson:show', lesson);
@@ -84,6 +90,7 @@ window.__game = ctx; // handy for debugging in the console
 ctx.kitchen = createKitchen(ctx);
 ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
+const broadcastOverlay = createBroadcastOverlay();
 installManufacturingAudio(ctx);
 
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
@@ -91,28 +98,40 @@ ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.rep = clamp(state.rep + rep, 0, 100);
   state.trumpPatience = clamp(state.trumpPatience + trumpPatience, 0, 100);
 });
-ctx.bus.on('order:delivered', ({ customer }) => {
+ctx.bus.on('order:delivered', ({ customer, cash }) => {
   state.delivered++;
-  if (!customer.verdict.shouldApprove) state.illegalShipments++;
+  if (customer.verdict.shouldApprove) state.revenue += cash;
+  else state.illegalShipments++;
   if (state.training) {
     state.training = false;
     ctx.toast('First card shipped. Your shift clock is running.', 'good');
   }
 });
 
+function recordDecision({ correct }) {
+  if (correct) state.correctDecisions++;
+  else state.incorrectDecisions++;
+}
+ctx.bus.on('order:approved', recordDecision);
+ctx.bus.on('order:denied', recordDecision);
+
 // ---------- shift lifecycle ----------
-function startDay(mode, dayNumber, opening = false) {
+let startingPatience;
+function startDay(mode, dayNumber, { opening = false, retry = false } = {}) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
-  ctx.customers.reset();
+  ctx.customers.reset(retry);
 
   const day = DAYS[dayNumber - 1];
   const shiftSeconds = day.seconds;
+  if (!retry) startingPatience = state.trumpPatience;
   Object.assign(state, {
     phase: opening ? 'intro' : 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
     training: !!day.untimedFirstOrder,
-    cash: 0, rep: CONFIG.START_REP, delivered: 0, illegalShipments: 0, shift: state.shift + 1,
+    cash: 0, revenue: 0, rep: CONFIG.START_REP, delivered: 0, illegalShipments: 0,
+    correctDecisions: 0, incorrectDecisions: 0, goals: revenueGoals(day), shiftResult: null,
+    trumpPatience: startingPatience, shift: state.shift + Number(!retry),
   });
 
   const { spawns } = ctx.kitchen;
@@ -132,26 +151,54 @@ ctx.startShift = (mode, opening = false) => {
   state.trumpPatience = 100;
   state.results = [];
   ctx.customers.startCampaign();
-  startDay(mode, 1, opening);
+  startDay(mode, 1, { opening });
 };
 
 ctx.nextDay = () => {
-  if (state.phase === 'over' && state.dayNumber > 0 && state.dayNumber < DAYS.length) {
+  if (state.phase === 'over' && state.shiftResult?.outcome === 'passed' && state.dayNumber < DAYS.length) {
     startDay(state.mode, state.dayNumber + 1);
   }
 };
 
+ctx.retryDay = () => {
+  if (state.phase === 'over' && state.shiftResult?.outcome === 'failed') {
+    startDay(state.mode, state.dayNumber, { retry: true });
+  }
+};
+
 function endShift() {
-  state.phase = 'over';
-  for (const p of ctx.players) p.busy = false;
+  const stars = starsFor(state.revenue, state.goals.thresholds);
+  const patienceBefore = state.trumpPatience;
+  if (patienceBefore > 0 && stars > 0) {
+    state.trumpPatience = clamp(patienceBefore + (state.day.patienceChange ?? 0), 0, 100);
+  }
+  const outcome = state.trumpPatience === 0 ? 'game-over' : stars > 0 ? 'passed' : 'failed';
   const result = {
-    cash: state.cash, rep: state.rep, delivered: state.delivered,
-    illegalShipments: state.illegalShipments,
+    outcome, stars, revenue: state.revenue, maximumRevenue: state.goals.maximum,
+    minimumRevenue: state.goals.thresholds[0], cash: state.cash, rep: state.rep,
+    delivered: state.delivered, illegalShipments: state.illegalShipments,
+    correctDecisions: state.correctDecisions, incorrectDecisions: state.incorrectDecisions,
+    trumpPatience: state.trumpPatience,
     incidentFulfilled: !!state.day.incidentCustomer && ctx.customers.wasFulfilled(state.day.incidentCustomer),
   };
+  state.shiftResult = result;
+  const showResults = () => {
+    state.phase = 'over';
+    for (const p of ctx.players) p.busy = false;
+    ctx.bus.emit('shift:end', result);
+  };
+  if (outcome !== 'passed') {
+    showResults();
+    return;
+  }
+
   state.results.push(result);
-  state.trumpPatience = clamp(state.trumpPatience + (state.day.patienceChange ?? 0), 0, 100);
-  ctx.bus.emit('shift:end', result);
+  state.phase = 'broadcast';
+  const broadcast = createBroadcast({
+    day: state.day, nextDay: DAYS[state.dayNumber], dayNumber: state.dayNumber, results: state.results,
+    patienceBefore, patienceAfter: state.trumpPatience,
+  });
+  broadcastOverlay.play(broadcast, showResults);
 }
 
 // ---------- cameras ----------
@@ -314,19 +361,28 @@ addEventListener('resize', () => {
 // ---------- loop ----------
 let last = performance.now();
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 0.05);
+  const elapsed = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(elapsed, 0.05);
   last = now;
 
   if (state.phase === 'intro') updateOpening(dt);
+  else if (state.phase === 'broadcast') broadcastOverlay.update(Math.min(elapsed, 0.25));
   else if (state.phase === 'playing') {
     if (!state.training) state.timeLeft -= dt;
-    for (const p of ctx.players) p.update(dt);
-    ctx.kitchen.update(dt);
-    ctx.customers.update(dt);
-    if (state.phase === 'playing') {
-      ctx.kitchen.updateGuidance(dt);
-      if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
-      else if (ctx.customers.finishedDay) endShift();
+    for (const p of ctx.players) {
+      p.update(dt);
+      if (state.trumpPatience === 0) break;
+    }
+    if (state.trumpPatience === 0 || state.timeLeft <= 0) {
+      state.timeLeft = Math.max(0, state.timeLeft);
+      endShift();
+    } else {
+      ctx.kitchen.update(dt);
+      ctx.customers.update(dt);
+      if (state.phase === 'playing') {
+        ctx.kitchen.updateGuidance(dt);
+        if (ctx.customers.finishedDay) endShift();
+      }
     }
   }
   ctx.hud.update(dt);

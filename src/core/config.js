@@ -39,7 +39,6 @@ export const CONFIG = {
   // Customers / scoring
   PATIENCE: 90,
   START_REP: 50,        // 0..100
-  STAR_CASH: [3000, 27000, 43000],
 
   COLORS: {
     bg: 0x859ba5,

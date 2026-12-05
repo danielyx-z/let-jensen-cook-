@@ -1,19 +1,12 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
-import { BINDINGS, CONFIG, formatCash, GPU_TIERS } from '../core/config.js';
-import { DAYS } from '../customers/campaign.js';
+import { formatCash, GPU_TIERS } from '../core/config.js';
+import { campaignPassed, DAYS, starsFor } from '../customers/campaign.js';
 import { keyLabel } from '../customers/reviewUI.js';
 import { describeItem } from '../kitchen/items.js';
 import { interactionPrompt } from '../kitchen/interact.js';
 import { itemIcon, recipeParts } from './recipeIcons.js';
 
-export function starsFor(state, thresholds = CONFIG.STAR_CASH) {
-  let s = 0;
-  for (const t of thresholds) if (state.cash >= t) s++;
-  if (state.rep < 20) s = Math.min(s, 1); // terrible reputation caps you at one star
-  return s;
-}
-
-const star = (on) => `<span class="star${on ? ' on' : ''}" aria-hidden="true">★</span>`;
+const star = (on) => `<span class="star${on ? ' on' : ''}" aria-hidden="true">${on ? '★' : '☆'}</span>`;
 const rating = (score) => `<span class="rating" role="img" aria-label="${score} of 3 stars">${[0, 1, 2].map((i) => star(i < score)).join('')}</span>`;
 
 const metric = (label, value, id = '') => `
@@ -51,8 +44,17 @@ export function createHud(ctx) {
 
   hud.insertAdjacentHTML('beforeend', `
     <div class="topbar card" aria-label="Shift metrics">
-      ${metric('Revenue', '<strong id="h-cash" class="reading">$0</strong>', 'h-cashcard')}
-      ${metric('Shift clock', '<strong id="h-time" class="reading">4:00</strong><div id="h-stars"></div>', 'h-timer')}
+      <section class="stat shift-revenue" aria-label="Daily revenue">
+        <div class="revenue-heading"><span class="caption">Revenue</span><strong id="h-revenue">$0</strong></div>
+        <ol id="h-goals" class="revenue-goals" aria-label="Revenue star thresholds">
+          ${[1, 2, 3].map((count) => `<li>
+            <span class="goal-track" aria-hidden="true"><i></i></span>
+            <span class="goal-label"><span class="star" aria-hidden="true">☆</span><span class="visually-hidden">${count} ${count === 1 ? 'star' : 'stars'} </span><span data-target></span></span>
+          </li>`).join('')}
+        </ol>
+        <span id="h-goal-status" class="visually-hidden" role="status"></span>
+      </section>
+      ${metric('Shift clock', '<strong id="h-time" class="reading">4:00</strong>', 'h-timer')}
       ${metric('Reputation', '<strong id="h-rep-value" class="reading"></strong><div class="meter" aria-hidden="true"><i id="h-rep"></i></div>', 'h-repcard')}
       <div class="stat" id="h-trump-card" hidden><span class="caption">Trump Patience</span><strong id="h-trump" class="reading"></strong></div>
     </div>
@@ -60,9 +62,14 @@ export function createHud(ctx) {
     <div id="operator-dock" aria-label="Operator status">${operatorPanels}</div>
   `);
   const $ = (id) => document.getElementById(id);
-  const elTime = $('h-time'), elTimer = $('h-timer'), elCash = $('h-cash'), elRep = $('h-rep'), elStars = $('h-stars');
+  const elTime = $('h-time'), elTimer = $('h-timer'), elRevenue = $('h-revenue'), elRep = $('h-rep');
+  const goalStatus = $('h-goal-status');
+  const goals = [...$('h-goals').children].map((marker) => ({
+    marker, track: marker.querySelector('i'), target: marker.querySelector('[data-target]'),
+    icon: marker.querySelector('.star'),
+  }));
   const elRepValue = $('h-rep-value');
-  const elCashCard = $('h-cashcard'), elRepCard = $('h-repcard');
+  const elRepCard = $('h-repcard');
   const elTrumpCard = $('h-trump-card'), elTrump = $('h-trump');
   const elToasts = $('toasts');
   const dock = $('operator-dock');
@@ -83,7 +90,7 @@ export function createHud(ctx) {
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 320); }, 2400);
   });
 
-  // ---- floating deltas so every number shows its change
+  // ---- floating reputation changes
   function delta(card, text, up) {
     const d = document.createElement('div');
     d.className = `delta ${up ? 'up' : 'down'}`;
@@ -91,9 +98,8 @@ export function createHud(ctx) {
     card.appendChild(d);
     setTimeout(() => d.remove(), 1500);
   }
-  bus.on('score:add', ({ cash = 0, rep = 0 }) => {
+  bus.on('score:add', ({ rep = 0 }) => {
     if (state.phase !== 'playing') return;
-    if (cash) delta(elCashCard, `${cash > 0 ? '+' : '−'}${formatCash(Math.abs(cash))}`, cash > 0);
     if (rep) delta(elRepCard, `${rep > 0 ? '+' : '−'}${Math.abs(rep)}`, rep > 0);
   });
 
@@ -152,45 +158,40 @@ export function createHud(ctx) {
     button.focus({ preventScroll: true });
   }
 
-  function showEnd() {
+  function showEnd(result) {
     const final = state.dayNumber === DAYS.length;
-    const campaignTotals = state.results.reduce((total, day) => ({
-      cash: total.cash + day.cash,
-      rep: total.rep + day.rep / DAYS.length,
-      delivered: total.delivered + day.delivered,
-    }), { cash: 0, rep: 0, delivered: 0 });
-    const summary = final ? campaignTotals : state;
-    const thresholds = final
-      ? DAYS[0].starCash.map((_, i) => DAYS.reduce((sum, day) => sum + day.starCash[i], 0))
-      : state.day?.starCash;
-    const patienceCap = state.trumpPatience < 40 ? 1 : state.trumpPatience < 70 ? 2 : 3;
-    const earnedStars = starsFor(summary, thresholds);
-    const s = final ? Math.min(earnedStars, patienceCap) : earnedStars;
-    const next = state.day && !final;
-    const passed = final && state.results.every((result, index) =>
-      !result.illegalShipments && result.cash >= DAYS[index].starCash[0]);
-    const heading = final ? (passed ? 'Campaign complete' : 'Campaign failed') : `Day ${state.dayNumber} complete`;
-    const lastDay = state.results.at(-1);
-    const news = state.day.newsWithoutShipment && !lastDay?.incidentFulfilled ? state.day.newsWithoutShipment : state.day.news;
+    const failed = result.outcome === 'failed';
+    const gameOver = result.outcome === 'game-over';
+    const next = result.outcome === 'passed' && !final;
+    const auditPassed = final && campaignPassed(state.results);
+    const heading = gameOver ? 'Game over' : failed ? 'Shift failed' : `Day ${state.dayNumber} complete`;
+    const policy = next && DAYS[state.dayNumber]?.executiveOrder;
+    const message = gameOver ? 'Trump Patience ran out.'
+      : failed ? `Ship ${formatCash(result.minimumRevenue)} in approved sales to pass this shift.`
+      : final ? (auditPassed ? state.day.victory : state.day.defeat) : '';
+    const action = failed ? 'Retry day' : next ? 'Next day' : 'Play again';
     overlay.innerHTML = `
-      <main class="console summary">
-        <header class="console-header caption"><span class="status-light"></span> Shift report</header>
+      <main class="console summary" data-outcome="${result.outcome}" aria-labelledby="shift-heading">
+        <header class="console-header caption"><span class="status-light"></span> Day ${state.dayNumber} · ${state.day.title}</header>
         <div class="summary-content">
-          <h1>${heading}<span>.</span></h1>
-          <div class="bigstars">${rating(s)}</div>
-          <div class="results">
-            ${metric('Revenue', `<strong class="reading">${formatCash(summary.cash)}</strong>`)}
-            ${metric('Reputation', `<strong class="reading">${Math.round(summary.rep)}%</strong>`)}
-            ${metric('Cards shipped', `<strong class="reading">${summary.delivered}</strong>`)}
+          <h1 id="shift-heading">${heading}</h1>
+          <div class="bigstars">${rating(result.stars)}</div>
+          <div class="shift-totals">
+            ${metric('Revenue earned', `<strong class="reading">${formatCash(result.revenue)}</strong>`)}
+            ${metric('Maximum revenue', `<strong class="reading">${formatCash(result.maximumRevenue)}</strong>`)}
           </div>
-          <section class="campaign-news">
-            ${next ? `<h2>Fab News</h2><p>${news}</p><p>${state.day.announcement}</p>` : `<p>${passed ? state.day.victory : state.day.defeat}</p>`}
-            <p><strong>Trump Patience ${state.trumpPatience}%</strong></p>
-            ${state.day.patienceChange ? `<p>Scripted news event. Trump Patience ${state.day.patienceChange} percentage points.</p>` : ''}
-            ${s < earnedStars ? `<p>Trump Patience capped the rating at ${s} ${s === 1 ? 'star' : 'stars'}.</p>` : ''}
-          </section>
+          <div class="results" aria-label="Shift statistics">
+            ${metric('Correct decisions', `<strong class="reading">${result.correctDecisions}</strong>`)}
+            ${metric('Incorrect decisions', `<strong class="reading">${result.incorrectDecisions}</strong>`)}
+            ${metric('Trump Patience', `<strong class="reading">${result.trumpPatience}%</strong>`)}
+            ${metric('Total cash', `<strong class="reading">${formatCash(result.cash)}</strong>`)}
+            ${metric('Reputation', `<strong class="reading">${Math.round(result.rep)}%</strong>`)}
+            ${metric('Cards shipped', `<strong class="reading">${result.delivered}</strong>`)}
+          </div>
+          ${message ? `<p class="shift-note">${message}</p>` : ''}
+          ${policy ? `<section class="campaign-news"><h2>Tomorrow’s restrictions</h2><p>${policy.rules.join(' ')}</p></section>` : ''}
           <div class="actions">
-            <button class="action primary" data-act="continue">${next ? 'Next Day' : 'Play Again'} <kbd>Enter</kbd></button>
+            <button class="action primary" data-act="continue">${action} <kbd>Enter</kbd></button>
             <button class="action" data-act="title">Main menu <kbd>Esc</kbd></button>
           </div>
         </div>
@@ -203,7 +204,8 @@ export function createHud(ctx) {
   }
 
   function continueRun() {
-    if (state.dayNumber > 0 && state.dayNumber < DAYS.length) ctx.nextDay();
+    if (state.shiftResult.outcome === 'failed') ctx.retryDay();
+    else if (state.shiftResult.outcome === 'passed' && state.dayNumber < DAYS.length) ctx.nextDay();
     else {
       state.phase = 'title';
       showGuide(state.mode);
@@ -222,6 +224,16 @@ export function createHud(ctx) {
     overlay.innerHTML = '';
     dock.dataset.mode = mode;
     hud.dataset.mode = mode;
+    elToasts.replaceChildren();
+    elRepCard.querySelectorAll('.delta').forEach((element) => element.remove());
+    goalStatus.textContent = '';
+    lastRevenue = lastStars = -1;
+    goals.forEach(({ marker, track, target }, index) => {
+      marker.classList.remove('achieved');
+      track.style.width = '0%';
+      const amount = formatCash(state.goals.thresholds[index]);
+      target.textContent = index === 0 ? `Goal ${amount}` : amount;
+    });
   });
   bus.on('lesson:show', ({ day, recipe }) => {
     const name = recipe ? GPU_TIERS[recipe].name : day.title;
@@ -276,12 +288,12 @@ export function createHud(ctx) {
     overlay.innerHTML = '';
   });
 
-  bus.on('shift:end', () => { elToasts.replaceChildren(); showEnd(); });
+  bus.on('shift:end', (result) => { elToasts.replaceChildren(); showEnd(result); });
 
   showTitle();
 
   // only touch the DOM when a value actually changes
-  let lastTime = '', lastCash = -1, lastRep = -1, lastStars = -1, lastPatience = -1;
+  let lastTime = '', lastRevenue = -1, lastRep = -1, lastStars = -1, lastPatience = -1;
 
   return {
     update() {
@@ -303,9 +315,23 @@ export function createHud(ctx) {
         elTimer.classList.toggle('urgent', state.phase === 'playing' && t <= 30);
         lastTime = time;
       }
-      if (state.cash !== lastCash) {
-        elCash.textContent = formatCash(state.cash);
-        lastCash = state.cash;
+      if (state.goals && state.revenue !== lastRevenue) {
+        const { thresholds } = state.goals;
+        const stars = starsFor(state.revenue, thresholds);
+        elRevenue.textContent = formatCash(state.revenue);
+        goals.forEach(({ marker, track, icon }, index) => {
+          const start = thresholds[index - 1] ?? 0;
+          const finish = thresholds[index];
+          const progress = state.revenue >= finish ? 1 : Math.max(0, (state.revenue - start) / (finish - start));
+          track.style.width = `${progress * 100}%`;
+          marker.classList.toggle('achieved', index < stars);
+          setReadout(icon, index < stars ? '★' : '☆');
+        });
+        if (lastStars >= 0 && stars > lastStars) {
+          goalStatus.textContent = stars === 1 ? 'Minimum revenue goal reached. 1 star earned.' : `${stars} stars earned.`;
+        }
+        lastStars = stars;
+        lastRevenue = state.revenue;
       }
       const rep = Math.round(state.rep);
       if (rep !== lastRep) {
@@ -320,11 +346,6 @@ export function createHud(ctx) {
         elTrump.textContent = `${patience}%`;
         elTrumpCard.classList.toggle('low', patience < 70);
         lastPatience = patience;
-      }
-      const s = starsFor(state, state.day?.starCash);
-      if (s !== lastStars) {
-        elStars.innerHTML = rating(s);
-        lastStars = s;
       }
       if (document.body.dataset.phase !== state.phase) document.body.dataset.phase = state.phase;
       if (state.phase === 'playing') {

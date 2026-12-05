@@ -71,7 +71,7 @@ Legal shipments earn cash, tips, and reputation. Illegal shipments cost reputati
 
 ## 7. Tech
 
-- **Three.js r160 from the jsDelivr CDN** via an import map in `index.html`. Plain JavaScript ES modules, **no build step, no backend, no asset files**: every shape and sound is generated in code (canvas textures for text labels are fine). The one exception is the optional 2.5D customer photo portraits in `assets/customers`, built offline by `tools/portraits/build_portraits.py` (see `docs/customer-portraits.md`).
+- **Three.js r160 from the jsDelivr CDN** via an import map in `index.html`. Plain JavaScript ES modules, **no build step or backend**. The game generates kitchen shapes and manufacturing sounds in code. Static assets include optional 2.5D customer portraits in `assets/customers`, GNN stills in `assets/gnn`, and the press clip in `assets/audio`.
 - **Run locally:** `python3 -m http.server 8000`, then open <http://localhost:8000>. ES modules don't load over `file://`.
 - **Hosting:** any static host. If a single file is required for deploy, inline the modules into `index.html` as a final build step (*todo*: a small script).
 - Rendering: one `WebGLRenderer` and a shared camera, flat-shaded `MeshStandardMaterial`, one shadow-casting directional light.
@@ -136,13 +136,17 @@ ctx = {
   hud,
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
   startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
-  nextDay(),          // advances from campaign results after Day 1 or 2
+  nextDay(),          // advances from a passed shift on Day 1 or 2
+  retryDay(),         // restores a failed shift to its start
   showLesson(lesson), resumeLesson(),
 }
-state = { phase: 'title'|'intro'|'lesson'|'playing'|'over', mode, timeLeft, shiftSeconds, cash, rep, delivered, shift,
-          dayNumber, day, training, trumpPatience, results }
+state = { phase: 'title'|'intro'|'lesson'|'playing'|'broadcast'|'over', mode, timeLeft, shiftSeconds,
+          cash, revenue, rep, delivered, shift, dayNumber, day, training, trumpPatience, goals,
+          correctDecisions, incorrectDecisions, shiftResult, results }
 ```
 Update order each frame while playing: **players → kitchen → customers**, then the HUD, then render, then `input.endFrame()`.
+
+After a passed shift, the `broadcast` phase freezes simulation while GNN plays the completed day's report. The broadcast uses the shipment outcome, the actual patience change, and the next day's policy. Caption cue times are in seconds relative to the local audio clip. Continue or Skip opens the shift report.
 
 ### Player object
 `{ id:'p1'|'p2', index, bindings:{up,down,left,right,grab,work}, color, group, pos, facing, item, busy, target, working, dashing }`.
@@ -162,7 +166,7 @@ Station extras: `fire, dir, beltT, label, statusLabel, anim`; defs may add an `a
 ### Customers API (lane 2 provides; the kitchen calls it)
 ```js
 createCustomers(ctx) -> {
-  update(dt), reset(),
+  update(dt), reset(retry = false),   // retry restores recipe introductions from the start of the day
   tryDeliver(item, player) -> bool,  // boxed GPU at PICKUP; true = accepted (kitchen disposes the item)
   openReview(player),                 // grab pressed at a RESUMES desk
   list,                               // current customers (read-only for others)
@@ -185,7 +189,7 @@ Optional portraits use `look.portrait` from `assets/customers/manifest.json`. Po
 | Event | Payload | Emitted by |
 |---|---|---|
 | `shift:start` | `{mode, shift}` | core |
-| `shift:end` | `{cash, rep, delivered, incidentFulfilled}` | core |
+| `shift:end` | `{outcome, stars, revenue, maximumRevenue, minimumRevenue, cash, rep, delivered, illegalShipments, correctDecisions, incorrectDecisions, trumpPatience, incidentFulfilled}` when the shift report opens | core |
 | `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |
 | `item:pickup` / `item:place` / `item:combine` / `item:trashed` | `{player, station, item}` (`player` null when a belt combines) | kitchen |
