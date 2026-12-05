@@ -1,8 +1,8 @@
 // Items the cooks carry. An item is { kind, gpu, mesh }.
 //   kinds: wafer, chip, burnt, board, vram, fan, liquid, gpu, extinguisher (a tool, never combines)
-//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', tested, boxed }
+//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', cooled, tested, boxed }
 import * as THREE from 'three';
-import { box, cyl, at, neon, mat, disposeTree } from '../core/gfx.js';
+import { box, cyl, at, neon, mat, disposeTree, makeLabel } from '../core/gfx.js';
 import { GPU_TIERS } from '../core/config.js';
 
 let nextId = 1;
@@ -14,7 +14,7 @@ export const ITEM_NAMES = {
 
 export function createItem(kind) {
   const item = { id: nextId++, kind, gpu: null, mesh: new THREE.Group() };
-  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
+  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
   refreshItemMesh(item);
   return item;
 }
@@ -23,12 +23,12 @@ export function disposeItem(item) {
   if (item?.mesh) disposeTree(item.mesh);
 }
 
-/** Tier key ('potato'|'gamer'|'ai') for a finished-enough GPU, else null. */
+export const recipeForVram = (vram) => Object.entries(GPU_TIERS).find(([, recipe]) => recipe.vram === vram);
+
+/** Tier key for an exact hardware recipe, independent of testing and boxing. */
 export function gpuTier(gpu) {
-  return gpu ? Object.keys(GPU_TIERS).find((tier) => {
-    const recipe = GPU_TIERS[tier];
-    return recipe.vram === gpu.vram && recipe.cooler === gpu.cooler;
-  }) ?? null : null;
+  const entry = recipeForVram(gpu?.vram);
+  return entry && entry[1].cooler === gpu.cooler ? entry[0] : null;
 }
 
 export const isBoxed = (item) => item?.kind === 'gpu' && item.gpu.boxed;
@@ -39,7 +39,10 @@ export function describeItem(item) {
   const g = item.gpu;
   const tier = gpuTier(g);
   if (g.boxed) return `Boxed ${tier ? GPU_TIERS[tier].name : 'GPU'}`;
-  if (tier) return `${GPU_TIERS[tier].name} • cooled`;
+  if (tier) {
+    const status = g.tested ? 'tested' : g.cooled ? 'cooled' : 'cooler fitted';
+    return `${GPU_TIERS[tier].recipeName} • ${status}`;
+  }
   return `Bare GPU • ${g.vram} VRAM`;
 }
 
@@ -52,7 +55,7 @@ export function combine(base, add, station) {
   if (!canCombine(base, add, station)) return null;
   if (base.kind !== 'gpu') {
     base.kind = 'gpu';
-    base.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
+    base.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
   } else if (add.kind === 'vram') {
     base.gpu.vram++;
   } else {
@@ -233,4 +236,18 @@ function buildGpu(g, gpu) {
     const led = at(box(0.07, 0.07, 0.07, neon(0x76ff3a, 3)), 0.3, 0.13, 0.17);
     g.add(led);
   }
+  const recipe = recipeForVram(gpu.vram)?.[1];
+  if (recipe) {
+    const cooler = (gpu.cooler ?? recipe.cooler) === 'liquid' ? 'Liquid' : 'Fan';
+    const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
+    g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
+    if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : gpu.cooled ? '□ Test GPU' : '□ Cool to 65°C'), 0, 0.69, 0));
+  }
+}
+
+// Labels repeat across cards. Share their textures for the lifetime of the kitchen.
+const checklistLabels = new Map();
+function checklistLabel(text) {
+  if (!checklistLabels.has(text)) checklistLabels.set(text, makeLabel(text, { height: 0.21 }));
+  return checklistLabels.get(text).clone();
 }

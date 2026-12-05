@@ -11,7 +11,7 @@ export const CONFIG = {
   ETCH_TIME: 3,
   BURN_TIME: 6,         // after etching finishes, chip burns if left this long
   HEAT_WARNING_TIME: 3, // last part of the ready window
-  PACK_TIME: 1.2,       // hold "work" this long to box a cooled GPU
+  PACK_TIME: 1.2,       // hold "work" this long to box a tested GPU
 
   // Hazards (lane 3)
   FIRE_DESTROY_TIME: 5,       // seconds of fire until the item on a burning station is destroyed
@@ -70,9 +70,9 @@ export const BINDINGS = {
 
 // GPU recipes. `pay` is base cash before tips.
 export const GPU_TIERS = {
-  potato: { name: 'RTX 5090', vram: 0, cooler: 'fan',    pay: 3000,  color: 0xc8a165 },
-  gamer:  { name: 'H100',     vram: 1, cooler: 'fan',    pay: 27000, color: 0x29f0ff },
-  ai:     { name: 'B200',     vram: 2, cooler: 'liquid', pay: 43000, color: 0x76ff3a },
+  potato: { name: 'RTX 5090', recipeName: 'Potato 1000', vram: 0, cooler: 'fan',    pay: 3000,  color: 0xc8a165 },
+  gamer:  { name: 'H100', recipeName: 'Gamer 4090',     vram: 1, cooler: 'fan',    pay: 27000, color: 0x29f0ff },
+  ai:     { name: 'B200', recipeName: 'AI Monster 9000',     vram: 2, cooler: 'liquid', pay: 43000, color: 0x76ff3a },
 };
 
 // Orders specify a model. Dispatch assigns a boxed build to a matching order.

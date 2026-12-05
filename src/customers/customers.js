@@ -90,7 +90,7 @@ export function createCustomers(ctx) {
   const badge = document.createElement('div');
   badge.id = 'rule-badge';
   badge.className = 'card';
-  hudEl.appendChild(badge);
+  document.getElementById('hud-right').appendChild(badge);
 
   function showRule() {
     const day = ctx.state.day;
@@ -236,12 +236,28 @@ export function createCustomers(ctx) {
     }
   }
 
+  const isReady = (customer) => customer.state === 'approved' && customer.remaining > 0;
+  // Use the same matching policy for the highlighted ticket and the pickup window.
+  function nextForTier(tier) {
+    let next;
+    for (const customer of list) {
+      if (!isReady(customer) || customer.order.tier !== tier) continue;
+      if (!next || customer.patience / customer.maxPatience < next.patience / next.maxPatience) next = customer;
+    }
+    return next;
+  }
+  function dispatchOrder() {
+    const first = list.find(isReady);
+    return first && nextForTier(first.order.tier);
+  }
+
   // ---- orders HUD
   let uiTimer = 0;
   // Keyed DOM: tickets are created once (customers arrive in list order, so appending keeps
   // the order) and then only patched, so their entrance animation doesn't replay every tick.
   const tickets = new Map();
   function renderOrders() {
+    const guided = dispatchOrder();
     const live = list.filter((c) => c.state !== 'leaving');
     const keep = new Set(live.map((c) => c.id));
     for (const [id, tk] of tickets) if (!keep.has(id)) { tk.el.remove(); tickets.delete(id); }
@@ -263,11 +279,11 @@ export function createCustomers(ctx) {
       const frac = Math.max(0, c.patience / c.maxPatience);
       const low = frac < T.IMPATIENT_AT;
       const who = c.state === 'reviewing' && c.reviewedBy ? (c.reviewedBy.index === 0 ? ' (Jensen)' : ' (Intern)') : '';
-      const key = `${c.state}:${low}:${who}:${c.remaining}`;
+      const key = `${c.state}:${low}:${who}:${c.remaining}:${c === guided}`;
       if (key !== tk.key) {
         tk.key = key;
-        tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}`;
-        tk.st.textContent = STATUS_TEXT[c.state];
+        tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}${c === guided ? ' is-guided' : ''}`;
+        tk.st.textContent = c === guided ? 'GUIDED' : STATUS_TEXT[c.state];
         tk.count.textContent = c.order.quantity > 1 ? `×${c.remaining}` : '';
         tk.count.setAttribute('aria-label', `${c.remaining} remaining`);
         const detail = ctx.state.day ? `${c.order.quantity - c.remaining} / ${c.order.quantity} shipped` : c.resume.priceText;
@@ -305,6 +321,7 @@ export function createCustomers(ctx) {
 
   const api = {
     get list() { return list; },
+    get dispatchOrder() { return dispatchOrder(); },
     get rule() { return rule; },
     get spawned() { return spawned; },
     get finishedDay() {
@@ -396,14 +413,12 @@ export function createCustomers(ctx) {
     tryDeliver(item, player) {
       const tier = gpuTier(item.gpu);
       if (!tier) { ctx.toast('That card is a Frankenstein. Nobody wants it.', 'warn'); return false; }
-      const waiting = list.filter((x) => x.state === 'approved' && x.order.tier === tier);
-      if (!waiting.length) {
+      const c = nextForTier(tier);
+      if (!c) {
         const unreviewed = list.some((x) => (x.state === 'needsReview' || x.state === 'reviewing') && x.order.tier === tier);
         ctx.toast(unreviewed ? 'Approve a matching order first!' : `Nobody is waiting on a ${GPU_TIERS[tier].name}.`, 'warn');
         return false;
       }
-      // most impatient customer first
-      const c = waiting.reduce((a, b) => (b.patience / b.maxPatience < a.patience / a.maxPatience ? b : a));
       const base = c.resume.price;
       const frac = c.patience / c.maxPatience;
       const v = c.verdict;

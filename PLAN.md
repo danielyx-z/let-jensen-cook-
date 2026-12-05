@@ -26,28 +26,25 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 3. GPU assembly
 
-[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the implemented soldering task and the plan for the remaining stations.
+[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the soldering, cooling, and benchmark tasks.
 
 ```
-ETCHER: grab with empty hands = load a wafer + etch (auto, 3s) ─▶ chip ────┐
-          └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
-Board crate ─────────────────────────▶ SOLDER: complete three joints to make a bare GPU
-VRAM crate  ─────────────────────────▶ SOLDER: one joint per VRAM module (max 2)
-Fan / Liquid crate ──────────────────▶ assembly counter: + cooler
-                                       ▼
-                         BOX IT (hold Work 1.2s, needs a cooler)
-                                       ▼
-                         PICKUP window ─▶ customer pays (only if approved)
+WAFERS: collect a raw wafer and load it into ETCHER (auto, 3s)
+        Pick up the chip before it burns and starts a fire.
+SOLDER: combine chip + board, then solder each required VRAM module.
+COOLING: fit the matching fan or liquid cooler, then complete Let Jensen Cool.
+TEST GPU: run Benchmark or Bankruptcy to mark the GPU tested.
+BOX IT: hold Work to box the tested GPU.
+PICKUP: deliver the boxed GPU to a matching ready order.
 ```
-There is no wafer crate and no test bench; both were cut to keep the chain short.
 
-| Tier | Recipe | Base pay |
-|---|---|---|
-| **RTX 5090** | chip + board + fan | $3,000 |
-| **H100** | + 1 VRAM (fan) | $27,000 |
-| **B200** | + 2 VRAM + **liquid** cooling | $43,000 |
+| Recipe | Order model | Components | Base pay |
+|---|---|---|---|
+| **Potato 1000** | RTX 5090 | chip + board + basic fan | $3,000 |
+| **Gamer 4090** | H100 | chip + board + 1 VRAM + basic fan | $27,000 |
+| **AI Monster 9000** | B200 | chip + board + 2 VRAM + liquid cooler | $43,000 |
 
-Fit a fan to cards with 0–1 VRAM and liquid cooling to cards with 2 VRAM. The [manufacturing spec](docs/manufacturing-spec.md) covers workstation feedback and onboarding.
+Dispatch matches each completed recipe to its corresponding order model.
 
 ## 4. Kitchen chaos (hazards)
 
@@ -159,13 +156,14 @@ Update order each frame while playing: **players → kitchen → customers**, th
 Set `busy = true` to freeze a cook (resume reading). After acting on a key press, call `ctx.input.consume(code)` so later systems in the same frame don't also react to it.
 
 ### Item
-`{ id, kind, gpu, mesh }`. Kinds include `wafer` (only inside an etcher), `chip`, `burnt`, `board`, `vram`, `fan`, `liquid`, `gpu`, and `extinguisher`.
-`gpu = { vram:0..2, cooler:null|'fan'|'liquid', boxed }` (a leftover `tested` flag is always false now). Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
+`{ id, kind, gpu, mesh }`. Kinds: `wafer` `chip burnt board vram fan liquid gpu extinguisher` (a tool, never combines).
+`gpu = { vram:0..2, cooler:null|'fan'|'liquid', cooled, tested, boxed }`. Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, target, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwTarget(player)`, `throwItem(player)`, `squash(obj)`.
-Station extras: `fire, dir, beltT, label, statusLabel, anim`. Defs may add an `animate(st, dt, t)` hook. `interactionPrompt(ctx, player)` describes the focused action for the HUD.
+plus `updateGuidance(dt)` (called after the customer update to synchronize the guide with Dispatch),
+`entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, target, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwTarget(player)`, `throwItem(player)`, `squash(obj)`.
+Station extras: `fire, dir, beltT, label, statusLabel, anim`; defs may add an `animate(st, dt, t)` hook.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
 
 ### Customers API (lane 2 provides; the kitchen calls it)
@@ -175,6 +173,7 @@ createCustomers(ctx) -> {
   tryDeliver(item, player) -> bool,  // boxed GPU at PICKUP; true = accepted (kitchen disposes the item)
   openReview(player),                 // grab pressed at a RESUMES desk
   list,                               // current customers (read-only for others)
+  dispatchOrder,                      // actionable order highlighted in Dispatch, or undefined
   rule, spawned, finishedDay,          // current rules, spawn count, and whether the campaign queue is cleared
 }
 ```

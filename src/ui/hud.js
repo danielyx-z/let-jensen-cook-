@@ -33,19 +33,11 @@ const operatorPanels = operatorNames.map((name) => `
   </section>`).join('');
 
 const guideSteps = [
-  ['wafer', 'Etch', 'Start at an Etcher. Take the chip when it’s ready.'],
+  ['wafer', 'Etch', 'Take a wafer from WAFERS and load it into ETCHER. Grab the chip when ready.'],
   ['board', 'Solder', 'Load a board and chip. Press Work, then release heat in the green band on each pad.'],
-  ['fan', 'Cool', 'Fit the cooler shown on the order.'],
-  ['gpu', 'Box', 'Set the card at Packing. Hold Work until boxed.'],
+  ['fan', 'Cool', 'Fit the matching cooler. At COOLING, press Work and tap to reach 65°C.'],
+  ['gpu', 'Test + box', 'At TEST GPU, activate five healthy cores. At BOX IT, hold Work to pack the card.'],
   ['boxed', 'Ship', 'Take the box to Pickup for an approved buyer.'],
-];
-const coaching = [
-  ['wafer', 'Face an Etcher on the left and press Grab with empty hands.'],
-  ['chip', 'Wait for Chip ready, then press Grab before it overheats.'],
-  ['board', 'Load the chip and a board at Solder. Press Work, then heat and release each pad in the green band.'],
-  ['fan', 'Take a fan from Fans and fit it to the bare GPU.'],
-  ['gpu', 'Take the cooled card to Packing. Place it, then hold Work.'],
-  ['boxed', 'Take the boxed RTX 5090 to Pickup and press Grab.'],
 ];
 
 function setReadout(element, value) {
@@ -66,9 +58,6 @@ export function createHud(ctx) {
     </div>
     <div id="toasts" aria-live="polite"></div>
     <div id="operator-dock" aria-label="Operator status">${operatorPanels}</div>
-    <aside id="build-coach" class="card" hidden><span data-coach-icon></span>
-      <div><strong>Build your first RTX 5090</strong><p data-coach-text aria-live="polite"></p></div>
-    </aside>
   `);
   const $ = (id) => document.getElementById(id);
   const elTime = $('h-time'), elTimer = $('h-timer'), elCash = $('h-cash'), elRep = $('h-rep'), elStars = $('h-stars');
@@ -84,34 +73,6 @@ export function createHud(ctx) {
     key: panel.querySelector('[data-key]'),
     action: panel.querySelector('[data-action]'),
   }));
-  const coach = $('build-coach');
-  const coachIcon = coach.querySelector('[data-coach-icon]');
-  const coachText = coach.querySelector('[data-coach-text]');
-  let coachStep = -1;
-  function setCoach(step) {
-    coachStep = step;
-    coach.hidden = step < 0 || step >= coaching.length;
-    if (!coach.hidden) {
-      const [icon, text] = coaching[step];
-      coachIcon.innerHTML = itemIcon(icon);
-      coachText.textContent = text;
-    }
-  }
-  function advanceCoach(step) {
-    if (coachStep >= 0 && coachStep < step) setCoach(step);
-  }
-  bus.on('station:start', () => advanceCoach(1));
-  bus.on('item:pickup', ({ item }) => { if (item.kind === 'chip') advanceCoach(2); });
-  bus.on('item:combine', ({ item }) => {
-    if (item.gpu?.vram !== 0) return;
-    if (!item.gpu.cooler) advanceCoach(3);
-    else if (item.gpu.cooler === 'fan') advanceCoach(4);
-  });
-  bus.on('station:done', ({ item }) => {
-    if (item.gpu?.boxed && item.gpu.vram === 0) advanceCoach(5);
-  });
-  bus.on('order:delivered', ({ tier }) => { if (tier === 'potato') advanceCoach(6); });
-
   // ---- shift notifications
   bus.on('toast', ({ text, kind = 'info' }) => {
     const d = document.createElement('div');
@@ -171,7 +132,7 @@ export function createHud(ctx) {
           <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
         <div class="guide-recipes">${Object.entries(GPU_TIERS).map(([tier, recipe]) => `
           <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
-            <h2>${recipe.name}</h2>${recipeParts(tier)}
+            <h2>${recipe.recipeName} · ${recipe.name}</h2>${recipeParts(tier)}
           </section>`).join('')}</div>
         <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
         <div class="actions">
@@ -251,7 +212,6 @@ export function createHud(ctx) {
     overlay.innerHTML = '';
     dock.dataset.mode = mode;
     hud.dataset.mode = mode;
-    setCoach(state.dayNumber === 1 ? 0 : -1);
   });
   bus.on('intro:start', () => {
     overlay.innerHTML = `

@@ -8,7 +8,8 @@ export function interactionPrompt(ctx, player) {
   const held = player.item;
   const tool = held?.kind === 'extinguisher';
   const fire = tool && ctx.kitchen.hazards.target(player);
-  if (player.busy) return { detail: ctx.kitchen.solder.isActive(player) ? 'Soldering' : 'Buyer screening' };
+  if (player.busy) return { detail: ctx.kitchen.solder.isActive(player) ? 'Soldering'
+    : ctx.kitchen.manufacturing.isActive(player) ? 'Running diagnostics' : 'Buyer screening' };
   if (fire) return { detail: stationStatus(fire), key: 'work', action: 'Hold to extinguish' };
   if (!st) {
     if (tool) return { detail: 'Aisle', action: 'Face a burning station' };
@@ -27,9 +28,9 @@ export function interactionPrompt(ctx, player) {
   if (st.fire) return hint('Get the extinguisher');
   if (st.type === 'etcher') {
     if (item?.kind === 'wafer') return hint('Wait for the chip');
-    if (held) return hint('Free your hands first');
+    if (held) return held.kind === 'wafer' && !item ? grab('Load wafer and etch') : hint(st.def.reject());
     if (item) return grab(item.kind === 'burnt' ? 'Take scrap to Trash' : 'Take chip');
-    return grab('Start etching a wafer');
+    return hint('Collect a raw wafer from WAFERS');
   }
   if (st.type === 'delivery') {
     if (isBoxed(held)) return grab('Ship boxed GPU');
@@ -45,19 +46,28 @@ export function interactionPrompt(ctx, player) {
     }
     if (held && acceptsSolderPart(st, held)) return grab(`Load ${describeItem(held)}`);
   }
+  if (st.manufacturingTask) return hint('Station in use');
+  if (!held && st.type === 'cooling' && item?.gpu.cooler && !item.gpu.cooled) {
+    return { detail, key: 'work', action: 'Start Let Jensen Cool' };
+  }
+  if (!held && st.type === 'test' && item?.gpu.cooled && !item.gpu.tested) {
+    return { detail, key: 'work', action: 'Start Benchmark or Bankruptcy' };
+  }
   if (canBox(st, player)) return { detail, key: 'work', action: 'Hold to box GPU' };
   if (st.type === 'pack' && item && held && !item.gpu.boxed) return hint('Free your hands to box');
   if (!held) {
     if (item) return grab(`Take ${describeItem(item)}`);
     if (st.def.dispense) return grab(`Take ${ITEM_NAMES[st.def.dispense]}`);
     if (st.type === 'solder') return hint('Bring a board and chip');
-    if (st.type === 'pack') return hint('Bring a cooled GPU');
+    if (st.type === 'pack') return hint('Bring a tested GPU');
+    if (st.type === 'test') return hint('Bring a cooled GPU');
+    if (st.type === 'cooling') return hint('Bring a GPU and its cooler');
     return hint('Empty surface');
   }
   if (st.def.dispense === held.kind) return grab(`Return ${ITEM_NAMES[held.kind]}`);
   if (!item) {
     if (st.def.accepts?.(held, st, ctx)) return grab(`Place ${describeItem(held)}`);
-    return hint(st.type === 'pack' ? 'Bring a cooled GPU' : 'Use a work surface');
+    return hint(st.def.reject?.(st, held) ?? 'Use a work surface');
   }
   if (canCombine(item, held, st) || canCombine(held, item, st)) {
     const component = held.kind === 'gpu' ? item.kind : held.kind;
@@ -101,6 +111,10 @@ export function interactGrab(ctx, player, st) {
     else ctx.toast('Hold Work to spray!', 'info');
     return;
   }
+  if (st.manufacturingTask) {
+    ctx.toast('This station is in use.', 'info');
+    return;
+  }
   if (st.def.onGrab?.(st, player, ctx)) return;
 
   // empty hands: take what's on the station, or take from a crate
@@ -122,12 +136,14 @@ export function interactGrab(ctx, player, st) {
   if (!st.item) {
     if (st.def.accepts?.(held, st, ctx)) {
       player.item = null;
-      kitchen.placeItem(st, held);
+      kitchen.placeItem(st, held, player);
       bus.emit('item:place', { player, station: st, item: held });
     } else if (st.def.dispense === held.kind) {
       // return a part to its own crate
       player.item = null;
       disposeItem(held);
+    } else if (st.def.reject) {
+      ctx.toast(st.def.reject(st, held), 'warn');
     }
     return;
   }
@@ -142,6 +158,8 @@ export function interactGrab(ctx, player, st) {
     player.item = null;
     kitchen.placeItem(st, held);
     bus.emit('item:combine', { player, station: st, item: held });
+  } else if (st.def.reject) {
+    ctx.toast(st.def.reject(st, held), 'warn');
   }
 }
 

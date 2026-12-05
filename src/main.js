@@ -302,6 +302,7 @@ function frame(now) {
     for (const p of ctx.players) p.update(dt);
     ctx.kitchen.update(dt);
     ctx.customers.update(dt);
+    ctx.kitchen.updateGuidance(dt);
     if (state.timeLeft <= 0) { state.timeLeft = 0; endShift(); }
     else if (ctx.customers.finishedDay) endShift();
   }

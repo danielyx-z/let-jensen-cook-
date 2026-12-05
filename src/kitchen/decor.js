@@ -57,7 +57,8 @@ function batchScenery(root) {
   const transform = new THREE.Matrix4();
   root.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material.transparent || Array.isArray(mesh.material)) return;
-    const key = `${mesh.material.id}/${mesh.castShadow}/${mesh.receiveShadow}`;
+    const indexed = mesh.geometry.index !== null;
+    const key = `${mesh.material.id}/${mesh.castShadow}/${mesh.receiveShadow}/${indexed}`;
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key).push(mesh);
   });

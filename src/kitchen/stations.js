@@ -5,6 +5,8 @@
 //   label      floating sign text (null = none). Adjacent stations of the same char share ONE label.
 //   dispense   item kind handed out when grabbed with empty hands (crates, extinguisher rack)
 //   accepts(item, st, ctx) -> bool   may this item be put down here? (default: false)
+//   onPlace(st, player, ctx)        called after placing an item, including belt transfers
+//   reject(st, held) -> string      feedback when a placement or combine fails
 //   onGrab(st, player, ctx) -> bool  custom grab; return true if handled
 //   onWork(st, player, dt, ctx)      called every frame while "work" is held facing it
 //   update(st, dt, ctx)              called every frame during a shift (skipped while the station burns)
@@ -13,7 +15,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
-import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier } from './items.js';
+import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, recipeForVram } from './items.js';
 
 import { stageSolderPart, takeSolderPart } from './solder.js';
 import { holdItem } from './interact.js';
@@ -23,6 +25,24 @@ const any = () => true;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 const crate = (kind, label, color, tag) => ({ type: 'crate', dispense: kind, label, color, tag });
+const acceptsGpu = (it) => it.kind === 'gpu' && !it.gpu.boxed;
+
+function finishGpu(st, ctx, flag, dt, duration, color) {
+  st.progress += dt / duration;
+  st.bar.set(st.progress, color);
+  if (st.progress < 1) return;
+  const item = st.item;
+  item.gpu[flag] = true;
+  refreshItemMesh(item);
+  st.progress = 0;
+  st.bar.set(-1);
+  ctx.bus.emit('station:done', { station: st, item });
+}
+
+function warnOnce(st, ctx, message) {
+  if (!st.warned) ctx.toast(message, 'warn');
+  st.warned = true;
+}
 
 // ---------- conveyor behaviour ----------
 function beltUpdate(st, dt, ctx) {
@@ -36,7 +56,7 @@ function beltUpdate(st, dt, ctx) {
   if (st.beltT < 1) return;
 
   const next = kitchen.stationAt(st.gx + st.dir.x, st.gz + st.dir.z);
-  if (!next || next.fire) return; // belt end: item waits at the edge
+  if (!next || next.fire || next.manufacturingTask) return; // belt end: item waits at the edge
   if (next.type === 'solder') {
     if (!stageSolderPart(next, it, kitchen)) return;
     kitchen.takeItem(st);
@@ -71,7 +91,7 @@ export const STATION_DEFS = {
   S: {
     type: 'solder', label: 'SOLDER', color: 0xff9f1c, tag: '#ffd23f',
     onGrab(st, player, ctx) {
-      if (st.solderTask) return true;
+      if (st.solderTask) { ctx.toast('This fixture is soldering. Use another SOLDER station.', 'info'); return true; }
       if (player.item) {
         if ((player.item.kind === 'fan' || player.item.kind === 'liquid') && !st.solderPart
           && st.item && combine(st.item, player.item, st)) {
@@ -84,6 +104,10 @@ export const STATION_DEFS = {
           const item = player.item;
           player.item = null;
           ctx.bus.emit('item:place', { player, station: st, item });
+          if (st.solderPart) ctx.toast('Parts ready. Press Work at SOLDER.', 'info');
+        } else {
+          ctx.toast(st.solderPart ? 'Start soldering the parts already in this fixture.'
+            : 'Load a board and chip, or a bare GPU and VRAM.', 'warn');
         }
         return true;
       }
@@ -95,27 +119,43 @@ export const STATION_DEFS = {
       return false;
     },
     onWork(st, player, dt, ctx) {
-      if (ctx.input.wasPressed(player.bindings.work)) ctx.kitchen.solder.start(st, player);
+      if (!ctx.input.wasPressed(player.bindings.work)) return;
+      if (!st.solderPart) {
+        const missing = { board: 'a GPU chip', chip: 'a circuit board', gpu: 'a VRAM module', vram: 'a bare GPU' };
+        const part = missing[st.item?.kind];
+        ctx.toast(part ? `Load ${part} before soldering.` : 'Load a circuit board and GPU chip first.', 'warn');
+        return;
+      }
+      ctx.kitchen.solder.start(st, player);
     },
     animate(st, dt, t) { st.anim.tip.material = Math.sin(t * 9 + st.gx) > 0 ? neon(0xff9f1c, 3) : neon(0xff5a1a, 2); },
   },
 
+  W: crate('wafer', 'WAFERS', 0x8a7fd6, '#8fd0ff'),
   B: crate('board', 'BOARDS', 0x35c46a, '#35c46a'),
   V: crate('vram', 'VRAM', 0xff4fa3, '#ff4fa3'),
-  F: crate('fan', 'FANS', 0x9aa0aa, '#fff4dc'),
+  F: crate('fan', 'BASIC FANS', 0x9aa0aa, '#fff4dc'),
   L: crate('liquid', 'LIQUID', 0x2f6bff, '#8fd0ff'),
+  L: crate('liquid', 'LIQUID COOLERS', 0x2f6bff, '#8fd0ff'),
   K: { type: 'extinguisher', label: 'EXTINGUISHER', dispense: 'extinguisher', color: 0xff3030, tag: '#ff5a36' },
 
   '>': belt(1, 0), '<': belt(-1, 0), '^': belt(0, -1), v: belt(0, 1),
 
   E: {
     type: 'etcher', label: 'ETCHER', color: 0x8a7fd6, tag: '#ff4fa3',
-    accepts: () => false,
+    accepts: (it) => it.kind === 'wafer',
+    reject: () => 'Load a raw wafer into the ETCHER.',
     onGrab(st, player, ctx) {
+      if (st.item?.kind === 'wafer') {
+        ctx.toast('Wafer is etching. Grab the chip when it is ready.', 'info');
+        return true;
+      }
       if (st.item || player.item) return false;
-      ctx.kitchen.placeItem(st, createItem('wafer'));
-      ctx.bus.emit('station:start', { station: st, player });
+      ctx.toast('Bring a raw wafer from the WAFERS crate.', 'info');
       return true;
+    },
+    onPlace(st, player, ctx) {
+      ctx.bus.emit('station:start', { station: st, player });
     },
     update(st, dt, ctx) {
       const it = st.item;
@@ -163,25 +203,65 @@ export const STATION_DEFS = {
     },
   },
 
+  Q: {
+    type: 'cooling', label: 'COOLING', color: 0x29b6ff, tag: '#8fd0ff',
+    accepts: (it) => acceptsGpu(it) || it.kind === 'fan' || it.kind === 'liquid',
+    onWork(st, player, dt, ctx) {
+      if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask || player.item) return;
+      if (!gpuTier(st.item?.gpu)) {
+        ctx.toast('Load a GPU and attach its matching cooler first.', 'warn');
+      } else if (!st.item.gpu.cooled) {
+        ctx.kitchen.manufacturing.start(st, player);
+      }
+    },
+    reject(st, held) {
+      const gpu = [st.item, held].find((it) => it?.kind === 'gpu')?.gpu;
+      if (gpu?.cooler) return 'This GPU already has a cooler.';
+      if (!gpu) return 'Bring an assembled GPU and its cooler.';
+      return recipeForVram(gpu.vram)?.[1].cooler === 'liquid'
+        ? 'A GPU with 2 VRAM needs a liquid cooler.'
+        : 'A GPU with 0 or 1 VRAM needs a basic fan.';
+    },
+  },
+
+  T: {
+    type: 'test', label: 'TEST GPU', color: 0x35c46a, tag: '#35c46a',
+    accepts: acceptsGpu,
+    reject: () => 'Put the cooled GPU on the test bench.',
+    onWork(st, player, dt, ctx) {
+      if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask || player.item) return;
+      const it = st.item;
+      if (!it?.gpu.cooled || !gpuTier(it.gpu)) {
+        ctx.toast('Finish cooling the GPU to 65°C first.', 'warn');
+        return;
+      }
+      if (!it.gpu.tested) ctx.kitchen.manufacturing.start(st, player);
+    },
+  },
+
   P: {
-    type: 'pack', label: 'PACKING', color: 0xd9a866, tag: '#fff4dc',
-    accepts: (it) => it.kind === 'gpu' && !!gpuTier(it.gpu),
+    type: 'pack', label: 'BOX IT', color: 0xd9a866, tag: '#fff4dc',
+    accepts: (it) => acceptsGpu(it) && !!gpuTier(it.gpu),
+    reject: () => 'Bring a tested GPU to box.',
     onWork(st, player, dt, ctx) {
       const it = st.item;
+      if (!it) {
+        if (ctx.input.wasPressed(player.bindings.work)) ctx.toast('Place a tested GPU on BOX IT first.', 'warn');
+        return;
+      }
+      if (it.gpu.boxed) return;
+      if (!it.gpu.tested || !gpuTier(it.gpu)) {
+        warnOnce(st, ctx, 'Run the GPU through TEST GPU before boxing.');
+        return;
+      }
       if (!canBox(st, player) || st.workedThisFrame) return;
       st.workedThisFrame = true;
-      st.progress += dt / CONFIG.PACK_TIME;
-      st.bar.set(st.progress, 0xffd166);
       st.working = 0.15;
-      if (st.progress >= 1) {
-        it.gpu.boxed = true; refreshItemMesh(it);
-        st.progress = 0; st.bar.set(1, 0x86e2c6);
-        ctx.bus.emit('station:done', { station: st, item: it });
-      }
+      finishGpu(st, ctx, 'boxed', dt, CONFIG.PACK_TIME, 0xffd166);
     },
     update(st, dt) {
       st.workedThisFrame = false;
-      if (st.item) st.bar.set(st.item.gpu.boxed ? 1 : st.progress, st.item.gpu.boxed ? 0x86e2c6 : 0xffd166);
+      if (st.item?.gpu.tested) st.bar.set(st.item.gpu.boxed ? 1 : st.progress, st.item.gpu.boxed ? 0x86e2c6 : 0xffd166);
       st.working = Math.max(0, (st.working ?? 0) - dt);
     },
     animate(st, dt, t) {
@@ -211,8 +291,10 @@ export const STATION_DEFS = {
   D: {
     type: 'delivery', label: 'PICKUP', color: C.neonGreen, tag: '#35c46a',
     onGrab(st, player, ctx) {
-      if (!player.item) return true;
-      if (!isBoxed(player.item)) { ctx.toast('Box it before you ship it!', 'warn'); return true; }
+      if (!isBoxed(player.item) || !player.item.gpu.tested) {
+        ctx.toast('Bring a tested, boxed GPU to PICKUP.', 'warn');
+        return true;
+      }
       if (ctx.customers.tryDeliver(player.item, player)) {
         disposeItem(player.item);
         player.item = null;
@@ -238,7 +320,7 @@ export function isOverheating(st) {
 
 export function canBox(st, player) {
   return st?.type === 'pack' && !st.fire && !player.item && st.item?.kind === 'gpu'
-    && !st.item.gpu.boxed && !!gpuTier(st.item.gpu);
+    && st.item.gpu.tested && !st.item.gpu.boxed && !!gpuTier(st.item.gpu);
 }
 
 export function stationStatus(st) {
@@ -254,6 +336,7 @@ export function stationStatus(st) {
   }
   if (st.type === 'pack' && st.item) {
     if (st.item.gpu.boxed) return 'Boxed';
+    if (!st.item.gpu.tested) return 'Needs testing';
     if (st.working > 0) return 'Boxing';
     return st.progress > 0 ? 'Boxing paused' : 'Ready to box';
   }
@@ -435,6 +518,16 @@ export function buildStation(def, ch) {
       tape.children[0].rotation.x = Math.PI / 2;
       mesh.add(tape);
       anim.tape = tape;
+      break;
+    }
+    case 'cooling':
+    case 'test': {
+      mesh.add(at(box(T * 0.88, 0.03, T * 0.88, color), 0, H + 0.015, 0));
+      mesh.add(at(box(T * 0.65, 0.025, T * 0.48, 0x3a3654), 0, H + 0.035, 0.02));
+      if (def.type === 'test') {
+        mesh.add(at(box(0.5, 0.28, 0.09, 0x1c1a2e), 0, H + 0.17, -0.36));
+        mesh.add(at(box(0.38, 0.16, 0.02, color), 0, H + 0.17, -0.31));
+      }
       break;
     }
     case 'trash': {
