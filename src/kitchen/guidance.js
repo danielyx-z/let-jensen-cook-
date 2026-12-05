@@ -116,7 +116,7 @@ function stationHint(player, st, recipe) {
     return press(`Place ${names[held.kind]}`);
   }
   if (held && st.def.reject) return st.def.reject(st, held);
-  if (st.type === 'resume') return press('Review a customer');
+  if (st.type === 'resume') return press('Review a customer to open a recipe');
   if (st.type === 'etcher') return 'Bring a raw wafer';
   if (st.type === 'solder') return 'Bring a GPU chip and circuit board';
   if (st.type === 'cooling') return 'Bring a GPU and its cooler';
@@ -154,17 +154,6 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
   document.querySelector('#hud').append(panel);
   const [heading, ingredients, steps, next, bar] = panel.children;
 
-  const views = document.createElement('div');
-  views.className = 'factory-hints';
-  document.querySelector('#hud').append(views);
-  const hints = [0, 1].map((i) => {
-    const hint = document.createElement('div');
-    hint.className = 'factory-hint card';
-    hint.dataset.player = i + 1;
-    views.append(hint);
-    return hint;
-  });
-
   const available = stations.filter(({ gx, gz }) =>
     [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !isSolid(gx + dx, gz + dz)));
   const arrow = makeArrow();
@@ -180,28 +169,21 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
     order = null;
     deliveredFor = 0;
     panel.hidden = true;
-    views.hidden = true;
     arrow.visible = false;
   }
   ctx.bus.on('shift:end', reset);
 
   return {
     reset,
+    stationHint(player) {
+      return player.target ? stationHint(player, player.target, GPU_TIERS[order?.order.tier]) : '';
+    },
     update(dt, clock) {
       deliveredFor = Math.max(0, deliveredFor - dt);
       if (!deliveredFor && order?.state !== 'approved') {
         order = ctx.customers.list.find((customer) => customer.state === 'approved');
       }
       const recipe = GPU_TIERS[order?.order.tier];
-      views.hidden = false;
-      views.dataset.split = ctx.players.length === 2;
-      for (const [i, hint] of hints.entries()) {
-        const player = ctx.players[i];
-        let text = player?.target ? stationHint(player, player.target, recipe) : '';
-        if (text && ctx.players.length === 2) text = `P${i + 1} · ${text}`;
-        if (hint.textContent !== text) hint.textContent = text;
-        hint.hidden = !text;
-      }
       panel.hidden = !recipe;
       arrow.visible = false;
       if (!recipe) return;
@@ -216,7 +198,8 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       if (renderedRecipe !== recipe || renderedStep !== guide.step) {
         heading.textContent = recipe.name;
         heading.style.borderColor = `#${recipe.color.toString(16).padStart(6, '0')}`;
-        const labels = ['Collect raw wafer', 'Etch GPU chip', 'Assemble chip + board', `Attach ${names[recipe.cooler]}`, 'Test + box GPU', 'Deliver at PICKUP'];
+        const assembly = recipe.vram ? 'Assemble chip, board + VRAM' : 'Assemble chip + board';
+        const labels = ['Collect raw wafer', 'Etch GPU chip', assembly, `Attach ${names[recipe.cooler]}`, 'Test + box GPU', 'Deliver at PICKUP'];
         steps.innerHTML = labels.map((label, i) => {
           const status = i < guide.step ? 'done' : i === guide.step ? 'current' : 'upcoming';
           return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}><span class="recipe-mark">${status === 'done' ? check : ''}</span>${label}</li>`;

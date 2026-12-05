@@ -48,31 +48,24 @@ export function disposeTree(obj) {
   obj.removeFromParent();
 }
 
-/**
- * Billboard "sticker tag" label (canvas texture generated in code): flat card-ink fill,
- * thick dark-ink border, rounded corners, dark-ink text. `color` is the FILL colour
- * (default paper); pass a light colour for best contrast. `ink` overrides text/border.
- */
-export function makeLabel(text, { color = '#fff4dc', ink = '#1c1a2e', height = 0.28 } = {}) {
+/** Billboard equipment label with a high-contrast face and a color-coded edge. */
+export function makeLabel(text, { color = '#fff4dc', ink = '#f1f6f6', height = 0.28 } = {}) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
   const draw = () => {
-    const font = '800 44px "Lilita One", "Baloo 2", system-ui, sans-serif';
+    const font = '650 42px system-ui, sans-serif';
     g.font = font;
-    const pad = 26, border = 7, h = 72;
+    const pad = 24, h = 70;
     const w = Math.ceil(g.measureText(text).width) + pad * 2;
     c.width = w + 8; c.height = h + 8;
     g.font = font;
-    g.fillStyle = 'rgba(28,26,46,0.55)';                       // offset ink shadow
-    g.beginPath(); g.roundRect(6, 9, w - 4, h - 6, 18); g.fill();
+    g.fillStyle = '#101c24';
+    g.beginPath(); g.roundRect(4, 4, w, h, 8); g.fill();
     g.fillStyle = color;
-    g.strokeStyle = ink; g.lineWidth = border;
-    g.beginPath(); g.roundRect(4, 4, w - 4, h - 8, 18); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.35)';                    // printed sheen
-    g.beginPath(); g.roundRect(12, 11, w - 20, 8, 4); g.fill();
+    g.fillRect(9, 16, 4, h - 24);
     g.fillStyle = ink;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, 4 + (w - 4) / 2, 4 + (h - 8) / 2 + 3);
@@ -81,8 +74,6 @@ export function makeLabel(text, { color = '#fff4dc', ink = '#1c1a2e', height = 0
     s.scale.set((height * c.width) / c.height, height, 1);
   };
   draw();
-  // redraw once the UI webfont is in (if it isn't yet)
-  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(draw).catch(() => {});
   return s;
 }
 

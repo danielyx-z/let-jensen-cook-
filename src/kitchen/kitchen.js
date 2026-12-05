@@ -286,6 +286,7 @@ export function createKitchen(ctx) {
     findStations: (type) => stations.filter((s) => s.type === type),
     // lane 3 extras
     particles, hazards, throwItem, squash,
+    stationHint: guidance.stationHint,
 
     update(dt) {
       clock += dt;
@@ -310,7 +311,6 @@ export function createKitchen(ctx) {
       tickFlights(dt);
       tickSquash(dt);
       particles.update(dt);
-      decor.update(dt);
       guidance.update(dt, clock);
     },
 

@@ -157,7 +157,8 @@ Set `busy = true` to freeze a cook (resume reading). After acting on a key press
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,
-plus `entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
+plus `stationHint(player)` (contextual action text for the operator HUD, or an empty string),
+`entryPath(spot)` / `exitPath(spot)` (customer waypoints through the lounge doors), `hazards` (`ignite, extinguish, spray, reverseBelts, fires, reversed`), `particles.emit(preset, x, y, z, opts)`, `throwItem(player)`, `squash(obj)`.
 Station extras: `fire, dir, beltT, label, anim`; defs may add an `animate(st, dt, t)` hook.
 `queueSpots` are outside the back counter. Customers stand there **facing +z**.
 

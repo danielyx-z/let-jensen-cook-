@@ -232,7 +232,7 @@ function buildGpu(g, gpu) {
   }
   const recipe = recipeForVram(gpu.vram)?.[1];
   if (recipe) {
-    const cooler = recipe.cooler === 'fan' ? 'Fan' : 'Liquid';
+    const cooler = { fan: 'Fan', liquid: 'Liquid' }[gpu.cooler] ?? 'Cooler';
     const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
     g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
     if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : '□ Test GPU'), 0, 0.69, 0));

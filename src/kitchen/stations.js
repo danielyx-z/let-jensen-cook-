@@ -296,7 +296,7 @@ export function buildStation(def, ch) {
   const mesh = group(
     at(box(T * 0.96, H - 0.16, T * 0.96, C.counter), 0, (H - 0.16) / 2 + 0.08, 0),
     at(box(T * 0.9, 0.08, T * 0.9, 0x1c1a2e), 0, 0.04, 0),                    // kick plate
-    at(box(T * 0.7, 0.05, 0.02, 0xd93d1c), 0, H * 0.55, T * 0.485),           // front panel seam
+    at(box(T * 0.7, 0.05, 0.02, 0x334c58), 0, H * 0.55, T * 0.485),           // front panel seam
     at(box(T * 1.01, 0.03, T * 1.01, 0x1c1a2e), 0, H - 0.095, 0),             // ink edge under the top
     at(box(T, 0.08, T, C.counterTop, { rough: 0.55 }), 0, H - 0.04, 0),
   );
