@@ -8,7 +8,7 @@ import { GPU_TIERS } from '../core/config.js';
 let nextId = 1;
 
 export const ITEM_NAMES = {
-  wafer: 'Wafer', chip: 'Chip', burnt: 'Burnt chip', board: 'Board', vram: 'VRAM',
+  wafer: 'Wafer', chip: 'Chip', burnt: 'Burnt chip', board: 'Board', vram: 'RAM kit',
   fan: 'Fan', liquid: 'Liquid cooler', extinguisher: 'Extinguisher',
 };
 
@@ -57,7 +57,7 @@ export function combine(base, add, station) {
     base.kind = 'gpu';
     base.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
   } else if (add.kind === 'vram') {
-    base.gpu.vram++;
+    base.gpu.vram += add.modules ?? 1;
   } else {
     base.gpu.cooler = add.kind;
   }
@@ -70,7 +70,7 @@ export function canCombine(base, add, station) {
   const atSolder = station?.type === 'solder';
   if (atSolder && ((base.kind === 'board' && add.kind === 'chip') || (base.kind === 'chip' && add.kind === 'board'))) return true;
   if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested || base.gpu.cooler) return false;
-  if (atSolder && add.kind === 'vram' && base.gpu.vram < 2) return true;
+  if (atSolder && add.kind === 'vram' && Number.isInteger(add.modules ?? 1) && (add.modules ?? 1) >= 1 && base.gpu.vram + (add.modules ?? 1) <= 2) return true;
   return (add.kind === 'fan' || add.kind === 'liquid') && !!gpuTier({ vram: base.gpu.vram, cooler: add.kind });
 }
 

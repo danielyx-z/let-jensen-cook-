@@ -34,7 +34,7 @@ const operatorPanels = operatorNames.map((name) => `
   </section>`).join('');
 
 const guideSteps = [
-  ['wafer', 'Etch', 'Take a wafer from WAFERS and load it into ETCHER. Grab the chip when ready.'],
+  ['wafer', 'Etch', 'Press Grab at an empty ETCHER to start. Wafers are included. Grab the chip when ready.'],
   ['board', 'Solder', 'Load a board and chip. Press Work, then release heat in the green band on each pad.'],
   ['fan', 'Cool', 'Fit the matching cooler. At COOLING, press Work and tap to reach 65°C.'],
   ['gpu', 'Test + box', 'At TEST GPU, activate five healthy cores. At BOX IT, hold Work to pack the card.'],
@@ -221,7 +221,7 @@ export function createHud(ctx) {
   bus.on('lesson:show', ({ day, recipe }) => {
     const name = recipe ? GPU_TIERS[recipe].name : day.title;
     const detail = recipe
-      ? `Solder ${GPU_TIERS[recipe].vram} VRAM before fitting the ${GPU_TIERS[recipe].cooler === 'liquid' ? 'liquid cooler' : 'fan'}.`
+      ? `Use one RAM kit. Choose ${GPU_TIERS[recipe].vram} module${GPU_TIERS[recipe].vram === 1 ? '' : 's'} with Left / Right, then solder once before fitting the ${GPU_TIERS[recipe].cooler === 'liquid' ? 'liquid cooler' : 'fan'}.`
       : day.intro;
     overlay.innerHTML = `
       <main class="console production-guide" aria-labelledby="lesson-title">

@@ -50,6 +50,7 @@ export function createSolderTasks(ctx) {
     const kitchen = ctx.kitchen;
     const part = takeSolderPart(station);
     const first = station.item;
+    if (task.memory) (first.kind === 'vram' ? first : part).modules = task.memoryCount;
     let result = combine(first, part, station);
     if (result) {
       disposeItem(part);
@@ -85,12 +86,15 @@ export function createSolderTasks(ctx) {
       const memory = [station.item.kind, station.solderPart.kind].includes('vram');
       const count = memory ? 1 : 3;
       const keys = player.bindings;
-      const padKeys = memory ? '' : `<span><kbd>${keyLabel(keys.left)}</kbd> <kbd>${keyLabel(keys.right)}</kbd> Select pad</span>`;
+      const gpu = station.item.gpu ?? station.solderPart.gpu;
+      const maxMemory = memory ? 2 - gpu.vram : 0;
+      const padKeys = memory ? `<span><kbd>${keyLabel(keys.left)}</kbd> <kbd>${keyLabel(keys.right)}</kbd> RAM amount</span>` : `<span><kbd>${keyLabel(keys.left)}</kbd> <kbd>${keyLabel(keys.right)}</kbd> Select pad</span>`;
       const panel = document.createElement('section');
       panel.className = 'solder-panel card';
       panel.dataset.operator = player.index;
       panel.innerHTML = `
-        <header><strong>${memory ? 'Solder VRAM' : 'Solder GPU die'}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Intern'}</span></header>
+        <header><strong>${memory ? 'Install RAM kit' : 'Solder GPU die'}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Elon'}</span></header>
+        ${memory ? `<p class="memory-selection">Install <strong data-memory-count>1</strong> module<span data-memory-model></span> · one pass</p>` : ''}
         <div class="solder-pads">${Array.from({ length: count }, (_, i) => `<span class="solder-pad">${i + 1}</span>`).join('')}</div>
         <div class="solder-gauge" role="img" aria-label="Heat gauge with a green target band"><i></i></div>
         <p class="solder-feedback" aria-live="polite">Release in the green band.</p>
@@ -99,8 +103,10 @@ export function createSolderTasks(ctx) {
       const task = {
         station, player, panel, pads: [...panel.querySelectorAll('.solder-pad')],
         meter: panel.querySelector('.solder-gauge i'), feedback: panel.querySelector('.solder-feedback'),
+        memory, memoryCount: 1, maxMemory,
         done: Array(count).fill(false), index: 0, heat: 0, cooldown: 0, heating: false, ready: false,
       };
+      if (memory) task.panel.querySelector('[data-memory-model]').textContent = gpu.vram === 0 ? ' · H100' : ' · B200';
       task.pads[0].classList.add('selected');
       active.set(player, task);
       station.solderTask = task;
@@ -118,6 +124,15 @@ export function createSolderTasks(ctx) {
           continue;
         }
         const down = input.isDown(keys.work);
+        if (task.memory && !down && !task.heating) {
+          const direction = Number(input.wasPressed(keys.right)) - Number(input.wasPressed(keys.left));
+          if (direction) {
+            task.memoryCount = Math.max(1, Math.min(task.maxMemory, task.memoryCount + direction));
+            task.panel.querySelector('[data-memory-count]').textContent = task.memoryCount;
+            const gpu = task.station.item.gpu ?? task.station.solderPart.gpu;
+            task.panel.querySelector('[data-memory-model]').textContent = gpu.vram + task.memoryCount === 1 ? ' · H100' : ' · B200';
+          }
+        }
         if (!task.ready) {
           task.ready = !down;
           continue;

@@ -1,3 +1,5 @@
+import { dayReaction } from './dayReaction.js';
+
 // Audio is unlocked by a player gesture. Missing files leave the original cues available.
 const ROOT = new URL('../../assets/audio/', import.meta.url);
 const ONE_SHOTS = {
@@ -57,7 +59,8 @@ const CUES = [
 ];
 
 export function installManufacturingAudio(ctx) {
-  let audio, master;
+  let audio, master, voice;
+  let pendingReaction;
   const buffers = new Map();
   const beds = new Map();
   const lastPlayed = new Map();
@@ -72,6 +75,7 @@ export function installManufacturingAudio(ctx) {
     } catch {
       // Audio remains optional when a clip can't be downloaded or decoded.
     }
+    if (folder === 'voice' && pendingReaction === name && state.phase === 'over') playReaction(name);
     if (folder !== 'sfx') syncBeds();
   }
 
@@ -89,6 +93,24 @@ export function installManufacturingAudio(ctx) {
     source.connect(gain).connect(master);
     source.start();
     return true;
+  }
+
+  function stopReaction() {
+    pendingReaction = null;
+    if (voice) { voice.stop(); voice = null; }
+  }
+
+  function playReaction(name) {
+    if (audio?.state !== 'running' || !buffers.has(name)) { pendingReaction = name; return; }
+    stopReaction();
+    const source = audio.createBufferSource();
+    const gain = audio.createGain();
+    source.buffer = buffers.get(name);
+    gain.gain.value = 0.85;
+    source.connect(gain).connect(master);
+    voice = source;
+    source.onended = () => { if (voice === source) voice = null; };
+    source.start(audio.currentTime + 0.45);
   }
 
   function syncBeds() {
@@ -127,6 +149,7 @@ export function installManufacturingAudio(ctx) {
       master = audio.createGain();
       master.gain.value = muted ? 0 : 1;
       master.connect(audio.destination);
+      for (const name of ['day-good', 'day-bad']) loadClip('voice', name);
       for (const name of Object.keys(ONE_SHOTS)) loadClip('sfx', name);
       for (const [name, [folder]] of Object.entries(BEDS)) loadClip(folder, name);
     }
@@ -166,14 +189,15 @@ export function installManufacturingAudio(ctx) {
   }
 
   for (const [event, name] of CUES) bus.on(event, () => play(name));
-  bus.on('menu:show', syncBeds);
-  bus.on('intro:start', syncBeds);
+  bus.on('menu:show', () => { stopReaction(); syncBeds(); });
+  bus.on('intro:start', () => { stopReaction(); syncBeds(); });
   bus.on('intro:end', () => { syncBeds(); play('shift-ready'); });
   bus.on('shift:start', () => {
+    stopReaction();
     syncBeds();
     if (state.phase === 'playing') play('shift-ready');
   });
-  bus.on('shift:end', () => { syncBeds(); play('shift-end'); });
+  bus.on('shift:end', () => { syncBeds(); play('shift-end'); playReaction(`day-${dayReaction(state)}`); });
   bus.on('station:start', () => { if (!play('etcher-start')) cue([[330, 0.08]], 0.04); });
   bus.on('station:done', ({ station }) => {
     if (!play(station.type === 'etcher' ? 'etcher-ready' : 'pack-seal')) cue([[587, 0.09], [784, 0.15]]);

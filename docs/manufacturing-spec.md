@@ -2,7 +2,7 @@
 
 ## Recipe line
 
-Collect a raw wafer from WAFERS and load it into ETCHER. Solder the chip, board, and required VRAM at SOLDER. Fit the recipe’s cooler and use COOLING to reach 65°C. Run the benchmark at TEST GPU, box the tested card at BOX IT, and deliver it to a matching approved order.
+Press Grab at an empty ETCHER to start its built-in wafer feed. No separate wafer pickup is needed. Solder the chip and board at SOLDER. For memory, bring one RAM kit, choose one or two modules with Left / Right, and complete one solder pass. Fit the recipe’s cooler and use COOLING to reach 65°C. Run the benchmark at TEST GPU, box the tested card at BOX IT, and deliver it to a matching approved order.
 
 | Recipe | Order model | Wafer | Board | VRAM | Cooler | Base price |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,9 +18,9 @@ One item fits in each operator's hands. Jensen uses **E** for Grab and **F** for
 
 | Station | Interaction and state |
 | --- | --- |
-| Etcher | Load a wafer from WAFERS to start etching. The processing bar fills for three seconds. During etching the wafer stays inside. When Ready appears, Grab retrieves the chip. |
+| Etcher | Press Grab with empty hands to feed a wafer and start etching. The processing bar fills for three seconds. During etching the wafer stays inside. When Ready appears, Grab retrieves the chip. |
 | Parts crates | Grab with empty hands takes one part. Grab while holding that crate's part returns it. |
-| Solder | Load the board and chip with Grab. Press Work with empty hands to open the solder task. For each of three pads, hold Work to heat and release in the green band. The finished assembly stays on the station. Use the same fixture with the bare GPU and one VRAM at a time. Each VRAM module takes one pad. |
+| Solder | Load the board and chip with Grab. Press Work with empty hands to open the solder task. For each of three pads, hold Work to heat and release in the green band. The finished assembly stays on the station. Use the same fixture with a bare GPU and one RAM kit. Left / Right selects one module (H100) or two (B200). One successful pad installs the entire selected amount. |
 | Counters and conveyors | Grab places or retrieves. Bare GPUs accept the matching cooler on a work surface. Conveyors move parts, stage compatible parts at Solder, and reverse during the shift. Facing open floor with a valid landing surface still allows the existing throw. |
 | Cooling | Fit the matching cooler, press Work, and tap to reach 65°C. |
 | Testing | Place the cooled card at TEST GPU, press Work, and activate all five healthy cores. |

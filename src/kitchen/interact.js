@@ -30,7 +30,7 @@ export function interactionPrompt(ctx, player) {
     if (item?.kind === 'wafer') return hint('Wait for the chip');
     if (held) return held.kind === 'wafer' && !item ? grab('Load wafer and etch') : hint(st.def.reject());
     if (item) return grab(item.kind === 'burnt' ? 'Take scrap to Trash' : 'Take chip');
-    return hint('Collect a raw wafer from WAFERS');
+    return grab('Start etching · wafer included');
   }
   if (st.type === 'delivery') {
     if (isBoxed(held)) return grab('Ship boxed GPU');

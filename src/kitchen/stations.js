@@ -131,9 +131,8 @@ export const STATION_DEFS = {
     animate(st, dt, t) { st.anim.tip.material = Math.sin(t * 9 + st.gx) > 0 ? neon(0xff9f1c, 3) : neon(0xff5a1a, 2); },
   },
 
-  W: crate('wafer', 'WAFERS', 0x8a7fd6, '#8fd0ff'),
   B: crate('board', 'BOARDS', 0x35c46a, '#35c46a'),
-  V: crate('vram', 'VRAM', 0xff4fa3, '#ff4fa3'),
+  V: crate('vram', 'RAM KITS', 0xff4fa3, '#ff4fa3'),
   F: crate('fan', 'BASIC FANS', 0x9aa0aa, '#fff4dc'),
   L: crate('liquid', 'LIQUID', 0x2f6bff, '#8fd0ff'),
   L: crate('liquid', 'LIQUID COOLERS', 0x2f6bff, '#8fd0ff'),
@@ -144,14 +143,17 @@ export const STATION_DEFS = {
   E: {
     type: 'etcher', label: 'ETCHER', color: 0x8a7fd6, tag: '#ff4fa3',
     accepts: (it) => it.kind === 'wafer',
-    reject: () => 'Load a raw wafer into the ETCHER.',
+    reject: () => 'Use empty hands to start the ETCHER.',
     onGrab(st, player, ctx) {
       if (st.item?.kind === 'wafer') {
         ctx.toast('Wafer is etching. Grab the chip when it is ready.', 'info');
         return true;
       }
       if (st.item || player.item) return false;
-      ctx.toast('Bring a raw wafer from the WAFERS crate.', 'info');
+      ctx.kitchen.placeItem(st, createItem('wafer'));
+      st.progress = 0;
+      ctx.bus.emit('station:start', { station: st, player });
+      ctx.toast('Etching started. Grab the chip when ready.', 'info');
       return true;
     },
     onPlace(st, player, ctx) {
