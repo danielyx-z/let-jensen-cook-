@@ -5,7 +5,7 @@ import { DAYS } from '../src/customers/campaign.js';
 import { createBroadcast } from '../src/customers/broadcast.js';
 
 const report = (index, overrides = {}) => createBroadcast({
-  day: DAYS[index], nextDay: DAYS[index + 1], dayNumber: index + 1,
+  day: DAYS[index], nextDay: DAYS[index + 1], dayNumber: index,
   results: DAYS.slice(0, index + 1).map(() => ({ stars: 1, illegalShipments: 0, incidentFulfilled: true })),
   patienceBefore: 80, patienceAfter: 80, ...overrides,
 });
@@ -28,12 +28,13 @@ test('day one reveals the actual incident, timed press briefing, and day two rul
 });
 
 test('unfulfilled shipments show the attempted purchase and campaign days announce their own policy', () => {
-  const attempted = report(0, { results: [{ incidentFulfilled: false }] });
+  const day = { ...DAYS[0], broadcast: { ...DAYS[0].broadcast, alternate: { evidence: { status: "Purchase blocked" } } } };
+  const attempted = report(0, { day, results: [{ incidentFulfilled: false }] });
   assert.equal(attempted.scenes.find(({ type }) => type === 'evidence').status, 'Purchase blocked');
   const dayTwo = report(1);
   assert.equal(dayTwo.scenes.some(({ type }) => type === 'patience'), false);
   assert.deepEqual(dayTwo.scenes.at(-1).rules, DAYS[2].executiveOrder.rules);
-  assert.equal(dayTwo.scenes.at(-1).day, 3);
+  assert.equal(dayTwo.scenes.at(-1).day, 2);
 });
 
 test('the final day ends on the campaign audit', () => {

@@ -1,5 +1,6 @@
 // A shared order guide, derived from the items on the factory floor and in both cooks' hands.
 import * as THREE from 'three';
+import { requiresTesting } from './items.js';
 import { GPU_TIERS } from '../core/config.js';
 
 const names = {
@@ -14,9 +15,9 @@ const machine = (type) => ({ type, accepts: (st) => !st.item });
 const pickUp = ({ station, item }) => ({ target: station, instruction: `Pick up ${item.gpu?.boxed ? 'the boxed GPU' : names[item.kind]}`, key: 'grab' });
 
 function stage(entry, type) {
-  if (!entry.station) return { target: machine(type), instruction: `Place ${names[entry.item.kind]}`, key: 'grab' };
+  if (!entry.station) return { target: machine(type), instruction: `Place ${names[entry.item.kind]}${type === 'solder' ? ' at SOLDER' : ''}`, key: 'grab' };
   const pickup = pickUp(entry);
-  const destination = { cooling: 'COOLING', test: 'TEST GPU', pack: 'BOX IT' }[type];
+  const destination = { solder: 'SOLDER', test: 'TEST GPU', pack: 'BOX IT' }[type];
   if (destination && entry.station.type !== type) pickup.instruction += ` for ${destination}`;
   return pickup;
 }
@@ -39,7 +40,7 @@ function joinParts(first, second, type) {
   if (bench) {
     return other.station ? pickUp(other) : {
       target: bench,
-      instruction: type === 'cooling' ? `Attach ${names[second.item.kind]}` : `Load ${names[other.item.kind]}`,
+      instruction: `Load ${names[other.item.kind]}`,
       key: 'grab',
     };
   }
@@ -68,23 +69,19 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
   if (card?.boxed) return choose(5, gpu.station ? pickUp(gpu) : {
     target: machine('delivery'), instruction: 'Deliver the boxed GPU', key: 'grab',
   });
-  if (card?.cooler && !card.cooled) {
-    return choose(3, gpu.station?.type === 'cooling'
-      ? manufacturingAction(gpu.station, 'Start Let Jensen Cool', 'Tap the cooling control until the GPU reaches 65°C')
-      : stage(gpu, 'cooling'));
-  }
-  if (card?.cooled) {
-    const type = card.tested ? 'pack' : 'test';
+  if (card?.cooler) {
+    const needsTest = requiresTesting(card) && !card.tested;
+    const type = needsTest ? 'test' : 'pack';
     if (gpu.station?.type !== type) return choose(4, stage(gpu, type));
-    return choose(4, card.tested ? {
-      target: gpu.station, instruction: 'Box the GPU', key: 'hold', progress: gpu.station.progress,
-    } : manufacturingAction(gpu.station, 'Start Benchmark or Bankruptcy', 'Select and activate five green cores'));
+    return choose(4, needsTest
+      ? manufacturingAction(gpu.station, 'Benchmark B200', 'Select and activate five green cores')
+      : { target: gpu.station, instruction: 'Box the GPU', key: 'hold', progress: gpu.station.progress });
   }
   if (card) {
     if (vram === recipe.vram) {
       const cooler = part(recipe.cooler, gpu.station);
-      return choose(3, cooler ? joinParts(gpu, cooler, 'cooling')
-        : handsFull && gpu.carried ? stage(gpu, 'cooling')
+      return choose(3, cooler ? joinParts(gpu, cooler, 'solder')
+        : handsFull && gpu.carried ? stage(gpu, 'solder')
         : { target: bin(recipe.cooler), instruction: `Collect a ${names[recipe.cooler]}`, key: 'grab' });
     }
     const memory = part('vram', gpu.station);
@@ -93,14 +90,14 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
     }
     return choose(2, memory ? joinParts(gpu, memory, 'solder')
       : handsFull && gpu.carried ? stage(gpu, 'solder')
-      : { target: bin('vram'), instruction: `Collect ${recipe.vram - vram} more VRAM`, key: 'grab' });
+      : { target: bin('vram'), instruction: `Collect one RAM kit · select ${recipe.vram - vram} module${recipe.vram - vram === 1 ? '' : 's'}`, key: 'grab' });
   }
   if (chip) {
     const board = part('board', chip.station);
     if (chip.station?.type === 'etcher') return choose(2, { ...pickUp(chip), instruction: 'Grab the GPU chip before it burns' });
     if (chip.station && board?.station === chip.station) return choose(2, solderAction(chip.station, 'Start soldering the GPU chip'));
     return choose(2, board ? joinParts(chip, board, 'solder')
-      : handsFull && chip.carried ? stage(chip, 'solder')
+      : chip.carried ? stage(chip, 'solder')
       : { target: bin('board'), instruction: 'Collect a circuit board', key: 'grab' });
   }
   if (wafer) {
@@ -108,20 +105,19 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
       target: wafer.station, instruction: 'Etching… wait for the GPU chip', progress: wafer.station.progress,
     } : stage(wafer, 'etcher'));
   }
-  return choose(0, { target: bin('wafer'), instruction: chipBurned ? 'Collect a replacement wafer' : 'Collect a raw wafer', key: 'grab' });
+  return choose(0, { target: machine('etcher'), instruction: chipBurned ? 'Start etching a replacement chip' : 'Start etching · wafer included', key: 'grab' });
 }
 
 function manufacturingAction(station, start, running) {
   const task = station.manufacturingTask;
   if (!task) return { target: station, instruction: start, key: 'work' };
   const key = keyLabel(task.player.bindings.work);
-  const instruction = station.type === 'cooling' ? `Tap ${key} or click to cool to 65°C`
-    : `${running} with ${key}. Avoid red cores.`;
+  const instruction = `${running} with ${key}. Avoid red cores.`;
   return { target: station, instruction, player: task.player, progress: task.progress };
 }
 
 function rank(card) {
-  return Number(card.boxed) * 16 + Number(card.tested) * 8 + Number(!!card.cooler) * 4 + Number(!!card.cooled) + card.vram;
+  return Number(card.boxed) * 16 + Number(card.tested) * 8 + Number(!!card.cooler) * 4 + card.vram;
 }
 
 function makeArrow() {
@@ -211,9 +207,10 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       if (renderedRecipe !== recipe || renderedStep !== guide.step) {
         heading.style.borderColor = `#${recipe.color.toString(16).padStart(6, '0')}`;
         const assembly = recipe.vram ? 'Solder chip, board + VRAM' : 'Solder chip + board';
-        const labels = ['Collect wafer', 'Etch chip', assembly, 'Cool to 65°C', 'Test + box', 'Deliver'];
+        const labels = ['Etch chip · wafer included', assembly, 'Attach cooler', recipe === GPU_TIERS.ai ? 'Test B200 + box' : 'Box GPU', 'Deliver'];
+        const currentStep = Math.max(0, guide.step - 1);
         steps.innerHTML = labels.map((label, i) => {
-          const status = i < guide.step ? 'done' : i === guide.step ? 'current' : 'upcoming';
+          const status = i < currentStep ? 'done' : i === currentStep ? 'current' : 'upcoming';
           return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}><span class="recipe-mark">${status === 'done' ? check : ''}</span><span>${label}</span></li>`;
         }).join('');
         renderedRecipe = recipe;
@@ -243,12 +240,15 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
         candidates = blocked.filter((st) => !st.fire);
         if (candidates.length) {
           action = { instruction: 'Clear a spot for the next part', key: 'grab' };
-        } else {
+        } else if (blocked.some((st) => st.fire)) {
+          const burning = blocked.filter((st) => st.fire);
           const equipped = ctx.players.find((p) => p.item?.kind === 'extinguisher');
           action = equipped
             ? { instruction: 'Put out the fire', key: 'hold', player: equipped }
             : { instruction: 'Collect the extinguisher', key: 'grab' };
-          candidates = equipped ? blocked : available.filter((st) => st.def.dispense === 'extinguisher' && !st.fire);
+          candidates = equipped ? burning : available.filter((st) => st.def.dispense === 'extinguisher' && !st.fire);
+        } else {
+          action = { instruction: 'No matching station is available for this step' };
         }
       }
       if (action.key === 'grab' && (target?.kind || action !== guide) && ctx.players.every((p) => p.busy || p.item)) {
@@ -258,6 +258,10 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
           action = { instruction: `Set down the ${names[player.item.kind]} to free your hands`, key: 'grab', player };
           candidates = returns.length ? returns : available.filter((st) => st.type === 'counter' && !st.item && !st.fire);
         }
+      }
+      // The first build starts at a predictable fixture beside the etcher belt.
+      if (ctx.state.dayNumber === 0 && target?.type === 'solder' && candidates.length) {
+        candidates = [candidates.reduce((left, station) => station.x < left.x ? station : left)];
       }
       let instruction = action.instruction;
       let nearest, distance = Infinity;

@@ -45,7 +45,6 @@ scene.add(sun);
 // ---------- shared context passed to every system ----------
 const state = {
   phase: 'title',           // title, intro, lesson, playing, broadcast or over
-  mode: 1,                  // 1 = solo, 2 = shared-screen co-op
   timeLeft: CONFIG.SHIFT_SECONDS,
   shiftSeconds: CONFIG.SHIFT_SECONDS,
   cash: 0,
@@ -117,17 +116,17 @@ ctx.bus.on('order:denied', recordDecision);
 
 // ---------- shift lifecycle ----------
 let startingPatience;
-function startDay(mode, dayNumber, { opening = false, retry = false } = {}) {
+function startDay(dayNumber, { opening = false, retry = false } = {}) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
   ctx.customers.reset(retry);
 
-  const day = DAYS[dayNumber - 1];
+  const day = DAYS[dayNumber];
   const shiftSeconds = day.seconds;
   if (!retry) startingPatience = state.trumpPatience;
   Object.assign(state, {
-    phase: opening ? 'intro' : 'playing', mode, timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
+    phase: opening ? 'intro' : 'playing', timeLeft: shiftSeconds, shiftSeconds, dayNumber, day,
     training: !!day.untimedFirstOrder,
     cash: 0, revenue: 0, rep: CONFIG.START_REP, delivered: 0, illegalShipments: 0,
     correctDecisions: 0, incorrectDecisions: 0, goals: revenueGoals(day), shiftResult: null,
@@ -136,33 +135,29 @@ function startDay(mode, dayNumber, { opening = false, retry = false } = {}) {
 
   const { spawns } = ctx.kitchen;
   ctx.players.push(createPlayer(ctx, { id: 'p1', index: 0, bindings: BINDINGS.p1, model: 'chef', spawn: spawns.p1, color: CONFIG.COLORS.p1 }));
-  if (mode === 2) {
-    ctx.players.push(createPlayer(ctx, { id: 'p2', index: 1, bindings: BINDINGS.p2, model: 'intern', spawn: spawns.p2, color: CONFIG.COLORS.p2 }));
-  }
+  ctx.players.push(createPlayer(ctx, { id: 'p2', index: 1, bindings: BINDINGS.p2, model: 'intern', spawn: spawns.p2, color: CONFIG.COLORS.p2 }));
   view.snap = true;
-  view.review = null;
-  view.reviewBlend = 0;
-  ctx.bus.emit('shift:start', { mode, shift: state.shift });
+  ctx.bus.emit('shift:start', { shift: state.shift });
   if (opening) startOpening();
   else if (day.blacklist) ctx.showLesson({ day });
 }
 
-ctx.startShift = (mode, opening = false) => {
+ctx.startShift = (opening = true) => {
   state.trumpPatience = 100;
   state.results = [];
   ctx.customers.startCampaign();
-  startDay(mode, 1, { opening });
+  startDay(0, { opening });
 };
 
 ctx.nextDay = () => {
-  if (state.phase === 'over' && state.shiftResult?.outcome === 'passed' && state.dayNumber < DAYS.length) {
-    startDay(state.mode, state.dayNumber + 1);
+  if (state.phase === 'over' && state.shiftResult?.outcome === 'passed' && state.dayNumber < DAYS.length - 1) {
+    startDay(state.dayNumber + 1);
   }
 };
 
 ctx.retryDay = () => {
   if (state.phase === 'over' && state.shiftResult?.outcome === 'failed') {
-    startDay(state.mode, state.dayNumber, { retry: true });
+    startDay(state.dayNumber, { retry: true });
   }
 };
 
@@ -194,31 +189,23 @@ function endShift() {
 
   state.results.push(result);
   state.phase = 'broadcast';
+  ctx.bus.emit('broadcast:start');
   const broadcast = createBroadcast({
-    day: state.day, nextDay: DAYS[state.dayNumber], dayNumber: state.dayNumber, results: state.results,
+    day: state.day, nextDay: DAYS[state.dayNumber + 1], dayNumber: state.dayNumber, results: state.results,
     patienceBefore, patienceAfter: state.trumpPatience,
   });
   broadcastOverlay.play(broadcast, showResults);
 }
 
 // ---------- cameras ----------
-const makeCam = () => ({
+const view = {
   cam: new THREE.PerspectiveCamera(45, 1, 0.1, 100),
   look: new THREE.Vector3(),
-  eye: new THREE.Vector3(),
-  aim: new THREE.Vector3(),
-  review: null,
-  reviewBlend: 0,
   snap: true,
-});
-const view = makeCam();
-ctx.bus.on('review:open', ({ customer }) => {
-  if (state.mode === 1) view.review = customer;
-});
-ctx.bus.on('review:close', () => { view.review = null; });
+};
 
 function updateCamera(c, aspect, dt) {
-  const m = CONFIG.CAMERA.solo;
+  const m = CONFIG.CAMERA.shared;
   const first = ctx.players[0]?.pos;
   const second = ctx.players[1]?.pos;
   const separation = second && first ? first.distanceTo(second) : 0;
@@ -231,38 +218,20 @@ function updateCamera(c, aspect, dt) {
   c.look.x += (tx - c.look.x) * k;
   c.look.z += (tz - c.look.z) * k;
   c.snap = false;
-  if (c.review) {
-    const spot = c.review.model.group.position;
-    c.eye.set(spot.x, 2.15, spot.z + 3.15);
-    c.aim.set(spot.x + (aspect > 1 ? 0.65 : 0.2), 1.7, spot.z - 1.5);
-  }
-  c.reviewBlend += ((c.review ? 1 : 0) - c.reviewBlend) * Math.min(1, dt * 13);
-  if (c.reviewBlend < 0.001) c.reviewBlend = 0;
-  const fov = THREE.MathUtils.lerp(m.fov, 57, c.reviewBlend);
-  if (c.cam.aspect !== aspect || c.cam.fov !== fov) {
+  if (c.cam.aspect !== aspect || c.cam.fov !== m.fov) {
     c.cam.aspect = aspect;
-    c.cam.fov = fov;
+    c.cam.fov = m.fov;
     c.cam.updateProjectionMatrix();
   }
   c.cam.position.set(c.look.x, dist * m.elev, c.look.z + dist * Math.sqrt(1 - m.elev * m.elev));
-  c.cam.position.lerp(c.eye, c.reviewBlend);
-  c.cam.lookAt(
-    THREE.MathUtils.lerp(c.look.x, c.aim.x, c.reviewBlend),
-    c.aim.y * c.reviewBlend,
-    THREE.MathUtils.lerp(c.look.z, c.aim.z, c.reviewBlend),
-  );
+  c.cam.lookAt(c.look.x, 0, c.look.z);
 }
 
 function render(dt, camera) {
   renderer.setViewport(0, 0, innerWidth, innerHeight);
   renderer.shadowMap.needsUpdate = true;
   if (!camera) updateCamera(view, innerWidth / innerHeight, dt);
-  // The foreground close-up stands in for the buyer during solo review.
-  const buyer = view.review?.portrait && view.review.model.group;
-  const wasVisible = buyer?.visible;
-  if (buyer) buyer.visible = false;
   renderer.render(scene, camera ?? view.cam);
-  if (buyer) buyer.visible = wasVisible;
 }
 
 const titleCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -399,6 +368,6 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-// Dev shortcut: index.html?start=1 (solo) or ?start=2 (co-op) skips the title screen.
+// Dev shortcut: ?start=2 goes directly to the first shift.
 const autostart = params.get('start');
-if (autostart === '1' || autostart === '2') ctx.startShift(+autostart);
+if (autostart === '2') ctx.startShift(false);

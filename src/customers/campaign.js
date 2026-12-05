@@ -14,24 +14,20 @@ export const DAYS = [
   {
     id: 'business-as-usual',
     title: 'Business as Usual',
-    seconds: 190,
-    untimedFirstOrder: true,
+    seconds: 180,
+    starPercentages: [50, 80, 100],
+    untimedFirstOrder: false,
     maxLive: 1,
-    briefing: 'Build and ship GPUs. Every order is cleared for pickup.',
-    intro: 'Follow the station prompts to build your first RTX 5090. The shift clock starts when you ship it.',
+    briefing: 'Build and ship one RTX 5090. Your tutorial buyer is cleared for pickup.',
+    intro: 'Follow the station prompts to build your first RTX 5090. You have three minutes to complete the shift.',
     broadcast: {
       headline: 'H100 shipment intercepted',
-      lead: `Inspectors seized an H100 bound for ${frontCompany}, a front company based in China.`,
-      alternate: {
-        headline: 'Investigators uncover H100 plot',
-        lead: `Investigators caught a buyer trying to secure an H100 for ${frontCompany}, a front company based in China.`,
-        evidence: { status: 'Purchase blocked', source: 'Shipment reconstruction' },
-      },
+      lead: `Inspectors seized an H100 from an overseas supplier bound for ${frontCompany}, a front company based in China.`,
       evidence: {
         title: 'Following the H100',
         status: 'Cargo intercepted',
         source: 'Inspection footage',
-        rows: [['Declared buyer', 'Cedar Bridge Research'], ['Final recipient', frontCompany], ['Declared use', 'Academic research']],
+        rows: [['Supplier', 'Overseas distributor'], ['Final recipient', frontCompany], ['Declared use', 'Academic research']],
       },
       press: {
         headline: 'White House responds',
@@ -44,24 +40,11 @@ export const DAYS = [
         ],
       },
     },
-    incidentCustomer: businessman.id,
     patienceChange: -20,
     customers: [
       {
         at: 0, name: 'Average Gamer', archetype: 'gamer', tier: 'potato', use: 'Playing Minecraft',
         dialogue: 'I need Minecraft to run at 900 FPS.',
-      },
-      {
-        at: 2, after: 1, name: 'Grandma', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire', patience: 120,
-        dialogue: 'My Solitaire has been running a little slow.',
-      },
-      {
-        ...founder, at: 12, after: 2, tier: 'gamer', use: 'Scaling model training', patience: 120, recipeIntro: 'gamer',
-        dialogue: 'We need more compute. It’s urgent.',
-      },
-      {
-        ...businessman, at: 24, after: 3, tier: 'gamer', employer: 'Cedar Bridge Research', use: 'Academic research', patience: 120,
-        dialogue: 'Just some academic research. Nothing important.',
       },
     ],
   },
@@ -90,7 +73,7 @@ export const DAYS = [
     },
     customers: [
       {
-        at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
+        at: 1, name: 'Mark Zuckerberg', archetype: 'researcher', tier: 'gamer', recipeIntro: 'gamer', employer: 'Meta', use: 'Testing a model', patience: 135,
         dialogue: 'It’s a very social GPU. It already knows three of my friends.',
       },
       {

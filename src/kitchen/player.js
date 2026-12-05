@@ -62,6 +62,7 @@ export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) 
       if (dashT > 0) {
         if (dashT === CONFIG.DASH_TIME) {
           dashDir.copy(p.facing);
+          ctx.bus.emit('player:dash');
           for (let i = 0; i < 6; i++) kitchen.particles?.emit('dust', p.pos.x, 0.1, p.pos.z, { vx: -dashDir.x * 2, vz: -dashDir.z * 2, vy: 0.6 });
         }
         dashT -= dt;
@@ -69,6 +70,7 @@ export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) 
         speed *= CONFIG.DASH_SPEED;
       }
       p.dashing = dashT > 0;
+      const xBefore = p.pos.x, zBefore = p.pos.z;
       if (vx || vz) {
         const step = speed * dt;
         kitchen.moveCircle(p.pos, vx * step, vz * step, CONFIG.PLAYER_RADIUS);
@@ -100,7 +102,10 @@ export function createPlayer(ctx, { id, index, bindings, model, spawn, color }) 
 
       // ---- animation: turn, walk cycle, work pump, dash lean, squash
       group.rotation.y = lerpAngle(group.rotation.y, Math.atan2(p.facing.x, p.facing.z), Math.min(1, dt * 14));
+      const stepBefore = Math.floor(walkT / Math.PI);
       walkT += dt * 11 * speedNow;
+      if (!p.dashing && len && stepBefore !== Math.floor(walkT / Math.PI)
+          && Math.hypot(p.pos.x - xBefore, p.pos.z - zBefore) > 0.003) ctx.bus.emit('player:step');
       const swing = Math.sin(walkT) * 0.7 * speedNow;
       parts.legL.rotation.x = swing;
       parts.legR.rotation.x = -swing;

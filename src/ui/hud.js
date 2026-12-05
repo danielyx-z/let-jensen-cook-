@@ -1,6 +1,7 @@
 // Core HUD: timer, cash, reputation, stars, toasts, title + end screens.
 import { formatCash, GPU_TIERS } from '../core/config.js';
 import { campaignPassed, DAYS, starsFor } from '../customers/campaign.js';
+import { DAY_REACTIONS, dayReaction } from './dayReaction.js';
 import { keyLabel } from '../customers/reviewUI.js';
 import { describeItem } from '../kitchen/items.js';
 import { interactionPrompt } from '../kitchen/interact.js';
@@ -14,23 +15,22 @@ const metric = (label, value, id = '') => `
     <span class="caption">${label}</span>${value}
   </div>`;
 
-const operatorNames = ['Jensen', 'Intern'];
+const operatorNames = ['Jensen', 'Elon'];
 const operatorPanels = operatorNames.map((name) => `
   <section class="operator-panel card">
-    <strong class="caption operator-name">${name}</strong>
     <div class="operator-readouts">
-      <span class="caption">Carrying</span><span class="held-item"><span data-held-icon></span><span data-held></span></span>
-      <span class="caption">Facing</span><span data-facing></span>
+      <strong class="caption operator-name">${name}</strong>
+      <span class="held-item" aria-label="Carrying"><span data-held-icon></span><span data-held></span></span>
     </div>
+    <div data-facing></div>
     <div class="operator-action"><kbd data-key hidden></kbd><span data-action></span></div>
   </section>`).join('');
 
 const guideSteps = [
-  ['wafer', 'Etch', 'Take a wafer from WAFERS and load it into ETCHER. Grab the chip when ready.'],
-  ['board', 'Solder', 'Load a board and chip. Press Work, then release heat in the green band on each pad.'],
-  ['fan', 'Cool', 'Fit the matching cooler. At COOLING, press Work and tap to reach 65°C.'],
-  ['gpu', 'Test + box', 'At TEST GPU, activate five healthy cores. At BOX IT, hold Work to pack the card.'],
-  ['boxed', 'Ship', 'Take the box to Pickup for an approved buyer.'],
+  ['chip', 'Etch', 'Start ETCHER. Grab the chip when ready.'],
+  ['board', 'Assemble', 'Leave the chip at SOLDER. Add a board, solder both pads, then attach a fan.'],
+  ['boxed', 'Box', 'Take the GPU to BOX IT. Hold Work to seal it.'],
+  ['gpu', 'Ship', 'Deliver the box to PICKUP.'],
 ];
 
 function setReadout(element, value) {
@@ -107,65 +107,67 @@ export function createHud(ctx) {
     overlay.removeAttribute('data-guide');
     overlay.innerHTML = `
       <main class="title-screen">
+        <div class="menu-art" aria-hidden="true"><div class="menu-orbit"></div><div class="menu-wafer"></div><span class="menu-art-label">Silicon dreams. Real pressure.</span></div>
         <div class="title-content">
+          <div class="menu-eyebrow">A two-player factory game</div>
           <h1>Let Jensen <span>Cook</span></h1>
           <p>Build GPUs. Screen buyers. Ship before they walk.</p>
           <div class="title-actions">
-            <button class="title-action primary" data-mode="1"><span>Solo shift</span><kbd>1</kbd></button>
-            <button class="title-action" data-mode="2"><span>Co-op shift</span><kbd>2</kbd></button>
-            <button class="title-action" data-guide-open>Recipe guide</button>
+            <button class="title-action primary" data-start-duo><span>Start Duo Run</span><kbd>Enter</kbd></button>
           </div>
         </div>
         <table class="title-controls" aria-label="Keyboard controls">
           <thead><tr><td></td><th scope="col">Move</th><th scope="col">Grab</th><th scope="col">Work</th></tr></thead>
           <tbody>
             <tr><th scope="row">Jensen</th><td><kbd>W A S D</kbd></td><td><kbd>E</kbd></td><td><kbd>F</kbd></td></tr>
-            <tr><th scope="row">Intern</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
+            <tr><th scope="row">Elon</th><td><kbd aria-label="Arrow keys">↑ ← ↓ →</kbd></td><td><kbd>.</kbd></td><td><kbd>/</kbd></td></tr>
           </tbody>
         </table>
       </main>`;
     overlay.style.display = 'flex';
-    overlay.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => showGuide(+b.dataset.mode)));
-    overlay.querySelector('[data-guide-open]').onclick = () => showGuide();
+    overlay.querySelector('[data-start-duo]').onclick = showGuide;
+    bus.emit('menu:show');
   }
 
-  function showGuide(mode) {
+  function showGuide() {
+    input.consume('Enter');
     overlay.dataset.guide = '';
     overlay.innerHTML = `
-      <main class="console production-guide" aria-labelledby="guide-title">
-        <h1 id="guide-title">Build a GPU</h1>
-        <ol class="guide-steps">${guideSteps.map(([icon, title, text]) => `
-          <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
-        <div class="guide-recipes">${(mode ? [['potato', GPU_TIERS.potato]] : Object.entries(GPU_TIERS)).map(([tier, recipe]) => `
-          <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
-            <h2>${recipe.recipeName} · ${recipe.name}</h2>${recipeParts(tier)}
-          </section>`).join('')}</div>
-        ${mode ? `<p>${DAYS[0].intro}</p>` : ''}
-        <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
-        <div class="actions">
-          <button class="action primary" data-guide-continue>${mode ? 'Start shift' : 'Back to menu'}</button>
-          ${mode ? '<button class="action" data-guide-back>Back to menu</button>' : ''}
+      <main class="title-screen production-guide briefing-screen" aria-labelledby="guide-title">
+        <div class="menu-art" aria-hidden="true"><div class="menu-orbit"></div><div class="menu-wafer"></div></div>
+        <div class="title-content briefing-intro">
+          <div class="menu-eyebrow">Day 0 · Your first shift</div>
+          <h1 id="guide-title">Build a <span>GPU.</span></h1>
+          <p>One RTX 5090. One buyer.<br>Three minutes. Follow the arrow.</p>
+        </div>
+        <ol class="briefing-steps">${guideSteps.map(([icon, title, text], index) => `
+          <li><span class="briefing-number">0${index + 1}</span>${itemIcon(icon)}<div><h2>${title}</h2><p>${text}</p></div></li>`).join('')}</ol>
+        <div class="briefing-footer">
+          <div class="briefing-actions">
+            <button class="title-action primary" data-guide-continue><span>Start shift</span><kbd>Enter</kbd></button>
+            <button class="briefing-back" data-guide-back>Back to menu</button>
+          </div>
+          <p>Grab <kbd>E</kbd> / <kbd>.</kbd> <span>·</span> Work <kbd>F</kbd> / <kbd>/</kbd></p>
         </div>
       </main>`;
     const button = overlay.querySelector('[data-guide-continue]');
     button.onclick = () => {
-      if (!mode) return showTitle();
+      input.consume('Enter');
       overlay.removeAttribute('data-guide');
-      ctx.startShift(mode, true);
+      ctx.startShift();
     };
-    const back = overlay.querySelector('[data-guide-back]');
-    if (back) back.onclick = showTitle;
+    overlay.querySelector('[data-guide-back]').onclick = showTitle;
     button.focus({ preventScroll: true });
   }
 
   function showEnd(result) {
-    const final = state.dayNumber === DAYS.length;
+    const final = state.dayNumber === DAYS.length - 1;
     const failed = result.outcome === 'failed';
     const gameOver = result.outcome === 'game-over';
     const next = result.outcome === 'passed' && !final;
     const auditPassed = final && campaignPassed(state.results);
     const heading = gameOver ? 'Game over' : failed ? 'Shift failed' : `Day ${state.dayNumber} complete`;
-    const policy = next && DAYS[state.dayNumber]?.executiveOrder;
+    const policy = next && DAYS[state.dayNumber + 1]?.executiveOrder;
     const message = gameOver ? 'Trump Patience ran out.'
       : failed ? `Ship ${formatCash(result.minimumRevenue)} in approved sales to pass this shift.`
       : final ? (auditPassed ? state.day.victory : state.day.defeat) : '';
@@ -205,25 +207,23 @@ export function createHud(ctx) {
 
   function continueRun() {
     if (state.shiftResult.outcome === 'failed') ctx.retryDay();
-    else if (state.shiftResult.outcome === 'passed' && state.dayNumber < DAYS.length) ctx.nextDay();
+    else if (state.shiftResult.outcome === 'passed' && state.dayNumber < DAYS.length - 1) ctx.nextDay();
     else {
       state.phase = 'title';
-      showGuide(state.mode);
+      showGuide();
     }
   }
 
   window.addEventListener('keydown', (event) => {
     if (state.phase !== 'over' || event.code !== 'Enter' || event.target.closest?.('[data-act="title"]')) return;
     event.preventDefault();
-    input.consume('Enter');
+    input.consume(event.code);
     if (!event.repeat) continueRun();
   });
 
-  bus.on('shift:start', ({ mode }) => {
+  bus.on('shift:start', () => {
     overlay.style.display = 'none';
     overlay.innerHTML = '';
-    dock.dataset.mode = mode;
-    hud.dataset.mode = mode;
     elToasts.replaceChildren();
     elRepCard.querySelectorAll('.delta').forEach((element) => element.remove());
     goalStatus.textContent = '';
@@ -238,7 +238,7 @@ export function createHud(ctx) {
   bus.on('lesson:show', ({ day, recipe }) => {
     const name = recipe ? GPU_TIERS[recipe].name : day.title;
     const detail = recipe
-      ? `Solder ${GPU_TIERS[recipe].vram} VRAM before fitting the ${GPU_TIERS[recipe].cooler === 'liquid' ? 'liquid cooler' : 'fan'}.`
+      ? `Use one RAM kit. Choose ${GPU_TIERS[recipe].vram} module${GPU_TIERS[recipe].vram === 1 ? '' : 's'} with Left / Right, then solder once before fitting the ${GPU_TIERS[recipe].cooler === 'liquid' ? 'liquid cooler' : 'fan'}.`
       : day.intro;
     overlay.innerHTML = `
       <main class="console production-guide" aria-labelledby="lesson-title">
@@ -300,8 +300,7 @@ export function createHud(ctx) {
       if (state.phase === 'title') {
         if (overlay.hasAttribute('data-guide')) {
           if (input.wasPressed('Escape')) showTitle();
-        } else if (input.wasPressed('Digit1')) showGuide(1);
-        else if (input.wasPressed('Digit2')) showGuide(2);
+        } else if (input.wasPressed('Enter')) showGuide();
       } else if (state.phase === 'lesson') {
         if (input.wasPressed('Enter')) overlay.querySelector('[data-lesson-continue]')?.click();
       } else if (state.phase === 'over') {

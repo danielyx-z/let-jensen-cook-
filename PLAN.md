@@ -135,12 +135,12 @@ ctx = {
   customers,   // see Customers API
   hud,
   toast(text, kind),   // kind: 'info' | 'good' | 'warn' | 'bad'
-  startShift(mode),    // starts a fresh run in solo (1) or co-op (2)
+  startShift(),        // starts a fresh two-player run
   nextDay(),          // advances from a passed shift on Day 1 or 2
   retryDay(),         // restores a failed shift to its start
   showLesson(lesson), resumeLesson(),
 }
-state = { phase: 'title'|'intro'|'lesson'|'playing'|'broadcast'|'over', mode, timeLeft, shiftSeconds,
+state = { phase: 'title'|'intro'|'lesson'|'playing'|'broadcast'|'over', timeLeft, shiftSeconds,
           cash, revenue, rep, delivered, shift, dayNumber, day, training, trumpPatience, goals,
           correctDecisions, incorrectDecisions, shiftResult, results }
 ```
@@ -188,7 +188,7 @@ Optional portraits use `look.portrait` from `assets/customers/manifest.json`. Po
 ### Events (`ctx.bus`)
 | Event | Payload | Emitted by |
 |---|---|---|
-| `shift:start` | `{mode, shift}` | core |
+| `shift:start` | `{shift}` | core |
 | `shift:end` | `{outcome, stars, revenue, maximumRevenue, minimumRevenue, cash, rep, delivered, illegalShipments, correctDecisions, incorrectDecisions, trumpPatience, incidentFulfilled}` when the shift report opens | core |
 | `score:add` | `{cash, rep, reason, trumpPatience?}` | anyone (core applies it) |
 | `toast` | `{text, kind}` | anyone (via `ctx.toast`) |

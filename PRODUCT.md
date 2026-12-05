@@ -16,7 +16,7 @@ Let Jensen Cook is an Overcooked-style party game in a GPU kitchen. Players vet 
 The kitchen-chaos genre, crossed with a "papers, please" resume check and the joke of a GPU fab run like a diner. No other party game combines building the order with judging whether the buyer deserves it.
 
 ## Operating Context
-- Solo or two players on one keyboard. Co-op uses one shared fab view with compact [station minigames](docs/station-minigames.md).
+- Two players share one keyboard and one fab view with compact [station minigames](docs/station-minigames.md).
 - P1 uses WASD + E/F, and P2 uses arrows + . and /.
 - Played in a browser and often demoed on a projector, so the UI must read from across a room.
 - Rounds are short and loud, and the UI is glanced at mid-action.
@@ -29,7 +29,7 @@ The kitchen-chaos genre, crossed with a "papers, please" resume check and the jo
 
 ## Brand Commitments
 - Title: "Let Jensen Cook". P1 is a cartoon chef Jensen in a black leather jacket, and P2 is an original intern.
-- GPU tiers are RTX 5090, H100, and B200, with original packaging and model-specific prices. The first buyer hands over an order in first person before the shift timer starts.
+- GPU tiers are RTX 5090, H100, and B200, with original packaging and model-specific prices. Each day opens with a first-person order handoff before the shift timer starts.
 - Quality bar (confirmed): feel at home next to Nintendo party games (Overcooked 2, Mario Party, Splatoon menus): chunky, tactile, bright and clean. The user explicitly rejected the generic dark-neon-glow "AI" look.
 
 ## Product Principles
