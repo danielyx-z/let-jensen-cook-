@@ -4,11 +4,12 @@ import { canCombine, combine, disposeItem } from './items.js';
 
 const GREEN_START = 0.53;
 const GREEN_END = 0.85;
-const greenBand = (task) => !task.memory && task.index === 1 ? [0.59, 0.80] : [GREEN_START, GREEN_END];
+const greenBand = (task) => !task.memory && task.index === 1 ? [0.62, 0.78] : [GREEN_START, GREEN_END];
 function showGreenBand(task) {
   const [start, end] = greenBand(task);
   task.panel.style.setProperty('--green-start', `${start * 100}%`);
   task.panel.style.setProperty('--green-end', `${end * 100}%`);
+  task.panel.querySelector('[data-solder-step]').textContent = task.memory ? 'One pass' : `Lead ${task.index + 1} of ${task.done.length}`;
 }
 const HEAT_PER_SECOND = 1.2;
 
@@ -101,6 +102,7 @@ export function createSolderTasks(ctx) {
       panel.innerHTML = `
         <header><strong>${memory ? 'Install RAM kit' : 'Solder GPU die'}</strong><span class="caption">${player.index === 0 ? 'Jensen' : 'Elon'}</span></header>
         ${memory ? `<p class="memory-selection">Install <strong data-memory-count>1</strong> module<span data-memory-model></span> · one pass</p>` : ''}
+        <div class="caption" data-solder-step></div>
         <div class="solder-pads">${Array.from({ length: count }, (_, i) => `<span class="solder-pad">${i + 1}</span>`).join('')}</div>
         <div class="solder-gauge" role="img" aria-label="Heat gauge with a green target band"><i></i></div>
         <p class="solder-feedback" aria-live="polite">Release in the green band.</p>
