@@ -35,7 +35,7 @@ const ONE_SHOTS = {
 };
 const BEDS = {
   'fab-room': ['ambience', 0.15],
-  'menu-theme': ['music', 0.19],
+  'menu-ambient': ['music', 0.38],
   'shift-theme': ['music', 0.13],
 };
 const CUES = [
@@ -114,8 +114,9 @@ export function installManufacturingAudio(ctx) {
   }
 
   function syncBeds() {
+    bus.emit('audio:status', { enabled: audio?.state === 'running' && !muted });
     if (audio?.state !== 'running') return;
-    const wanted = state.phase === 'title' ? ['menu-theme']
+    const wanted = state.phase === 'title' ? ['menu-ambient', 'fab-room']
       : state.phase === 'intro' ? ['fab-room']
       : state.phase === 'playing' ? ['fab-room', 'shift-theme']
       : [];
@@ -156,6 +157,12 @@ export function installManufacturingAudio(ctx) {
     if (audio.state === 'suspended') audio.resume().then(syncBeds).catch(() => {});
     else syncBeds();
   }
+  bus.on('audio:enable', () => {
+    muted = false;
+    try { localStorage.setItem('fab-muted', 'false'); } catch {}
+    if (master) master.gain.setTargetAtTime(1, audio.currentTime, 0.018);
+    unlock();
+  });
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', (event) => {
     if (event.code === 'KeyM' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {

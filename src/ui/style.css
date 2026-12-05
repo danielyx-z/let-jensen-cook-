@@ -114,18 +114,34 @@ kbd, .key {
 .action.primary:hover { background: #aff3de; }
 .action.primary kbd { border-color: #0b272148; }
 .action:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
-/* Start menu over the fab */
+/* Title world: a silicon wafer under a cleanroom inspection light. */
 #overlay:has(.title-screen) {
   overflow: clip;
   overscroll-behavior: none;
   padding: 0;
-  background:
-    linear-gradient(90deg, #090f14f5 3%, #0a111ad6 29%, #0a111a3b 64%),
-    linear-gradient(0deg, #080e16e6, transparent 38%);
+  isolation: isolate;
+  background: radial-gradient(ellipse at 85% 40%, #24473c 0, #102622 34%, #081311 70%);
 }
+.menu-art { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.menu-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #081311f5, #0813117a 45%, transparent 75%), linear-gradient(0deg, #081311, transparent 35%); }
+.menu-wafer {
+  position: absolute; width: min(76vw, 100vh); aspect-ratio: 1; right: -8%; top: 50%;
+  transform: translateY(-50%) rotate(-24deg) skewY(8deg);
+  border-radius: 50%; border: 3px solid #bad4c470;
+  background:
+    linear-gradient(125deg, #d4e4bc05 22%, #d4e4bc65 44%, #8c96d580 49%, #7ee2c540 54%, transparent 75%),
+    repeating-linear-gradient(0deg, transparent 0 36px, #c0cbb55c 36px 37px, #081b1980 37px 40px),
+    repeating-linear-gradient(90deg, #253d3f 0 36px, #a4baaf 36px 37px, #081b19 37px 40px);
+  box-shadow: inset 0 0 60px #020b0b, 0 0 100px #b9edb814, 12px 22px 0 #030a0966;
+}
+.menu-orbit { position: absolute; width: 90vw; aspect-ratio: 1; top: 50%; right: -15%; transform: translateY(-50%); border: 1px solid #b3dcc512; border-radius: 50%; }
+.menu-art-label { position: absolute; right: 5vw; bottom: 7vh; color: #b9d0bf80; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .24em; z-index: 1; }
+.menu-eyebrow { margin-bottom: 22px; color: #a6b9a9; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .22em; }
+.menu-sound { display: block; margin-top: 20px; padding: 6px 0; border: 0; background: transparent; color: #9bb5a7; font: 11px var(--mono); cursor: pointer; }
+.menu-sound:hover, .menu-sound:focus-visible { color: #d7f4bd; }
 .title-screen {
   --menu-gutter: clamp(18px, 6vw, 88px);
-  --menu-signal: #fbd368;
+  --menu-signal: #c8ed9a;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
@@ -133,15 +149,15 @@ kbd, .key {
   width: 100%;
   min-width: 0;
   padding: clamp(14px, 5vh, 60px) var(--menu-gutter) clamp(12px, 4vh, 36px);
-  border-top: 5px solid var(--menu-signal);
+  border-top: 1px solid #c8ed9a33;
 }
 .title-content { justify-self: start; padding-left: .12em; }
 .title-content h1 {
   margin: 0;
-  font: italic 900 clamp(35px, min(8.5vw, 13vh), 125px)/.86 var(--body);
+  font: 900 clamp(35px, min(8.5vw, 13vh), 125px)/.92 var(--body);
   letter-spacing: -.075em;
   text-transform: uppercase;
-  text-shadow: 3px 5px #080e17, 0 12px 30px #000b;
+  text-shadow: 0 8px 40px #0005;
 }
 .title-content h1 span { display: block; color: var(--menu-signal); font-size: 1.48em; }
 .title-content p {
@@ -168,14 +184,14 @@ kbd, .key {
   cursor: pointer;
 }
 .title-action.primary, .title-action:hover { background: var(--menu-signal); border-color: var(--menu-signal); color: #1c160b; }
-.title-action.primary:hover { background: #ffe8a3; }
+.title-action.primary:hover { background: #e2f8c8; }
 .title-action.primary kbd, .title-action:hover kbd { border-color: #45351469; }
 .title-action:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .title-controls {
   justify-self: start;
   border-collapse: collapse;
   color: #e0e8ed;
-  background: #0a111bd9;
+  background: #08131199;
   text-align: left;
   font-size: 12px;
 }
@@ -614,4 +630,14 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
   from { transform: translate(3%, -29vh) scale(.24) rotate(-17deg); opacity: 0; }
   30% { opacity: 1; }
   to { transform: rotate(-2deg); }
+}
+
+@media (max-width: 650px) {
+  .menu-wafer { right: -50%; width: 110vw; opacity: .55; }
+  .menu-art-label { display: none; }
+  .menu-eyebrow { margin-bottom: 14px; font-size: 9px; }
+}
+@media (max-height: 500px) {
+  .menu-eyebrow { margin-bottom: 8px; }
+  .menu-sound { margin-top: 8px; }
 }

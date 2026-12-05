@@ -56,3 +56,7 @@ The menu and shift themes use a short crossfade at the loop seam. The ambience b
 ## Day result voice clips
 
 User-supplied Downloads clips `lovelyterrificwork.mp3` and `checkmorecarefully.mp3` are shipped as `voice/day-good.mp3` and `voice/day-bad.mp3`. Play the matching clip once at shift end through the shared audio mute control. Stop playback on returning to the menu or starting the next day.
+
+## Ambient menu score
+
+`music/menu-ambient.mp3` is an original, locally synthesized 32-second stereo loop. Four overlapping minor/ninth pads and sparse bell notes sit above the quiet fab room tone. No drums or vocals. Oscillators complete whole cycles across the loop boundary. Menu audio unlocks on a click or key press; the explicit Enable ambient music button also clears a saved mute. M toggles all audio.
