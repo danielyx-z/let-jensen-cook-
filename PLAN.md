@@ -33,7 +33,7 @@ ETCHER: grab at an empty etcher = load a wafer + etch (auto, 3s) ─▶ chip ─
           └─ chip left too long (6s) ─▶ BURNT ─▶ etcher catches FIRE        │
 Board crate ─────────────────────────▶ SOLDER: complete three joints to make a bare GPU
 VRAM crate  ─────────────────────────▶ SOLDER: one joint per VRAM module (max 2)
-Fan / Liquid crate ──────────────────▶ assembly counter: + cooler
+Fan crate          ──────────────────▶ assembly counter: + cooler
                                        ▼
                          BOX IT (hold Work 1.2s, needs a cooler)
                                        ▼
@@ -45,9 +45,9 @@ There is no wafer crate and no test bench; both were cut to keep the chain short
 |---|---|---|
 | **GeForce RTX 5060** | chip + board + fan | $40 |
 | **GeForce RTX 5070 / NVIDIA RTX A6000** | + 1 VRAM (fan) | $90 |
-| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM + **liquid** cooling | $200 |
+| **GeForce RTX 5090 / NVIDIA A100, H100, H200, B200, B300** | + 2 VRAM (fan) | $200 |
 
-2 VRAM on a fan has no valid tier (it "overheats"), and nobody buys it. GPU orders use real NVIDIA model names with arcade recipes and payouts.
+All three tiers use a fan. GPU orders use real NVIDIA model names with arcade recipes and payouts.
 
 ## 4. Kitchen chaos (hazards)
 
@@ -160,8 +160,8 @@ Update order each frame while playing: **players → kitchen → customers**, th
 Set `busy = true` to freeze a cook (resume reading). After acting on a key press, call `ctx.input.consume(code)` so later systems in the same frame don't also react to it.
 
 ### Item
-`{ id, kind, gpu, mesh }`. Kinds: `wafer` (only inside an etcher) `chip burnt board vram fan liquid gpu extinguisher` (a tool, never combines).
-`gpu = { vram:0..2, cooler:null|'fan'|'liquid', boxed }` (a leftover `tested` flag is always false now). Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
+`{ id, kind, gpu, mesh }`. Kinds: `wafer` (only inside an etcher) `chip burnt board vram fan gpu extinguisher` (a tool, never combines).
+`gpu = { vram:0..2, cooler:null|'fan', boxed }` (a leftover `tested` flag is always false now). Helpers live in `items.js`: `createItem`, `combine`, `canCombine`, `gpuTier`, `isBoxed`, `describeItem`, `disposeItem`.
 
 ### Kitchen API (lane 3 provides)
 `stations, spawns, queueSpots[{x,z,index}], entrance, exit, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem, findStations(type), update(dt), reset()`,

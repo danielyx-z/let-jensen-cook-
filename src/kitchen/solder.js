@@ -10,7 +10,7 @@ export function acceptsSolderPart(st, item) {
   if (st.fire || st.solderPart || st.solderTask) return false;
   if (!st.item) return ['board', 'chip', 'gpu', 'vram'].includes(item.kind);
   if (![st.item.kind, item.kind].some((kind) => kind === 'chip' || kind === 'vram')) return false;
-  if ([item.kind, st.item.kind].some((kind) => kind === 'fan' || kind === 'liquid')) return false;
+  if ([item.kind, st.item.kind].some((kind) => kind === 'fan')) return false;
   return canCombine(st.item, item, st) || canCombine(item, st.item, st);
 }
 

@@ -83,7 +83,7 @@ export function createReviewUI(ctx) {
           <div class="rv-order">
             <div>
               <h2 class="rv-tier">${esc(r.tierName)}</h2>
-              <div class="rv-build">1 unit · ${tier.vram ? `${tier.vram} VRAM module${tier.vram === 1 ? '' : 's'}` : 'No added VRAM'} · ${tier.cooler === 'liquid' ? 'Liquid cooler' : 'Fan cooler'}</div>
+              <div class="rv-build">1 unit · ${tier.vram ? `${tier.vram} VRAM module${tier.vram === 1 ? '' : 's'}` : 'No added VRAM'} · Fan cooler</div>
             </div>
             <strong class="rv-price">${esc(r.priceText)}</strong>
           </div>

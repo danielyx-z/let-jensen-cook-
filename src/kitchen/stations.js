@@ -94,7 +94,6 @@ export const STATION_DEFS = {
   B: crate('board', 'BOARDS', 0x35c46a, '#35c46a'),
   V: crate('vram', 'VRAM', 0xff4fa3, '#ff4fa3'),
   F: crate('fan', 'FANS', 0x9aa0aa, '#fff4dc'),
-  L: crate('liquid', 'LIQUID', 0x2f6bff, '#8fd0ff'),
   K: { type: 'extinguisher', label: 'EXTINGUISHER', dispense: 'extinguisher', color: 0xff3030, tag: '#ff5a36' },
 
   '>': belt(1, 0), '<': belt(-1, 0), '^': belt(0, -1), v: belt(0, 1),

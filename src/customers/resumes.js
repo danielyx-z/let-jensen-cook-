@@ -18,7 +18,7 @@ export const RULES = {
   },
   aiLab: {
     id: 'aiLab', title: 'HIGH-END GPU ORDERS NEED A REAL LAB',
-    text: 'Only buyers who work in a research lab can order a dual-VRAM liquid-cooled build.',
+    text: 'Only buyers who work in a research lab can order a dual-VRAM build.',
   },
   budget: {
     id: 'budget', title: 'BUDGET MUST COVER THE CARD',

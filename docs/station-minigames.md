@@ -19,7 +19,7 @@ Target 3–5 seconds for a practiced chip install. Start with a predictable heat
 | Station | Interaction |
 | --- | --- |
 | Etcher | Center the wafer in a crosshair and close the chamber. The etch cycle then runs in the background with the existing pickup and overheat window. |
-| Cooler | Seat the cooler and tighten two opposing fasteners in order. Liquid coolers add a quick hose connection. |
+| Cooler | Seat the cooler and tighten two opposing fasteners in order. |
 | Packing | Fold the carton flaps in the highlighted order, then seal the seam. |
 | Dispatch | Match the boxed build to an approved order, apply that order's model label, then scan it. Buyer review stays a face-to-face handoff with the live fab visible. |
 
