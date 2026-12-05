@@ -34,11 +34,10 @@ const operatorPanels = operatorNames.map((name) => `
   </section>`).join('');
 
 const guideSteps = [
-  ['wafer', 'Etch', 'Press Grab at an empty ETCHER to start. Wafers are included. Grab the chip when ready.'],
-  ['board', 'Solder', 'Load a board and chip. Press Work, then release heat in the green band on each pad.'],
-  ['fan', 'Assemble', 'Set the chip down at SOLDER, collect a board, and finish assembly. Attach the matching cooler.'],
-  ['gpu', 'Test + box', 'Only B200 needs TEST GPU: activate five healthy cores. Box every completed card at BOX IT.'],
-  ['boxed', 'Ship', 'Take the box to Pickup for an approved buyer.'],
+  ['chip', 'Etch', 'Start ETCHER. Grab the chip when ready.'],
+  ['board', 'Assemble', 'Leave the chip at SOLDER. Add a board, solder both pads, then attach a fan.'],
+  ['boxed', 'Box', 'Take the GPU to BOX IT. Hold Work to seal it.'],
+  ['gpu', 'Ship', 'Deliver the box to PICKUP.'],
 ];
 
 function setReadout(element, value) {
@@ -128,19 +127,21 @@ export function createHud(ctx) {
     input.consume('Enter');
     overlay.dataset.guide = '';
     overlay.innerHTML = `
-      <main class="console production-guide" aria-labelledby="guide-title">
-        <h1 id="guide-title">Build a GPU</h1>
-        <ol class="guide-steps">${guideSteps.map(([icon, title, text]) => `
-          <li>${itemIcon(icon)}<strong>${title}</strong><span>${text}</span></li>`).join('')}</ol>
-        <div class="guide-recipes">${[['potato', GPU_TIERS.potato]].map(([tier, recipe]) => `
-          <section style="--recipe-color:#${recipe.color.toString(16).padStart(6, '0')}">
-            <h2>${recipe.recipeName} · ${recipe.name}</h2>${recipeParts(tier)}
-          </section>`).join('')}</div>
-        <p>${DAYS[0].intro}</p>
-        <p class="guide-fire">${itemIcon('extinguisher')} Collect chips before they overheat. For a fire, take the extinguisher, face the flames, and hold Work.</p>
-        <div class="actions">
-          <button class="action primary" data-guide-continue>Start shift</button>
-          <button class="action" data-guide-back>Back to menu</button>
+      <main class="title-screen production-guide briefing-screen" aria-labelledby="guide-title">
+        <div class="menu-art" aria-hidden="true"><div class="menu-orbit"></div><div class="menu-wafer"></div></div>
+        <div class="title-content briefing-intro">
+          <div class="menu-eyebrow">Day 0 · Your first shift</div>
+          <h1 id="guide-title">Build a <span>GPU.</span></h1>
+          <p>One RTX 5090. One buyer.<br>Three minutes. Follow the arrow.</p>
+        </div>
+        <ol class="briefing-steps">${guideSteps.map(([icon, title, text], index) => `
+          <li><span class="briefing-number">0${index + 1}</span>${itemIcon(icon)}<div><h2>${title}</h2><p>${text}</p></div></li>`).join('')}</ol>
+        <div class="briefing-footer">
+          <div class="briefing-actions">
+            <button class="title-action primary" data-guide-continue><span>Start shift</span><kbd>Enter</kbd></button>
+            <button class="briefing-back" data-guide-back>Back to menu</button>
+          </div>
+          <p>Grab <kbd>E</kbd> / <kbd>.</kbd> <span>·</span> Work <kbd>F</kbd> / <kbd>/</kbd></p>
         </div>
       </main>`;
     const button = overlay.querySelector('[data-guide-continue]');

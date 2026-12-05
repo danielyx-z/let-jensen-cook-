@@ -638,3 +638,37 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 @media (max-height: 500px) {
   .menu-eyebrow { margin-bottom: 8px; }
 }
+
+/* First-shift briefing shares the title screen's wafer artwork and type. */
+.briefing-screen.production-guide { max-width: none; grid-template: minmax(0, 1fr) auto / 1fr 1fr; gap: 24px 7vw; padding: clamp(18px, 5vh, 60px) var(--menu-gutter) clamp(18px, 4vh, 36px); }
+.briefing-screen .title-content h1 { font: italic 900 clamp(42px, min(7.5vw, 12vh), 110px)/.92 var(--body); margin: 0; }
+.briefing-screen .menu-wafer { opacity: .35; }
+.briefing-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(12px, 3vh, 28px); }
+.briefing-steps li { display: grid; grid-template-columns: 24px 36px 1fr; gap: 12px; align-items: start; padding-top: 14px; border-top: 1px solid #c8ed9a33; }
+.briefing-number { padding-top: 4px; color: #8da596; font: 11px var(--mono); }
+.briefing-steps .part-icon { font-size: 28px; }
+.briefing-steps h2 { margin: 0 0 5px; color: #c8ed9a; font: italic 800 clamp(17px, 2vw, 24px) var(--body); text-transform: uppercase; }
+.briefing-steps p { margin: 0; max-width: 36ch; color: #c0cec6; font-size: clamp(12px, 1.3vw, 15px); line-height: 1.45; }
+.briefing-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.briefing-actions { display: flex; align-items: center; gap: 24px; }
+.briefing-actions .title-action { width: min(290px, 42vw); }
+.briefing-back { padding: 8px 0; border: 0; background: none; color: #a6b9a9; font: 12px var(--body); cursor: pointer; }
+.briefing-back:hover, .briefing-back:focus-visible { color: #c8ed9a; }
+.briefing-footer p { color: #a6b9a9; font: 11px var(--mono); }
+.briefing-footer p span { margin-inline: 8px; }
+@media (max-width: 650px) {
+  .briefing-screen.production-guide { grid-template: auto minmax(0, 1fr) auto / 1fr; gap: 16px; }
+  .briefing-screen .title-content h1 { font-size: clamp(32px, 8vw, 55px); }
+  .briefing-screen .title-content h1 span { display: inline; font-size: 1em; }
+  .briefing-screen .title-content p { margin: 10px 0 0; max-width: none; font-size: 12px; }
+  .briefing-screen .title-content p br { display: none; }
+  .briefing-steps { gap: 10px; }
+  .briefing-steps li { padding-top: 8px; gap: 8px; }
+  .briefing-footer { align-items: start; flex-direction: column; gap: 6px; }
+  .briefing-footer p { margin: 0; }
+}
+@media (max-height: 500px) and (min-width: 651px) {
+  .briefing-screen.production-guide { gap: 12px 5vw; }
+  .briefing-steps { gap: 8px; }
+  .briefing-steps li { padding-top: 6px; }
+}

@@ -259,6 +259,10 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
           candidates = returns.length ? returns : available.filter((st) => st.type === 'counter' && !st.item && !st.fire);
         }
       }
+      // The first build starts at a predictable fixture beside the etcher belt.
+      if (ctx.state.dayNumber === 0 && target?.type === 'solder' && candidates.length) {
+        candidates = [candidates.reduce((left, station) => station.x < left.x ? station : left)];
+      }
       let instruction = action.instruction;
       let nearest, distance = Infinity;
       for (const st of candidates) {
