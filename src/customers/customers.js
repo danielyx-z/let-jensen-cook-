@@ -1,0 +1,420 @@
+// LANE 2: customers, resumes, approval ("spy or not").
+//
+//   createCustomers(ctx) -> {
+//     update(dt), reset(),
+//     tryDeliver(item, player) -> bool   // boxed GPU dropped at a PICKUP window
+//     openReview(player)                  // cook pressed grab at a RESUMES desk
+//     list                                // current customers (read-only for others)
+//     rule                                // this shift's rule card (read-only)
+//   }
+//
+// Customer states: walking -> needsReview -> reviewing -> approved -> leaving
+//                                                      \-> leaving (denied)
+// Events: review:open/close (reviewUI), order:approved, order:denied, order:delivered,
+//         customer:left, rule:card.
+import { CONFIG, GPU_TIERS } from '../core/config.js';
+import { rng, makeLabel, makeBar } from '../core/gfx.js';
+import { gpuTier } from '../kitchen/items.js';
+import { createCustomerModel, randomLook } from '../characters/customerModel.js';
+import { createPortraitModel, pickPortrait } from '../characters/portrait25d.js';
+import { generateResume, judge, pickRule, RULE_FOOTER } from './resumes.js';
+import { createReviewUI, injectCSS } from './reviewUI.js';
+
+// Tuning for this lane (kept here so lane 2 doesn't need to edit core config).
+const T = {
+  FIRST_SPAWN: 1.5,
+  SECOND_SPAWN: 9,         // a quick second customer so the queue fills up
+  SPAWN_EVERY: [18, 24],   // seconds between later customers (solo)
+  COOP_SPAWN_MULT: 0.9,    // co-op: a bit faster
+  EMPTY_QUEUE_SPAWN: 6,    // if nobody is waiting, the next one comes sooner
+  QUEUE_FULL_RETRY: 2,
+  TIER_PATIENCE: { potato: 0.9, gamer: 1.05, ai: 1.35 }, // x CONFIG.PATIENCE
+  REVIEW_DRAIN: 0.35,      // patience drains slower while being read
+  IMPATIENT_AT: 0.3,       // patience fraction where they start tapping feet
+  WALK_SPEED: 2.6,
+  TIP_MAX: 0.5,            // tip = pay * TIP_MAX * patience fraction
+  REP_DELIVERY: 3,
+  REP_FAST_BONUS: 1,       // delivered with > 60% patience left
+  REP_GOOD_DENY: 3,
+  REP_WRONG_DENY: -3,
+  REP_WALKOUT: -6,
+  REP_BAD_APPROVE: { scalper: -12, villain: -15, miner: -10, rule: -7 },
+};
+
+const LINES = {
+  approveWrongDeliver: {
+    scalper: (c) => `That was a scalper! ${c.resume.name}'s card is already on AuctionBay.`,
+    villain: (c) => `That was a villain! Enjoy your new doom laser, everyone.`,
+    miner: () => 'That was a crypto miner! The rule card said no.',
+    rule: (c) => `Rule broken: ${c.verdict.reason}`,
+  },
+  approveWrongLeave: {
+    scalper: () => 'That was a scalper! At least they left empty-handed.',
+    villain: () => 'That was a villain! They got bored of waiting. Phew?',
+    miner: () => 'That was a crypto miner! Good thing they left.',
+    rule: (c) => `They shouldn't have been approved: ${c.verdict.reason}`,
+  },
+  goodDeny: {
+    scalper: ['Good call! That was a scalper.', 'Denied a scalper. The bots weep.'],
+    villain: ['Good call! That was a villain.', 'Villain denied. The doom laser stays dark.'],
+    miner: ['Good call! Crypto miner, banned today.', 'Miner denied. The power grid thanks you.'],
+    rule: ['Good call! Rules are rules.', 'By the book. Corporate is proud.'],
+  },
+  wrongDeny: ['Lost sale! {name} was legit.', 'Oops, {name} was a real customer.', '{name} was legit. They are telling the group chat.'],
+  walkout: ['{name} walked out!', '{name} got tired of waiting.', '{name} left a one-star review.'],
+};
+
+const ORDERS_CSS = `
+#orders .ticket { padding-top: 0; overflow: visible; }
+#orders .ticket .tk-band { margin: 0 -12px 6px; height: 12px; background: var(--tier); border-bottom: var(--stroke) solid var(--ink);
+  border-radius: 11px 11px 0 0; }
+#orders .ticket .tk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#orders .ticket .tk-st { font-family: var(--display); font-size: 12px; padding: 2px 8px 0; border: 2px solid var(--ink);
+  border-radius: 999px; white-space: nowrap; background: var(--bubble); }
+#orders .ticket.st-needsReview .tk-st { background: var(--p2); color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill;
+  animation: tk-nudge 1.1s ease-in-out infinite; }
+#orders .ticket.st-reviewing .tk-st { background: var(--sun); }
+#orders .ticket.st-approved .tk-st { background: var(--p1); }
+#orders .ticket small { text-transform: none; }
+#orders .ticket .pbar i.mid { background: var(--sun); } #orders .ticket .pbar i.low { background: var(--tomato); }
+#orders .ticket.low { animation: tk-shake .45s ease-in-out infinite; }
+@keyframes tk-nudge { 50% { transform: rotate(-4deg) scale(1.08); } }
+@keyframes tk-shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+#rule-badge { position: absolute; top: 30px; right: 18px; width: 232px; z-index: 5; padding: 10px 12px 10px; display: none;
+  transform: rotate(2deg); }
+#rule-badge .rb-k { display: block; font-size: 15px; margin-bottom: 4px; }
+#rule-badge .rb-t { display: block; font-size: 19px; line-height: 1.05; }
+#rule-badge small { display: block; font-size: 12px; line-height: 1.2; margin-top: 4px; color: var(--ink); }
+#rule-badge.fresh { animation: drop .6s var(--pop); }
+body:has(#review .rv-right) #rule-badge { opacity: 0; transition: opacity .2s; }
+`;
+
+// tier colour bands, from the shared UI palette (not the 3D neon colours)
+const TIER_CSS = { potato: '#d9a55b', gamer: 'var(--cobalt)', ai: 'var(--tomato)' };
+const STATUS_TEXT = { walking: 'ARRIVING', needsReview: 'RESUME?', reviewing: 'READING', approved: 'APPROVED' };
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+const fill = (s, c) => s.replace('{name}', c.resume.name.split(' ')[0]);
+
+export function createCustomers(ctx) {
+  const { bus, kitchen } = ctx;
+  injectCSS('lane2-orders-css', ORDERS_CSS);
+  const review = createReviewUI(ctx);
+  const list = [];
+  const params = new URLSearchParams(location.search);
+  const forceRule = params.get('rule');
+  let rule = pickRule(1, rng());
+  let spawnTimer = T.FIRST_SPAWN;
+  let spawned = 0;
+  let nextId = 1;
+  const shiftRand = { r: rng() };
+
+  // ---- HUD bits
+  const hudEl = document.getElementById('hud');
+  let ordersEl = document.getElementById('orders');
+  if (!ordersEl) { ordersEl = document.createElement('div'); ordersEl.id = 'orders'; hudEl.appendChild(ordersEl); }
+  const badge = document.createElement('div');
+  badge.id = 'rule-badge';
+  badge.className = 'card sun tab';
+  hudEl.appendChild(badge);
+
+  function showRule() {
+    badge.innerHTML = `<span class="rb-t display">${rule.title}</span><small>${rule.text} ${RULE_FOOTER}</small>`;
+    badge.style.display = 'block';
+    badge.classList.remove('fresh'); void badge.offsetWidth; badge.classList.add('fresh');
+  }
+
+  bus.on('shift:start', ({ shift }) => {
+    shiftRand.r = rng((shift * 7919 + ((Math.random() * 1e6) | 0)) >>> 0);
+    rule = pickRule(shift, shiftRand.r, rule?.id, forceRule);
+    showRule();
+    ctx.toast(`Today's rule: ${rule.title}`, 'warn');
+    bus.emit('rule:card', { rule });
+  });
+  bus.on('shift:end', () => review.closeAll());
+
+  // ---- 3D bubble over each customer: status label + patience bar
+  function setBubble(c, text, color) {
+    if (c.bubbleText === text) return;
+    c.bubbleText = text;
+    if (c.label) { c.label.removeFromParent(); c.label.material.map?.dispose(); c.label.material.dispose(); }
+    c.label = makeLabel(text, { color, height: 0.3 });
+    c.label.position.y = 0.32;
+    c.bubble.add(c.label);
+  }
+
+  function spawn() {
+    const used = new Set(list.filter((c) => c.state !== 'leaving').map((c) => c.spot));
+    const free = kitchen.queueSpots.filter((s) => !used.has(s.index));
+    if (!free.length) return false;
+    const spot = free[Math.floor(shiftRand.r() * free.length)];
+    const seed = (shiftRand.r() * 2 ** 32) >>> 0;
+    const r = rng(seed);
+    const id = nextId++;
+    const resume = generateResume(r, rule, id);
+    const look = randomLook(r, resume.archetype);
+    if (resume.bad && 'disguise' in look) look.disguise = look.disguise || resume.disguise;
+    // Main-crowd baddies use the 2.5D photo portraits once they are built. Other
+    // archetypes (and disguised scalpers/villains, whose clue has to be visible)
+    // keep the 3D rig.
+    const portrait = look.archetype === 'baddie' ? pickPortrait(r, 'baddie') : null;
+    if (portrait) look.portrait = portrait.id;
+    const model = (portrait && createPortraitModel(look)) || createCustomerModel(look);
+    model.group.position.set(kitchen.entrance.x, 0, kitchen.entrance.z);
+    ctx.scene.add(model.group);
+
+    const anchor = model.group.userData?.bubbleAnchor;
+    const bubble = new ctx.THREE.Group();
+    if (anchor) anchor.add(bubble); else { bubble.position.y = 2.05; model.group.add(bubble); }
+    const bar = makeBar(0.7, 0.09);
+    bubble.add(bar.object);
+
+    const maxPatience = CONFIG.PATIENCE * T.TIER_PATIENCE[resume.tier];
+    const c = {
+      id, resume, look, model, bubble, bar, label: null, bubbleText: '',
+      spot: spot.index, spotPos: spot,
+      path: [{ x: spot.x, z: kitchen.entrance.z }, { x: spot.x, z: spot.z }],
+      order: { tier: resume.tier },
+      verdict: judge(resume, rule),
+      approved: false, reviewedBy: null,
+      state: 'walking', mood: 'walking',
+      patience: maxPatience, maxPatience,
+      emote: 0,
+    };
+    list.push(c);
+    spawned++;
+    return true;
+  }
+
+  function leave(c, mood) {
+    c.state = 'leaving';
+    c.mood = mood;
+    c.emote = 1.2; // show happy/angry in place briefly before walking off
+    c.path = [{ x: c.spotPos.x, z: kitchen.exit.z }, { x: kitchen.exit.x, z: kitchen.exit.z }];
+    c.bar.set(-1);
+    if (c.label) c.label.visible = false;
+    review.cancelFor(c);
+  }
+
+  function walk(c, dt) {
+    const g = c.model.group.position;
+    while (c.path.length) {
+      const t = c.path[0];
+      const dx = t.x - g.x, dz = t.z - g.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.04) { c.path.shift(); continue; }
+      const step = Math.min(d, T.WALK_SPEED * dt);
+      g.x += (dx / d) * step; g.z += (dz / d) * step;
+      c.model.group.rotation.y = Math.atan2(dx, dz);
+      return false;
+    }
+    return true;
+  }
+
+  function disposeCustomer(c) {
+    c.bubble.traverse((o) => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } });
+    c.bubble.removeFromParent();
+    c.model.dispose();
+  }
+
+  const score = (cash, rep, reason) => bus.emit('score:add', { cash, rep, reason });
+
+  function decide(player, c, approved) {
+    if (c.state !== 'reviewing') return;
+    c.reviewedBy = null;
+    const v = c.verdict;
+    const correct = approved === v.shouldApprove;
+    if (approved) {
+      c.approved = true;
+      c.state = 'approved';
+      c.mood = 'happy';
+      c.emote = 1.0;
+      bus.emit('order:approved', { customer: c, correct, player });
+      ctx.toast(`Approved ${c.resume.name}: ${c.resume.tierName}`, 'info');
+    } else {
+      bus.emit('order:denied', { customer: c, correct, player });
+      if (correct) {
+        const pool = LINES.goodDeny[v.kind] ?? LINES.goodDeny.rule;
+        score(0, T.REP_GOOD_DENY, 'deny-correct');
+        ctx.toast(pool[c.id % pool.length], 'good');
+      } else {
+        score(0, T.REP_WRONG_DENY, 'deny-wrong');
+        ctx.toast(fill(LINES.wrongDeny[c.id % LINES.wrongDeny.length], c), 'bad');
+      }
+      bus.emit('customer:left', { customer: c, happy: false });
+      leave(c, 'angry');
+    }
+  }
+
+  // ---- orders HUD
+  let uiTimer = 0;
+  // Keyed DOM: tickets are created once (customers arrive in list order, so appending keeps
+  // the order) and then only patched, so their hang-in animation doesn't replay every tick.
+  const tickets = new Map(); // customer id -> { el, st, sm, bar, key }
+  function renderOrders() {
+    const live = list.filter((c) => c.state !== 'leaving');
+    const keep = new Set(live.map((c) => c.id));
+    for (const [id, tk] of tickets) if (!keep.has(id)) { tk.el.remove(); tickets.delete(id); }
+    for (const c of live) {
+      let tk = tickets.get(c.id);
+      if (!tk) {
+        const el = document.createElement('div');
+        el.style.setProperty('--tier', TIER_CSS[c.order.tier]);
+        el.innerHTML = `<div class="tk-band"></div>
+          <div class="tk-top"><b>${GPU_TIERS[c.order.tier].name}</b><span class="tk-st"></span></div>
+          <small></small><div class="pbar"><i></i></div>`;
+        tk = { el, st: el.querySelector('.tk-st'), sm: el.querySelector('small'), bar: el.querySelector('.pbar i'), key: '' };
+        tickets.set(c.id, tk);
+        ordersEl.appendChild(el);
+      }
+      const frac = Math.max(0, c.patience / c.maxPatience);
+      const low = frac < T.IMPATIENT_AT;
+      const who = c.state === 'reviewing' && c.reviewedBy ? (c.reviewedBy.index === 0 ? ' (Jensen)' : ' (Intern)') : '';
+      const key = c.state + low + who;
+      if (key !== tk.key) {
+        tk.key = key;
+        tk.el.className = `ticket st-${c.state}${low ? ' low' : ''}`;
+        tk.st.textContent = STATUS_TEXT[c.state];
+        tk.sm.textContent = `${c.resume.name}${who} · $${GPU_TIERS[c.order.tier].pay}`;
+      }
+      tk.bar.className = frac > 0.5 ? '' : low ? 'low' : 'mid';
+      tk.bar.style.width = `${(frac * 100).toFixed(0)}%`;
+    }
+  }
+  function clearOrders() {
+    tickets.clear();
+    ordersEl.replaceChildren();
+  }
+
+  const api = {
+    get list() { return list; },
+    get rule() { return rule; },
+    get spawned() { return spawned; },
+
+    update(dt) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        if (spawn()) {
+          const [lo, hi] = T.SPAWN_EVERY;
+          const mult = ctx.state.mode === 2 ? T.COOP_SPAWN_MULT : 1;
+          spawnTimer = spawned === 1 ? T.SECOND_SPAWN : (lo + shiftRand.r() * (hi - lo)) * mult;
+        } else spawnTimer = T.QUEUE_FULL_RETRY;
+      }
+      // nobody waiting -> hurry the next one along
+      if (!list.some((c) => c.state !== 'leaving') && spawnTimer > T.EMPTY_QUEUE_SPAWN) spawnTimer = T.EMPTY_QUEUE_SPAWN;
+
+      review.update(dt);
+
+      for (const c of [...list]) {
+        if (c.emote > 0) c.emote -= dt;
+        if (c.state === 'walking') {
+          if (walk(c, dt)) { c.state = 'needsReview'; c.model.group.rotation.y = 0; }
+        } else if (c.state === 'needsReview' || c.state === 'approved' || c.state === 'reviewing') {
+          c.patience -= dt * (c.state === 'reviewing' ? T.REVIEW_DRAIN : 1);
+          if (c.state === 'reviewing') c.patience = Math.max(1, c.patience);
+          if (c.patience <= 0) walkout(c);
+        } else if (c.state === 'leaving') {
+          if (c.emote <= 0 && walk(c, dt)) {
+            disposeCustomer(c);
+            list.splice(list.indexOf(c), 1);
+            continue;
+          }
+        }
+
+        // visuals
+        const frac = c.patience / c.maxPatience;
+        let mood;
+        if (c.state === 'leaving') mood = c.emote > 0 ? c.mood : 'walking';
+        else if (c.state === 'walking') mood = 'walking';
+        else if (c.state === 'reviewing') mood = 'reading';
+        else if (c.emote > 0) mood = c.mood;
+        else mood = frac < T.IMPATIENT_AT ? 'impatient' : 'waiting';
+        c.model.update(dt, mood);
+
+        if (c.state === 'needsReview') setBubble(c, 'RESUME?', '#ff3fb4');
+        else if (c.state === 'reviewing') setBubble(c, 'READING...', '#ffd166');
+        else if (c.state === 'approved') setBubble(c, GPU_TIERS[c.order.tier].name, hex(GPU_TIERS[c.order.tier].color));
+        if (c.state !== 'leaving' && c.state !== 'walking') {
+          c.bar.set(frac, frac > 0.5 ? 0x76ff3a : frac > T.IMPATIENT_AT ? 0xffd166 : 0xff3030);
+        }
+      }
+
+      uiTimer -= dt;
+      if (uiTimer <= 0) { renderOrders(); uiTimer = 0.2; }
+    },
+
+    tryDeliver(item, player) {
+      const tier = gpuTier(item.gpu);
+      if (!tier) { ctx.toast('That card is a Frankenstein. Nobody wants it.', 'warn'); return false; }
+      const waiting = list.filter((x) => x.state === 'approved' && x.order.tier === tier);
+      if (!waiting.length) {
+        const unreviewed = list.some((x) => (x.state === 'needsReview' || x.state === 'reviewing') && x.order.tier === tier);
+        ctx.toast(unreviewed ? `Approve a resume for that ${GPU_TIERS[tier].name} first!` : `Nobody is waiting on a ${GPU_TIERS[tier].name}`, 'warn');
+        return false;
+      }
+      // most impatient customer first
+      const c = waiting.reduce((a, b) => (b.patience / b.maxPatience < a.patience / a.maxPatience ? b : a));
+      const base = GPU_TIERS[tier].pay;
+      const frac = c.patience / c.maxPatience;
+      const v = c.verdict;
+      let cash, tip = 0, rep;
+      if (v.shouldApprove) {
+        tip = Math.round(base * T.TIP_MAX * frac);
+        cash = base + tip;
+        rep = T.REP_DELIVERY + (frac > 0.6 ? T.REP_FAST_BONUS : 0);
+        ctx.toast(`+$${base} (+$${tip} tip) ${GPU_TIERS[tier].name}`, 'good');
+      } else {
+        // bad approval revealed: they pay (budget permitting) but your reputation tanks
+        cash = Math.min(base, c.resume.budget);
+        rep = T.REP_BAD_APPROVE[v.kind] ?? T.REP_BAD_APPROVE.rule;
+        ctx.toast(LINES.approveWrongDeliver[v.kind]?.(c) ?? v.reason, 'bad');
+      }
+      score(cash, rep, v.shouldApprove ? 'delivery' : 'delivery-bad-approval');
+      bus.emit('order:delivered', { customer: c, tier, cash: cash - tip, tip, player });
+      bus.emit('customer:left', { customer: c, happy: true });
+      leave(c, 'happy');
+      return true;
+    },
+
+    openReview(player) {
+      if (review.isOpen(player)) return;
+      const c = list
+        .filter((x) => x.state === 'needsReview')
+        .sort((a, b) => a.id - b.id)[0];
+      if (!c) {
+        const coming = list.some((x) => x.state === 'walking');
+        ctx.toast(coming ? 'Next applicant is still walking up...' : 'No resumes in the tray.', 'info');
+        return;
+      }
+      c.state = 'reviewing';
+      c.reviewedBy = player;
+      review.open(player, c, rule, TIER_CSS[c.order.tier], decide);
+    },
+
+    reset() {
+      review.closeAll();
+      for (const c of list) disposeCustomer(c);
+      list.length = 0;
+      spawnTimer = T.FIRST_SPAWN;
+      spawned = 0;
+      clearOrders();
+    },
+  };
+
+  function walkout(c) {
+    const v = c.verdict;
+    if (c.approved && !v.shouldApprove) {
+      // bad approval revealed on the way out
+      score(0, T.REP_BAD_APPROVE[v.kind] ?? T.REP_BAD_APPROVE.rule, 'walkout-bad-approval');
+      ctx.toast(LINES.approveWrongLeave[v.kind]?.(c) ?? v.reason, 'bad');
+    } else if (!c.approved && !v.shouldApprove) {
+      ctx.toast(`${c.resume.name.split(' ')[0]} gave up. (Shady anyway.)`, 'info');
+    } else {
+      score(0, T.REP_WALKOUT, 'walkout');
+      ctx.toast(fill(LINES.walkout[c.id % LINES.walkout.length], c), 'bad');
+    }
+    bus.emit('customer:left', { customer: c, happy: false });
+    leave(c, 'angry');
+  }
+
+  return api;
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Gallery</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #140c26; overflow: hidden; font: 14px system-ui, sans-serif; color: #fff; }
+    #ui { position: fixed; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+    #ui button { background: #2b2440; color: #fff; border: 1px solid #5b4a8a; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+    #ui button.on { background: #ff3fb4; border-color: #ff3fb4; }
+    #mood { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: #29f0ff; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Customer art review page.
+       Query params: ?mood=angry (lock a mood)  ?cam=game|close  ?seed=123  ?counter=0 (hide the counter)  ?focus=N (close-up of model N) -->
+  <div id="ui"></div>
+  <div id="mood"></div>
+  <script type="module" src="./gallery.js"></script>
+</body>
+</html>

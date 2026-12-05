@@ -1,0 +1,11 @@
+# local design-review artifacts (screenshots, decision page state)
+.impeccable/review/
+.impeccable/questions/
+.impeccable/build/
+.impeccable/mocks/
+.impeccable/*.local.json
+
+# OS / editor
+.DS_Store
+*.swp
+node_modules/
