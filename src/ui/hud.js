@@ -233,7 +233,8 @@ export function createHud(ctx) {
           setReadout(held, describeItem(player.item) || 'Empty hands');
           const name = station?.def.label ?? station?.type ?? 'Aisle';
           if (player.busy) {
-            setReadout(facing, ctx.kitchen.solder.isActive(player) ? 'Soldering' : 'Buyer screening');
+            setReadout(facing, ctx.kitchen.solder.isActive(player) ? 'Soldering'
+              : ctx.kitchen.manufacturing.isActive(player) ? 'Running diagnostics' : 'Buyer screening');
           } else {
             const status = station?.fire ? ' · Fire' : station?.solderPart ? ' · Work to start' : '';
             setReadout(facing, name + status);

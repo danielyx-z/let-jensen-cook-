@@ -1,6 +1,6 @@
 // Items the cooks carry. An item is { kind, gpu, mesh }.
 //   kinds: wafer, chip, burnt, board, vram, fan, liquid, gpu, extinguisher (a tool, never combines)
-//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', tested, boxed }
+//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', cooled, tested, boxed }
 import * as THREE from 'three';
 import { box, cyl, at, neon, mat, disposeTree, makeLabel } from '../core/gfx.js';
 import { GPU_BUILD_LABELS, GPU_TIERS } from '../core/config.js';
@@ -9,7 +9,7 @@ let nextId = 1;
 
 export function createItem(kind) {
   const item = { id: nextId++, kind, gpu: null, mesh: new THREE.Group() };
-  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
+  if (kind === 'gpu') item.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
   refreshItemMesh(item);
   return item;
 }
@@ -46,7 +46,7 @@ export function combine(base, add, station) {
   if (!canCombine(base, add, station)) return null;
   if (base.kind !== 'gpu') {
     base.kind = 'gpu';
-    base.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
+    base.gpu = { vram: 0, cooler: null, cooled: false, tested: false, boxed: false };
   } else if (add.kind === 'vram') {
     base.gpu.vram++;
   } else {
@@ -236,7 +236,7 @@ function buildGpu(g, gpu) {
     const cooler = { fan: 'Fan', liquid: 'Liquid' }[gpu.cooler] ?? 'Cooler';
     const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
     g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
-    if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : '□ Test GPU'), 0, 0.69, 0));
+    if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : gpu.cooled ? '□ Test GPU' : '□ Cool to 65°C'), 0, 0.69, 0));
   }
 }
 

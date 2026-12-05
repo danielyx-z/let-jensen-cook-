@@ -10,8 +10,7 @@ export const CONFIG = {
   // Kitchen timings (seconds)
   ETCH_TIME: 3,
   BURN_TIME: 6,         // after etching finishes, chip burns if left this long
-  TEST_TIME: 1.2,       // hold "work" to test a completed recipe
-  PACK_TIME: 1.2,       // hold "work" this long to box a cooled GPU
+  PACK_TIME: 1.2,       // hold "work" this long to box a tested GPU
 
   // Hazards (lane 3)
   FIRE_DESTROY_TIME: 5,       // seconds of fire until the item on a burning station is destroyed

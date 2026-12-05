@@ -10,6 +10,7 @@ import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
 import { buildDecor } from './decor.js';
 import { holdItem } from './interact.js';
+import { createManufacturingTasks } from './manufacturingTasks.js';
 import { createGuidance } from './guidance.js';
 import { acceptsSolderPart, createSolderTasks, stageSolderPart, takeSolderPart } from './solder.js';
 
@@ -171,7 +172,11 @@ export function createKitchen(ctx) {
   // ---- particles + hazards
   const particles = createParticles(ctx.scene);
   const solder = createSolderTasks(ctx);
-  ctx.bus.on('shift:end', () => solder.reset());
+  const manufacturing = createManufacturingTasks(ctx);
+  ctx.bus.on('shift:end', () => {
+    solder.reset();
+    manufacturing.reset();
+  });
   const api = { stations, stationAt, root, particles };
   const hazards = createHazards(ctx, api);
 
@@ -204,7 +209,7 @@ export function createKitchen(ctx) {
   // ---- throwing (grab with an item while facing open floor)
   const flights = [];
   function canLand(st, item) {
-    if (!st || st.fire) return false;
+    if (!st || st.fire || st.manufacturingTask) return false;
     if (st.type === 'solder') return acceptsSolderPart(st, item);
     if (!st.item) return !!st.def.accepts?.(item, st, ctx);
     if (st.type === 'conveyor') return false;
@@ -239,12 +244,12 @@ export function createKitchen(ctx) {
       ctx.bus.emit('item:place', { player, station: st, item });
       return;
     }
-    if (!st.fire && !st.item && st.def.accepts?.(item, st, ctx)) {
+    if (!st.fire && !st.manufacturingTask && !st.item && st.def.accepts?.(item, st, ctx)) {
       placeItem(st, item, player);
       ctx.bus.emit('item:place', { player, station: st, item });
       return;
     }
-    if (!st.fire && st.item && st.type !== 'conveyor' && st.type !== 'solder') {
+    if (!st.fire && !st.manufacturingTask && st.item && st.type !== 'conveyor' && st.type !== 'solder') {
       if (combine(st.item, item, st)) {
         disposeItem(item);
         ctx.bus.emit('item:combine', { player, station: st, item: st.item });
@@ -290,7 +295,7 @@ export function createKitchen(ctx) {
 
   return {
     root, W, H, stations, spawns, queueSpots, entrance, exit, entryPath, exitPath,
-    solder, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem,
+    solder, manufacturing, toWorld, toGrid, stationAt, isSolid, moveCircle, stationInFront, placeItem, takeItem,
     findStations: (type) => stations.filter((s) => s.type === type),
     // lane 3 extras
     particles, hazards, throwItem, squash,
@@ -318,6 +323,7 @@ export function createKitchen(ctx) {
       }
       hazards.update(dt);
       solder.update(dt);
+      manufacturing.update(dt);
       tickFlights(dt);
       tickSquash(dt);
       particles.update(dt);
@@ -326,6 +332,7 @@ export function createKitchen(ctx) {
     reset() {
       guidance.reset();
       solder.reset();
+      manufacturing.reset();
       hazards.reset();
       for (const fl of flights) disposeItem(fl.item);
       flights.length = 0;

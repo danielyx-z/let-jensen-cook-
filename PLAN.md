@@ -26,7 +26,7 @@ Tone: chaotic, funny, fast. Chunky low-poly 3D: the GPU line sits inside a toy-s
 
 ## 3. GPU assembly
 
-[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the implemented soldering task and the plan for the remaining stations.
+[Station minigames and shared-screen co-op](docs/station-minigames.md) describe the soldering, cooling, and benchmark tasks.
 
 ```
 ETCHER: grab at an empty etcher = load a wafer + etch (auto, 3s) ─▶ chip ──┐

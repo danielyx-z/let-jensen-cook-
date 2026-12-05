@@ -89,7 +89,7 @@ export function createCustomers(ctx) {
   const badge = document.createElement('div');
   badge.id = 'rule-badge';
   badge.className = 'card';
-  hudEl.appendChild(badge);
+  document.getElementById('hud-right').appendChild(badge);
 
   function showRule() {
     const day = ctx.state.day;

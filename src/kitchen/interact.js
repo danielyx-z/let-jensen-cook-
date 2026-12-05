@@ -24,6 +24,10 @@ export function interactGrab(ctx, player, st) {
     else ctx.toast('Hold Work to spray!', 'info');
     return;
   }
+  if (st.manufacturingTask) {
+    ctx.toast('This station is in use.', 'info');
+    return;
+  }
   if (st.def.onGrab?.(st, player, ctx)) return;
 
   // empty hands: take what's on the station, or take from a crate

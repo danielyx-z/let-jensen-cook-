@@ -16,9 +16,11 @@ const machine = (type) => ({ type, accepts: (st) => !st.item });
 const pickUp = ({ station, item }) => ({ target: station, instruction: `Pick up ${item.gpu?.boxed ? 'the boxed GPU' : names[item.kind]}`, key: 'grab' });
 
 function stage(entry, type) {
-  return entry.station
-    ? pickUp(entry)
-    : { target: machine(type), instruction: `Place ${names[entry.item.kind]}`, key: 'grab' };
+  if (!entry.station) return { target: machine(type), instruction: `Place ${names[entry.item.kind]}`, key: 'grab' };
+  const pickup = pickUp(entry);
+  const destination = { cooling: 'COOLING', test: 'TEST GPU', pack: 'BOX IT' }[type];
+  if (destination && entry.station.type !== type) pickup.instruction += ` for ${destination}`;
+  return pickup;
 }
 
 function solderAction(st, instruction) {
@@ -66,12 +68,17 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
   if (card?.boxed) return choose(5, gpu.station ? pickUp(gpu) : {
     target: machine('delivery'), instruction: 'Deliver the boxed GPU', key: 'grab',
   });
-  if (card?.cooler) {
+  if (card?.cooler && !card.cooled) {
+    return choose(3, gpu.station?.type === 'cooling'
+      ? manufacturingAction(gpu.station, 'Start Let Jensen Cool', 'Tap the cooling control until the GPU reaches 65°C')
+      : stage(gpu, 'cooling'));
+  }
+  if (card?.cooled) {
     const type = card.tested ? 'pack' : 'test';
-    return choose(4, gpu.station?.type === type ? {
-      target: gpu.station, instruction: card.tested ? 'Box the GPU' : 'Test the GPU',
-      key: 'hold', progress: gpu.station.progress,
-    } : stage(gpu, type));
+    if (gpu.station?.type !== type) return choose(4, stage(gpu, type));
+    return choose(4, card.tested ? {
+      target: gpu.station, instruction: 'Box the GPU', key: 'hold', progress: gpu.station.progress,
+    } : manufacturingAction(gpu.station, 'Start Benchmark or Bankruptcy', 'Select and activate five green cores'));
   }
   if (card) {
     if (vram === recipe.vram) {
@@ -104,8 +111,17 @@ function buildProgress(recipe, items, handsFull, chipBurned) {
   return choose(0, { target: bin('wafer'), instruction: chipBurned ? 'Collect a replacement wafer' : 'Collect a raw wafer', key: 'grab' });
 }
 
+function manufacturingAction(station, start, running) {
+  const task = station.manufacturingTask;
+  if (!task) return { target: station, instruction: start, key: 'work' };
+  const key = keyLabel(task.player.bindings.work);
+  const instruction = station.type === 'cooling' ? `Tap ${key} or click to cool to 65°C`
+    : `${running} with ${key}. Avoid red cores.`;
+  return { target: station, instruction, player: task.player, progress: task.progress };
+}
+
 function rank(card) {
-  return Number(card.boxed) * 16 + Number(card.tested) * 8 + Number(!!card.cooler) * 4 + card.vram;
+  return Number(card.boxed) * 16 + Number(card.tested) * 8 + Number(!!card.cooler) * 4 + Number(!!card.cooled) + card.vram;
 }
 
 function stationHint(player, st, recipe) {
@@ -128,7 +144,9 @@ function stationHint(player, st, recipe) {
     return held?.kind === 'fan' || held?.kind === 'liquid' ? 'Attach the cooler at COOLING' : 'Bring a GPU chip and circuit board';
   }
   if (item?.kind === 'wafer' && st.type === 'etcher') return 'Etching…';
-  if (st.type === 'test' && item?.gpu.cooler && !item.gpu.tested) return `Hold ${work} · Test GPU`;
+  if (st.manufacturingTask) return 'Station in use';
+  if (st.type === 'cooling' && item?.gpu.cooler && !item.gpu.cooled) return `${work} · Start Let Jensen Cool`;
+  if (st.type === 'test' && item?.gpu.cooled && !item.gpu.tested) return `${work} · Start benchmark`;
   if (st.type === 'pack' && item?.gpu.tested && !item.gpu.boxed) return `Hold ${work} · Box GPU`;
   if (!held && item) return press(`Pick up ${item.kind === 'gpu' && item.gpu.boxed ? 'boxed GPU' : names[item.kind]}`);
   if (st.def.dispense) {
@@ -182,7 +200,7 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
   panel.hidden = true;
   panel.setAttribute('aria-label', 'GPU recipe');
   panel.innerHTML = '<h2></h2><div class="recipe-dispatch"></div><div class="recipe-ingredients"></div><ol></ol><div class="recipe-next" aria-live="polite"></div><progress max="1" aria-label="Manufacturing progress" hidden></progress>';
-  document.querySelector('#hud').append(panel);
+  document.querySelector('#hud-right').prepend(panel);
   const [heading, dispatch, ingredients, steps, next, bar] = panel.children;
 
   const available = stations.filter(({ gx, gz }) =>
@@ -245,10 +263,10 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       if (renderedRecipe !== recipe || renderedStep !== guide.step) {
         heading.style.borderColor = `#${recipe.color.toString(16).padStart(6, '0')}`;
         const assembly = recipe.vram ? 'Solder chip, board + VRAM' : 'Solder chip + board';
-        const labels = ['Collect raw wafer', 'Etch GPU chip', assembly, `Attach ${names[recipe.cooler]}`, 'Test + box GPU', 'Deliver at PICKUP'];
+        const labels = ['Collect wafer', 'Etch chip', assembly, 'Cool to 65°C', 'Test + box', 'Deliver'];
         steps.innerHTML = labels.map((label, i) => {
           const status = i < guide.step ? 'done' : i === guide.step ? 'current' : 'upcoming';
-          return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}><span class="recipe-mark">${status === 'done' ? check : ''}</span>${label}</li>`;
+          return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}><span class="recipe-mark">${status === 'done' ? check : ''}</span><span>${label}</span></li>`;
         }).join('');
         renderedRecipe = recipe;
         renderedStep = guide.step;

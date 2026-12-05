@@ -56,7 +56,7 @@ function beltUpdate(st, dt, ctx) {
   if (st.beltT < 1) return;
 
   const next = kitchen.stationAt(st.gx + st.dir.x, st.gz + st.dir.z);
-  if (!next || next.fire) return; // belt end: item waits at the edge
+  if (!next || next.fire || next.manufacturingTask) return; // belt end: item waits at the edge
   if (next.type === 'solder') {
     if (!stageSolderPart(next, it, kitchen)) return;
     kitchen.takeItem(st);
@@ -186,6 +186,14 @@ export const STATION_DEFS = {
   Q: {
     type: 'cooling', label: 'COOLING', color: 0x29b6ff, tag: '#8fd0ff',
     accepts: (it) => acceptsGpu(it) || it.kind === 'fan' || it.kind === 'liquid',
+    onWork(st, player, dt, ctx) {
+      if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask) return;
+      if (!gpuTier(st.item?.gpu)) {
+        ctx.toast('Load a GPU and attach its matching cooler first.', 'warn');
+      } else if (!st.item.gpu.cooled) {
+        ctx.kitchen.manufacturing.start(st, player);
+      }
+    },
     reject(st, held) {
       const gpu = [st.item, held].find((it) => it?.kind === 'gpu')?.gpu;
       if (gpu?.cooler) return 'This GPU already has a cooler.';
@@ -203,17 +211,13 @@ export const STATION_DEFS = {
     accepts: acceptsGpu,
     reject: () => 'Put the cooled GPU on the test bench.',
     onWork(st, player, dt, ctx) {
+      if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask) return;
       const it = st.item;
-      if (!it) {
-        if (ctx.input.wasPressed(player.bindings.work)) ctx.toast('Place a cooled GPU on TEST GPU first.', 'warn');
+      if (!it?.gpu.cooled) {
+        ctx.toast('Finish cooling the GPU to 65°C first.', 'warn');
         return;
       }
-      if (it.gpu.tested) return;
-      if (!gpuTier(it.gpu)) {
-        warnOnce(st, ctx, it.gpu.cooler ? 'Check the VRAM and cooler for this recipe.' : 'Attach the recipe’s cooler first.');
-        return;
-      }
-      finishGpu(st, ctx, 'tested', dt, CONFIG.TEST_TIME, 0x35c46a);
+      if (!it.gpu.tested) ctx.kitchen.manufacturing.start(st, player);
     },
   },
 
