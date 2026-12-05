@@ -71,7 +71,7 @@ export const BINDINGS = {
 export const GPU_TIERS = {
   potato: { name: 'GeForce RTX 5060', recipeName: 'Potato 1000',      vram: 0, cooler: 'fan',    pay: 40,  color: 0xc8a165 },
   gamer:  { name: 'GeForce RTX 5070', recipeName: 'Gamer 4090',    vram: 1, cooler: 'fan',    pay: 90,  color: 0x29f0ff },
-  ai:     { name: 'GeForce RTX 5090', recipeName: 'AI Monster 9000',  vram: 2, cooler: 'liquid', pay: 200, color: 0x76ff3a },
+  ai:     { name: 'GeForce RTX 5090', recipeName: 'AI Monster 9000',  vram: 2, cooler: 'fan',    pay: 200, color: 0x76ff3a },
 };
 
 // Orders specify a model. Dispatch assigns a boxed build to a matching order.
@@ -81,4 +81,4 @@ export const GPU_MODELS = {
   ai: [GPU_TIERS.ai.name, 'NVIDIA A100', 'NVIDIA H100', 'NVIDIA H200', 'NVIDIA B200', 'NVIDIA B300'],
 };
 
-export const GPU_BUILD_LABELS = { potato: 'Fan build', gamer: 'VRAM + fan build', ai: 'Dual VRAM + liquid build' };
+export const GPU_BUILD_LABELS = { potato: 'Fan build', gamer: 'VRAM + fan build', ai: 'Dual VRAM + fan build' };

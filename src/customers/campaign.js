@@ -14,7 +14,7 @@ export const DAYS = [
     customers: [
       { at: 1.5, name: 'Mei Chen', archetype: 'gamer', tier: 'potato', use: 'Playing Solitaire', lesson: 'Etch a chip, solder it to a board, add a fan, box it, then ship at Pickup.' },
       { at: 30, name: 'Vivian Lin', archetype: 'researcher', tier: 'gamer', employer: university, use: 'Academic research', lesson: 'For the GeForce RTX 5070, add one VRAM at Solder before attaching the fan.' },
-      { at: 62, name: 'Jade Park', archetype: 'researcher', tier: 'ai', model: 'NVIDIA H100', employer: 'Meta', use: 'Training another Llama', lesson: 'For the NVIDIA H100, add two VRAM at Solder and use liquid cooling.' },
+      { at: 62, name: 'Jade Park', archetype: 'researcher', tier: 'ai', model: 'NVIDIA H100', employer: 'Meta', use: 'Training another Llama', lesson: 'For the NVIDIA H100, add two VRAM at Solder, then attach a fan.' },
     ],
   },
   {

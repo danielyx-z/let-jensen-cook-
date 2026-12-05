@@ -1,6 +1,6 @@
 // Items the cooks carry. An item is { kind, gpu, mesh }.
-//   kinds: wafer, chip, burnt, board, vram, fan, liquid, gpu, extinguisher (a tool, never combines)
-//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', cooled, tested, boxed }
+//   kinds: wafer, chip, burnt, board, vram, fan, gpu, extinguisher (a tool, never combines)
+//   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan', cooled, tested, boxed }
 import * as THREE from 'three';
 import { box, cyl, at, neon, mat, disposeTree, makeLabel } from '../core/gfx.js';
 import { GPU_BUILD_LABELS, GPU_TIERS } from '../core/config.js';
@@ -155,14 +155,6 @@ export function refreshItemMesh(item) {
       g.add(at(cyl(0.155, 0.155, 0.02, 12, 0x15171c), 0, 0.065, 0));
       g.add(fanBlades(0.13, 0.085));
       break;
-    case 'liquid':
-      g.add(at(box(0.36, 0.1, 0.22, 0x2a3a66, { metal: 0.5, rough: 0.35 }), 0, 0.05, -0.04)); // radiator
-      for (let i = 0; i < 5; i++) g.add(at(box(0.012, 0.09, 0.2, 0x4a5a8a), -0.14 + i * 0.07, 0.055, -0.04));
-      g.add(at(cyl(0.07, 0.07, 0.07, 10, 0x1a1d24), 0, 0.035, 0.15)); // pump block
-      g.add(at(cyl(0.05, 0.05, 0.02, 10, mat(0x29b6ff)), 0, 0.075, 0.15));
-      g.add(at(box(0.03, 0.03, 0.14, mat(0x29b6ff)), -0.08, 0.12, 0.06));
-      g.add(at(box(0.03, 0.03, 0.14, mat(0x29b6ff)), 0.08, 0.12, 0.06));
-      break;
     case 'gpu':
       buildGpu(g, item.gpu);
       break;
@@ -213,19 +205,13 @@ function buildGpu(g, gpu) {
     g.add(at(box(0.07, 0.01, 0.04, mat(0xff3fb4)), -0.1 - i * 0.09, 0.085, -0.06));
   }
   const accent = tier ? GPU_TIERS[tier].color : 0x29f0ff;
-  if (gpu.cooler === 'fan') {
+  if (gpu.cooler) {
     g.add(at(box(0.62, 0.09, 0.34, SHROUD, { metal: 0.4, rough: 0.4 }), 0, 0.15, 0));
     g.add(at(box(0.62, 0.02, 0.02, mat(accent)), 0, 0.2, 0.17));
     for (const x of [0.15, -0.15]) {
       g.add(at(cyl(0.125, 0.125, 0.02, 12, 0x111318), x, 0.2, 0));
       g.add(fanBlades(0.11, 0.215, x, 0));
     }
-  } else if (gpu.cooler === 'liquid') {
-    g.add(at(box(0.62, 0.1, 0.34, 0x2a3a66, { metal: 0.5, rough: 0.35 }), 0, 0.15, 0));
-    g.add(at(cyl(0.09, 0.09, 0.03, 12, 0x1a1d24), 0.05, 0.215, 0));
-    g.add(at(cyl(0.07, 0.07, 0.02, 12, mat(0x29b6ff)), 0.05, 0.235, 0));
-    g.add(at(box(0.5, 0.04, 0.05, mat(accent)), 0, 0.22, 0.12));
-    g.add(at(box(0.04, 0.04, 0.3, mat(0x29b6ff)), -0.22, 0.22, -0.02));
   }
   if (gpu.tested) {
     const led = at(box(0.07, 0.07, 0.07, neon(0x76ff3a, 3)), 0.3, 0.13, 0.17);
@@ -233,7 +219,7 @@ function buildGpu(g, gpu) {
   }
   const recipe = recipeForVram(gpu.vram)?.[1];
   if (recipe) {
-    const cooler = { fan: 'Fan', liquid: 'Liquid' }[gpu.cooler] ?? 'Cooler';
+    const cooler = gpu.cooler ? 'Fan' : 'Cooler';
     const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
     g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
     if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : gpu.cooled ? '□ Test GPU' : '□ Cool to 65°C'), 0, 0.69, 0));

@@ -6,7 +6,7 @@ import { acceptsSolderPart } from './solder.js';
 
 const names = {
   wafer: 'raw wafer', chip: 'GPU chip', burnt: 'burnt chip', board: 'circuit board', vram: 'VRAM',
-  fan: 'basic fan', liquid: 'liquid cooler', extinguisher: 'extinguisher', gpu: 'GPU',
+  fan: 'basic fan', extinguisher: 'extinguisher', gpu: 'GPU',
 };
 const keyLabel = (code) => ({ Period: '.', Slash: '/' }[code] ?? code.replace('Key', ''));
 const check = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -141,7 +141,7 @@ function stationHint(player, st, recipe) {
     if (item?.kind === 'board') return 'Bring a GPU chip';
     if (item?.kind === 'chip') return 'Bring a circuit board';
     if (item?.gpu && !item.gpu.cooler) return 'Bring VRAM or pick up the GPU';
-    return held?.kind === 'fan' || held?.kind === 'liquid' ? 'Attach the cooler at COOLING' : 'Bring a GPU chip and circuit board';
+    return held?.kind === 'fan' ? 'Attach the cooler at COOLING' : 'Bring a GPU chip and circuit board';
   }
   if (item?.kind === 'wafer' && st.type === 'etcher') return 'Etching…';
   if (st.manufacturingTask) return 'Station in use';

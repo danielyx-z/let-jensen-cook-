@@ -19,7 +19,7 @@ Target 3–5 seconds for a practiced chip install. Start with a predictable heat
 | Station | Interaction |
 | --- | --- |
 | Etcher | Center the wafer in a crosshair and close the chamber. The etch cycle then runs in the background with the existing pickup and overheat window. |
-| Cooling | Attach the recipe’s cooler, then press Work to start **Let Jensen Cool**. Tap Work or the cooling button until the GPU drops from 120°C to 65°C. Heat returns when you pause. |
+| Cooling | Attach a fan, then press Work to start **Let Jensen Cool**. Tap Work or the cooling button until the GPU drops from 120°C to 65°C. Heat returns when you pause. |
 | Testing | Place a cooled GPU on the bench, then press Work to start **Benchmark or Bankruptcy**. Use your movement keys to select a core and Work to activate it. Activate five green cores. Selecting a red core costs one point. |
 | Packing | Fold the carton flaps in the highlighted order, then seal the seam. |
 | Dispatch | Match the boxed build to an approved order, apply that order's model label, then scan it. Buyer review stays a face-to-face handoff with the live fab visible. |

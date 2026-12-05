@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
-import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, recipeForVram } from './items.js';
+import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier } from './items.js';
 
 import { stageSolderPart, takeSolderPart } from './solder.js';
 import { holdItem } from './interact.js';
@@ -98,7 +98,7 @@ export const STATION_DEFS = {
           if (st.solderPart) ctx.toast('Parts ready. Press Work at the solder station.', 'info');
         } else {
           const message = st.solderPart ? 'Start soldering the parts already in this fixture.'
-            : player.item.kind === 'fan' || player.item.kind === 'liquid' ? 'Attach coolers at COOLING.'
+            : player.item.kind === 'fan' ? 'Attach coolers at COOLING.'
             : 'Load a board and chip, or a bare GPU and VRAM.';
           ctx.toast(message, 'warn');
         }
@@ -126,8 +126,7 @@ export const STATION_DEFS = {
   W: crate('wafer', 'WAFERS', 0x8a7fd6, '#8fd0ff'),
   B: crate('board', 'BOARDS', 0x35c46a, '#35c46a'),
   V: crate('vram', 'VRAM', 0xff4fa3, '#ff4fa3'),
-  F: crate('fan', 'BASIC FANS', 0x9aa0aa, '#fff4dc'),
-  L: crate('liquid', 'LIQUID COOLERS', 0x2f6bff, '#8fd0ff'),
+  F: crate('fan', 'FANS', 0x9aa0aa, '#fff4dc'),
   K: { type: 'extinguisher', label: 'EXTINGUISHER', dispense: 'extinguisher', color: 0xff3030, tag: '#ff5a36' },
 
   '>': belt(1, 0), '<': belt(-1, 0), '^': belt(0, -1), v: belt(0, 1),
@@ -185,7 +184,7 @@ export const STATION_DEFS = {
 
   Q: {
     type: 'cooling', label: 'COOLING', color: 0x29b6ff, tag: '#8fd0ff',
-    accepts: (it) => acceptsGpu(it) || it.kind === 'fan' || it.kind === 'liquid',
+    accepts: (it) => acceptsGpu(it) || it.kind === 'fan',
     onWork(st, player, dt, ctx) {
       if (!ctx.input.wasPressed(player.bindings.work) || st.manufacturingTask) return;
       if (!gpuTier(st.item?.gpu)) {
@@ -197,12 +196,7 @@ export const STATION_DEFS = {
     reject(st, held) {
       const gpu = [st.item, held].find((it) => it?.kind === 'gpu')?.gpu;
       if (gpu?.cooler) return 'This GPU already has a cooler.';
-      if (gpu) {
-        return recipeForVram(gpu.vram)?.[1].cooler === 'liquid'
-          ? 'A GPU with 2 VRAM needs liquid cooling.'
-          : 'A GPU with 0 or 1 VRAM needs a basic fan.';
-      }
-      return 'Bring an assembled GPU and the cooler for its recipe.';
+      return gpu ? 'Bring a fan to cool this GPU.' : 'Bring an assembled GPU and a fan.';
     },
   },
 
