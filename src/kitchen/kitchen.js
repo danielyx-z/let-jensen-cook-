@@ -10,6 +10,7 @@ import { createParticles } from './particles.js';
 import { createHazards } from './hazards.js';
 import { buildDecor } from './decor.js';
 import { holdItem } from './interact.js';
+import { createGuidance } from './guidance.js';
 
 export function createKitchen(ctx) {
   const T = CONFIG.TILE;
@@ -145,14 +146,16 @@ export function createKitchen(ctx) {
   }
 
   /** Put an item on a station (visual + state). */
-  function placeItem(st, item) {
+  function placeItem(st, item, player = null) {
     st.item = item;
     st.progress = 0;
+    st.warned = false;
     if (st.type === 'conveyor') st.beltT = 0.5;
     root.add(item.mesh);
     item.mesh.position.set(st.x, CONFIG.COUNTER_H, st.z);
     item.mesh.rotation.set(0, 0, 0);
     item.mesh.scale.setScalar(1);
+    st.def.onPlace?.(st, player, ctx);
   }
 
   /** Remove and return the station's item (caller attaches it somewhere). */
@@ -229,7 +232,7 @@ export function createKitchen(ctx) {
   function land(fl) {
     const { item, player, target: st } = fl;
     if (!st.fire && !st.item && st.def.accepts?.(item, st, ctx)) {
-      placeItem(st, item);
+      placeItem(st, item, player);
       ctx.bus.emit('item:place', { player, station: st, item });
       return;
     }
@@ -274,6 +277,7 @@ export function createKitchen(ctx) {
     for (const c of item.mesh.children) if (c.userData.spin) c.rotation.y += c.userData.spin * dt;
   }
 
+  const guidance = createGuidance(ctx, root, stations, flights, isSolid);
   let clock = 0;
 
   return {
@@ -307,9 +311,11 @@ export function createKitchen(ctx) {
       tickSquash(dt);
       particles.update(dt);
       decor.update(dt);
+      guidance.update(dt, clock);
     },
 
     reset() {
+      guidance.reset();
       hazards.reset();
       for (const fl of flights) disposeItem(fl.item);
       flights.length = 0;

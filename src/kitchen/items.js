@@ -2,7 +2,7 @@
 //   kinds: wafer, chip, burnt, board, vram, fan, liquid, gpu, extinguisher (a tool, never combines)
 //   gpu (only when kind === 'gpu'): { vram: 0..2, cooler: null|'fan'|'liquid', tested, boxed }
 import * as THREE from 'three';
-import { box, cyl, at, neon, mat, disposeTree } from '../core/gfx.js';
+import { box, cyl, at, neon, mat, disposeTree, makeLabel } from '../core/gfx.js';
 import { GPU_TIERS } from '../core/config.js';
 
 let nextId = 1;
@@ -18,12 +18,12 @@ export function disposeItem(item) {
   if (item?.mesh) disposeTree(item.mesh);
 }
 
-/** Tier key ('potato'|'gamer'|'ai') for a finished-enough GPU, else null. */
+export const recipeForVram = (vram) => Object.entries(GPU_TIERS).find(([, recipe]) => recipe.vram === vram);
+
+/** Tier key for an exact hardware recipe, independent of testing and boxing. */
 export function gpuTier(gpu) {
-  if (!gpu || !gpu.cooler) return null;
-  if (gpu.vram === 2) return gpu.cooler === 'liquid' ? 'ai' : null; // double VRAM on a fan overheats
-  if (gpu.vram === 1) return 'gamer';
-  return 'potato';
+  const entry = recipeForVram(gpu?.vram);
+  return entry && entry[1].cooler === gpu.cooler ? entry[0] : null;
 }
 
 export const isBoxed = (item) => item?.kind === 'gpu' && item.gpu.boxed;
@@ -43,28 +43,17 @@ export function describeItem(item) {
  * station-only). Callers should try both orders.
  */
 export function combine(base, add, station) {
-  const atSolder = station?.type === 'solder';
-  // board + chip -> bare GPU (solder only)
-  if (atSolder && ((base.kind === 'board' && add.kind === 'chip') || (base.kind === 'chip' && add.kind === 'board'))) {
+  if (!canCombine(base, add, station)) return null;
+  if (base.kind !== 'gpu') {
     base.kind = 'gpu';
     base.gpu = { vram: 0, cooler: null, tested: false, boxed: false };
-    refreshItemMesh(base);
-    return base;
-  }
-  if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested) return null;
-  // + VRAM (solder only, max 2, before the cooler goes on)
-  if (atSolder && add.kind === 'vram' && base.gpu.vram < 2 && !base.gpu.cooler) {
+  } else if (add.kind === 'vram') {
     base.gpu.vram++;
-    refreshItemMesh(base);
-    return base;
-  }
-  // + cooler (any counter)
-  if ((add.kind === 'fan' || add.kind === 'liquid') && !base.gpu.cooler) {
+  } else {
     base.gpu.cooler = add.kind;
-    refreshItemMesh(base);
-    return base;
   }
-  return null;
+  refreshItemMesh(base);
+  return base;
 }
 
 /** Would combine(base, add, station) succeed? (no mutation) */
@@ -73,7 +62,8 @@ export function canCombine(base, add, station) {
   if (atSolder && ((base.kind === 'board' && add.kind === 'chip') || (base.kind === 'chip' && add.kind === 'board'))) return true;
   if (base.kind !== 'gpu' || base.gpu.boxed || base.gpu.tested) return false;
   if (atSolder && add.kind === 'vram' && base.gpu.vram < 2 && !base.gpu.cooler) return true;
-  return (add.kind === 'fan' || add.kind === 'liquid') && !base.gpu.cooler;
+  return station?.type === 'cooling' && !base.gpu.cooler &&
+    add.kind === recipeForVram(base.gpu.vram)?.[1].cooler;
 }
 
 // ---------- visuals ----------
@@ -240,4 +230,18 @@ function buildGpu(g, gpu) {
     const led = at(box(0.07, 0.07, 0.07, neon(0x76ff3a, 3)), 0.3, 0.13, 0.17);
     g.add(led);
   }
+  const recipe = recipeForVram(gpu.vram)?.[1];
+  if (recipe) {
+    const cooler = recipe.cooler === 'fan' ? 'Fan' : 'Liquid';
+    const ingredients = `✓ Chip  ✓ Board  ·  ${gpu.vram ? `✓ ${gpu.vram} VRAM  ·  ` : ''}${gpu.cooler ? '✓' : '□'} ${cooler}`;
+    g.add(at(checklistLabel(ingredients), 0, 0.45, 0));
+    if (gpu.cooler) g.add(at(checklistLabel(gpu.tested ? '✓ Tested  ·  Box it' : '□ Test GPU'), 0, 0.69, 0));
+  }
+}
+
+// Labels repeat across cards. Share their textures for the lifetime of the kitchen.
+const checklistLabels = new Map();
+function checklistLabel(text) {
+  if (!checklistLabels.has(text)) checklistLabels.set(text, makeLabel(text, { height: 0.21 }));
+  return checklistLabels.get(text).clone();
 }

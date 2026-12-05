@@ -135,7 +135,7 @@ export function buildDecor(root, { W, H, T }) {
   board.position.set(0, 1.85, wallZ + 0.2);
   board.add(at(box(4.3, 1.5, 0.08, INK), 0, 0, 0));
   board.add(at(box(4.1, 1.3, 0.1, COL.paper), 0, 0, 0.01));
-  const menu = [['POTATO P1', '$40', 0xd9a55b], ['GAMER GX-90', '$90', COL.cobalt], ['AI MONSTER X1', '$200', COL.tomato]];
+  const menu = [['POTATO 1000', '$40', 0xd9a55b], ['GAMER 4090', '$90', COL.cobalt], ['AI MONSTER 9000', '$200', COL.tomato]];
   menu.forEach(([n, pr, c], i) => {
     const w = stickerWord(n, c, 0.34); w.position.set(-0.5, 0.42 - i * 0.42, 0.07); board.add(w);
     const q = stickerWord(pr, COL.sun, 0.34); q.position.set(1.55, 0.42 - i * 0.42, 0.07); board.add(q);

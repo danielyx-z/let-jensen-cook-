@@ -18,7 +18,7 @@ export const RULES = {
   },
   aiLab: {
     id: 'aiLab', title: 'AI MONSTER NEEDS A REAL LAB',
-    text: 'Only people who work in a research lab can take home an AI Monster X1.',
+    text: `Only people who work in a research lab can take home an ${GPU_TIERS.ai.name}.`,
   },
   budget: {
     id: 'budget', title: 'BUDGET MUST COVER THE CARD',

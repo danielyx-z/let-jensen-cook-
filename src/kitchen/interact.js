@@ -44,12 +44,14 @@ export function interactGrab(ctx, player, st) {
   if (!st.item) {
     if (st.def.accepts?.(held, st, ctx)) {
       player.item = null;
-      kitchen.placeItem(st, held);
+      kitchen.placeItem(st, held, player);
       bus.emit('item:place', { player, station: st, item: held });
     } else if (st.def.dispense === held.kind) {
       // return a part to its own crate
       player.item = null;
       disposeItem(held);
+    } else if (st.def.reject) {
+      ctx.toast(st.def.reject(st, held), 'warn');
     }
     return;
   }
@@ -62,6 +64,8 @@ export function interactGrab(ctx, player, st) {
   } else if (combine(held, st.item, st)) {
     disposeItem(kitchen.takeItem(st));
     bus.emit('item:combine', { player, station: st, item: held });
+  } else if (st.def.reject) {
+    ctx.toast(st.def.reject(st, held), 'warn');
   }
 }
 
