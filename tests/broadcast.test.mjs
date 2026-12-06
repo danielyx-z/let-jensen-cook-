@@ -13,17 +13,18 @@ const report = (index, overrides = {}) => createBroadcast({
 test('the China headline cuts straight to the timed press briefing', async () => {
   const broadcast = report(0, { patienceBefore: 100 });
   assert.deepEqual(broadcast.scenes.map(({ type }) => type),
-    ['anchor', 'press', 'patience', 'order']);
-  const [anchor, press, patience, order] = broadcast.scenes;
+    ['anchor', 'press', 'patience']);
+  const [anchor, press, patience] = broadcast.scenes;
   assert.match(anchor.headline, /China intercepted/i);
-  assert.equal(press.audio, 'trump_1.mp3');
+  assert.equal(press.audio, 'voice/day-bad.mp3');
+  assert.equal(anchor.duration, 1.8);
+  assert.equal(press.duration, 6.272);
   await access(new URL(`../assets/audio/${press.audio}`, import.meta.url));
   assert.ok(press.cues.length > 0);
   assert.ok(press.cues.every(([start, end, text], i) =>
     text && start >= (press.cues[i - 1]?.[1] ?? 0) && end > start));
   assert.deepEqual([patience.from, patience.to], [100, 80]);
-  assert.deepEqual(order.blacklist, DAYS[1].blacklist);
-  assert.equal(order.duration, undefined);
+  assert.equal(broadcast.scenes.some(scene => scene.type === 'order'), false);
 });
 
 test('unfulfilled shipments show the attempted purchase and campaign days announce their own policy', () => {
@@ -43,4 +44,14 @@ test('the final day ends on the campaign audit', () => {
   ] });
   assert.equal(failedAudit.scenes.at(-1).headline, 'Factory fails final audit');
   assert.equal(failedAudit.scenes.at(-1).type, 'audit');
+});
+
+test('successful later days restore the good Jensen line and shorten non-speech scenes', () => {
+  const broadcast = report(1);
+  const press = broadcast.scenes.find(scene => scene.type === 'press');
+  assert.equal(press.audio, 'voice/day-good.mp3');
+  assert.equal(press.duration, 4.352);
+  assert(broadcast.scenes.filter(scene => scene.type !== 'press' && scene.duration != null).every(scene => scene.duration <= 2));
+  const bad = report(1, { results: [{ stars: 1, illegalShipments: 1 }] });
+  assert.equal(bad.scenes.find(scene => scene.type === 'press').audio, 'voice/day-bad.mp3');
 });

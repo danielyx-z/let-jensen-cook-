@@ -718,3 +718,50 @@ body:not([data-phase="playing"]) :is(.topbar, #orders, #rule-badge, #toasts, #op
 .recipe-guide li { font-size: 10px; padding: 3px 5px; background: #c4d6bc0a; }
 .recipe-next { line-height: 1.4; padding-top: 8px; font-size: 12px; }
 .recipe-ingredients { gap: 4px; }
+
+/* Results use the same full-screen title treatment as the start menu. */
+#overlay:has(.shift-summary) { padding: 0; }
+.shift-summary.summary { max-width: none; grid-template: minmax(0, 1fr) auto / 1.05fr 1fr; gap: 24px 7vw; }
+.shift-summary .summary-title h1 { margin: 0; font: italic 900 clamp(40px, min(7vw, 11vh), 100px)/.94 var(--body); }
+.shift-summary .summary-title h1 span { font-size: 1em; margin-top: .08em; }
+.shift-summary .menu-wafer { opacity: .25; }
+.shift-summary .bigstars { margin-block: 24px 0; font-size: 32px; }
+.shift-summary .star.on { color: #c8ed9a; }
+.shift-summary .shift-note { max-width: 36ch; font-size: 14px; line-height: 1.5; }
+.summary-detail { width: 100%; max-width: 490px; justify-self: end; }
+.summary-revenue { display: grid; gap: 5px; margin-bottom: 24px; }
+.summary-revenue .menu-eyebrow { margin: 0 0 4px; }
+.summary-revenue > strong { color: #e8f2df; font: 650 clamp(32px, 5vw, 68px)/1 var(--body); letter-spacing: -.055em; }
+.summary-revenue small { color: #9eb2a3; font-size: 12px; }
+.summary-metrics { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #c8ed9a33; margin-bottom: 18px; }
+.summary-metrics .stat { min-width: 0; border: 0; border-bottom: 1px solid #c8ed9a22; padding: 12px 8px 12px 0; background: none; }
+.summary-metrics .reading { font-size: 23px; }
+.summary-metrics .caption { color: #9eb2a3; font-size: 9px; }
+.summary-next { border-top: 1px solid #c8ed9a44; padding-top: 18px; }
+.summary-next .menu-eyebrow { margin-bottom: 10px; font-size: 10px; }
+.summary-next h2 { margin: 0 0 8px; color: #c8ed9a; font: italic 750 clamp(20px, 2.8vw, 32px) var(--body); letter-spacing: -.035em; }
+.summary-next p { color: #bdcdbf; line-height: 1.5; font-size: 13px; margin: 8px 0; }
+.summary-blacklist { list-style: none; padding: 10px 0; margin: 0; display: grid; gap: 6px; color: #e4eddb; font: 11px var(--mono); }
+.summary-blacklist li::before { content: '×'; margin-right: 10px; color: #eea898; }
+.summary-next .summary-ram { font-size: 12px; color: #9eb2a3; }
+.summary-footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; }
+.summary-footer .title-action { width: min(300px, 45vw); }
+.summary-cash { color: #8fa594; font: 11px var(--mono); margin-left: auto; }
+@media (max-width: 650px) {
+  .shift-summary.summary { grid-template: auto minmax(0, 1fr) auto / 1fr; gap: 18px; }
+  .shift-summary .summary-title h1 { font-size: 38px; }
+  .shift-summary .summary-title h1 span { display: inline; margin-left: .15em; }
+  .shift-summary .bigstars { margin-top: 8px; font-size: 22px; }
+  .summary-detail { max-width: none; }
+  .summary-revenue { margin-bottom: 12px; }
+  .summary-revenue > strong { font-size: 34px; }
+  .summary-next { padding-top: 10px; }
+  .summary-footer { gap: 14px; flex-wrap: wrap; }
+  .summary-cash { display: none; }
+}
+@media (max-height: 550px) and (min-width: 651px) {
+  .summary-revenue { margin-bottom: 12px; }
+  .summary-metrics .stat { padding-block: 6px; }
+  .summary-next { padding-top: 10px; }
+  .shift-summary .bigstars { margin-top: 12px; }
+}

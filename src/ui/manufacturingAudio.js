@@ -1,5 +1,3 @@
-import { dayReaction } from './dayReaction.js';
-
 // Audio is unlocked by a player gesture. Missing files leave the original cues available.
 const ROOT = new URL('../../assets/audio/', import.meta.url);
 const ONE_SHOTS = {
@@ -59,8 +57,7 @@ const CUES = [
 ];
 
 export function installManufacturingAudio(ctx) {
-  let audio, master, voice;
-  let pendingReaction;
+  let audio, master;
   const buffers = new Map();
   const beds = new Map(Object.entries(BEDS).map(([name, [folder, volume]]) => {
     const media = new Audio(new URL(`${folder}/${name}.mp3`, ROOT).href);
@@ -81,7 +78,6 @@ export function installManufacturingAudio(ctx) {
     } catch {
       // Audio remains optional when a clip can't be downloaded or decoded.
     }
-    if (folder === 'voice' && pendingReaction === name && state.phase === 'over') playReaction(name);
     if (folder !== 'sfx') syncBeds();
   }
 
@@ -99,24 +95,6 @@ export function installManufacturingAudio(ctx) {
     source.connect(gain).connect(master);
     source.start();
     return true;
-  }
-
-  function stopReaction() {
-    pendingReaction = null;
-    if (voice) { voice.stop(); voice = null; }
-  }
-
-  function playReaction(name) {
-    if (audio?.state !== 'running' || !buffers.has(name)) { pendingReaction = name; return; }
-    stopReaction();
-    const source = audio.createBufferSource();
-    const gain = audio.createGain();
-    source.buffer = buffers.get(name);
-    gain.gain.value = 0.85;
-    source.connect(gain).connect(master);
-    voice = source;
-    source.onended = () => { if (voice === source) voice = null; };
-    source.start(audio.currentTime + 0.45);
   }
 
   function wantedBeds() {
@@ -147,7 +125,6 @@ export function installManufacturingAudio(ctx) {
       master = audio.createGain();
       master.gain.value = 1;
       master.connect(audio.destination);
-      for (const name of ['day-good', 'day-bad']) loadClip('voice', name);
       for (const name of Object.keys(ONE_SHOTS)) loadClip('sfx', name);
     }
     if (audio.state === 'suspended') audio.resume().then(syncBeds).catch(() => {});
@@ -180,16 +157,15 @@ export function installManufacturingAudio(ctx) {
   }
 
   for (const [event, name] of CUES) bus.on(event, () => play(name));
-  bus.on('menu:show', () => { stopReaction(); unlock(); });
-  bus.on('intro:start', () => { stopReaction(); syncBeds(); });
+  bus.on('menu:show', () => { unlock(); });
+  bus.on('intro:start', () => { syncBeds(); });
   bus.on('intro:end', () => { syncBeds(); play('shift-ready'); });
   bus.on('shift:start', () => {
-    stopReaction();
     syncBeds();
     if (state.phase === 'playing') play('shift-ready');
   });
   bus.on('broadcast:start', syncBeds);
-  bus.on('shift:end', () => { syncBeds(); play('shift-end'); playReaction(`day-${dayReaction(state)}`); });
+  bus.on('shift:end', () => { syncBeds(); play('shift-end'); });
   // Try immediately for browsers that allow autoplay; gestures resume blocked contexts.
   unlock();
 

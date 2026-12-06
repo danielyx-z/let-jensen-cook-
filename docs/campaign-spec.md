@@ -55,3 +55,5 @@ Approved orders can accept compatible boxed GPUs whether they were built before 
 ### Cutscene testing shortcut
 
 Hold **1 + 0** together during a shift, its opening, or a recipe lesson to skip directly to that day’s end-of-day broadcast. Either key can be pressed first. This testing shortcut allows the broadcast even if the normal revenue target has not been met. It does not trigger from the menu or retrigger while the keys remain held in a broadcast. Day 0’s Nina portrait is explicitly `baddie-brown-waves-hand`.
+
+Day 0's broadcast ends automatically after the Trump reaction and patience impact. Its menu-styled results screen includes the Day 1 blacklist, spy warning, and H100 RAM instructions. Start Day 1 enters gameplay directly, without repeating the policy or H100 recipe lesson. Broadcast press scenes use the supplied good/bad Jensen voice clips at their original speed; other timed shots last at most two seconds.

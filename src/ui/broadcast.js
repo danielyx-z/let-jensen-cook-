@@ -235,7 +235,10 @@ export function createBroadcastOverlay() {
         if (run.value.textContent !== value) run.value.textContent = value;
       }
       run.step.style.setProperty('--progress', `${Math.min(time / duration, 1) * 100}%`);
-      if (time >= duration) show(run.index + 1);
+      if (time >= duration) {
+        if (run.index + 1 < run.scenes.length) show(run.index + 1);
+        else finish();
+      }
     },
   };
 }

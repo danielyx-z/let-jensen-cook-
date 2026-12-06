@@ -281,6 +281,7 @@ export function createCustomers(ctx) {
       introducedRecipes.clear();
       startingRecipes.clear();
     },
+    acknowledgeRecipe(recipe) { introducedRecipes.add(recipe); startingRecipes.add(recipe); },
     get spawned() { return spawned; },
     get finishedDay() {
       return !!ctx.state.day && spawned === ctx.state.day.customers.length && list.length === 0;

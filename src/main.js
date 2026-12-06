@@ -127,7 +127,7 @@ ctx.bus.on('order:denied', recordDecision);
 
 // ---------- shift lifecycle ----------
 let startingPatience;
-function startDay(dayNumber, { opening = false, retry = false } = {}) {
+function startDay(dayNumber, { opening = false, retry = false, briefingShown = false } = {}) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
@@ -150,7 +150,7 @@ function startDay(dayNumber, { opening = false, retry = false } = {}) {
   view.snap = true;
   ctx.bus.emit('shift:start', { shift: state.shift });
   if (opening) startOpening();
-  else if (day.blacklist) ctx.showLesson({ day });
+  else if (day.blacklist && !briefingShown) ctx.showLesson({ day });
 }
 
 ctx.startShift = (opening = true) => {
@@ -162,7 +162,9 @@ ctx.startShift = (opening = true) => {
 
 ctx.nextDay = () => {
   if (state.phase === 'over' && state.shiftResult?.outcome === 'passed' && state.dayNumber < DAYS.length - 1) {
-    startDay(state.dayNumber + 1);
+    const tutorialDone = !!state.day.tutorial;
+    startDay(state.dayNumber + 1, { briefingShown: tutorialDone });
+    if (tutorialDone) ctx.customers.acknowledgeRecipe('gamer');
   }
 };
 

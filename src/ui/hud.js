@@ -172,30 +172,38 @@ export function createHud(ctx) {
       : failed ? `Ship ${formatCash(result.minimumRevenue)} in approved sales to pass this shift.`
       : final ? (auditPassed ? state.day.victory : state.day.defeat) : '';
     const action = failed ? 'Retry day' : next ? 'Next day' : 'Play again';
+    const tutorialNext = state.day.tutorial && next;
+    const titleLead = gameOver ? 'Game' : failed ? 'Shift' : `Day ${state.dayNumber}`;
+    const titleEnd = gameOver ? 'Over.' : failed ? 'Failed.' : 'Complete.';
     overlay.innerHTML = `
-      <main class="console summary" data-outcome="${result.outcome}" aria-labelledby="shift-heading">
-        <header class="console-header caption"><span class="status-light"></span> Day ${state.dayNumber} · ${state.day.title}</header>
-        <div class="summary-content">
-          <h1 id="shift-heading">${heading}</h1>
+      <main class="title-screen summary shift-summary" data-outcome="${result.outcome}" aria-labelledby="shift-heading">
+        <div class="menu-art" aria-hidden="true"><div class="menu-orbit"></div><div class="menu-wafer"></div></div>
+        <div class="title-content summary-title">
+          <div class="menu-eyebrow">Shift report · ${state.day.title}</div>
+          <h1 id="shift-heading">${titleLead}<span>${titleEnd}</span></h1>
           <div class="bigstars">${rating(result.stars)}</div>
-          <div class="shift-totals">
-            ${metric('Revenue earned', `<strong class="reading">${formatCash(result.revenue)}</strong>`)}
-            ${metric('Maximum revenue', `<strong class="reading">${formatCash(result.maximumRevenue)}</strong>`)}
-          </div>
-          <div class="results" aria-label="Shift statistics">
-            ${metric('Correct decisions', `<strong class="reading">${result.correctDecisions}</strong>`)}
-            ${metric('Incorrect decisions', `<strong class="reading">${result.incorrectDecisions}</strong>`)}
-            ${metric('Trump Patience', `<strong class="reading">${result.trumpPatience}%</strong>`)}
-            ${metric('Total cash', `<strong class="reading">${formatCash(result.cash)}</strong>`)}
-            ${metric('Reputation', `<strong class="reading">${Math.round(result.rep)}%</strong>`)}
-            ${metric('Cards shipped', `<strong class="reading">${result.delivered}</strong>`)}
-          </div>
           ${message ? `<p class="shift-note">${message}</p>` : ''}
-          ${policy ? `<section class="campaign-news"><h2>Tomorrow’s restrictions</h2><p>${policy.rules.join(' ')}</p></section>` : ''}
-          <div class="actions">
-            <button class="action primary" data-act="continue">${action} <kbd>Enter</kbd></button>
-            <button class="action" data-act="title">Main menu <kbd>Esc</kbd></button>
-          </div>
+        </div>
+        <div class="summary-detail">
+          <div class="summary-revenue"><span class="menu-eyebrow">Approved shipments</span><strong>${formatCash(result.revenue)}</strong><small>of ${formatCash(result.maximumRevenue)} available</small></div>
+          ${tutorialNext ? '' : `<div class="summary-metrics" aria-label="Shift statistics">
+            ${metric('Cards shipped', `<strong class="reading">${result.delivered}</strong>`)}
+            ${metric('Correct / incorrect', `<strong class="reading">${result.correctDecisions} / ${result.incorrectDecisions}</strong>`)}
+            ${metric('Trump Patience', `<strong class="reading">${result.trumpPatience}%</strong>`)}
+            ${metric('Reputation', `<strong class="reading">${Math.round(result.rep)}%</strong>`)}
+          </div>`}
+          ${policy ? `<section class="summary-next">
+            <div class="menu-eyebrow">Up next · Day ${state.dayNumber + 1}</div>
+            <h2>${tutorialNext ? 'Watch out for spies.' : policy.title}</h2>
+            <p>${policy.rules.join(' ')}</p>
+            ${tutorialNext ? `<ul class="summary-blacklist">${DAYS[1].blacklist.map(name => `<li>${name}</li>`).join('')}</ul>
+              <p class="summary-ram">H100: add one RAM kit at SOLDER, then attach a fan and box it. No testing needed.</p>` : ''}
+          </section>` : ''}
+        </div>
+        <div class="summary-footer">
+          <button class="title-action primary" data-act="continue"><span>${tutorialNext ? 'Start Day 1' : action}</span><kbd>Enter</kbd></button>
+          <button class="briefing-back" data-act="title">Main menu <kbd>Esc</kbd></button>
+          <span class="summary-cash">Shift cash ${formatCash(result.cash)}</span>
         </div>
       </main>`;
     overlay.style.display = 'flex';
