@@ -5,6 +5,7 @@ import * as THREE from 'three';
 const MAX = 420;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const _c = new THREE.Color();
+const ROTATION_AXIS = new THREE.Vector3(0.3, 1, 0.2).normalize();
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** Presets: colour, life, size, grow (size/sec), gravity (+up), drag, spread. */
@@ -29,13 +30,16 @@ export function createParticles(scene) {
   mesh.receiveShadow = false;
   mesh.renderOrder = 5;
   mesh.name = 'particles';
+  mesh.visible = false;
+  mesh.count = 0;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(mesh);
 
   const ps = Array.from({ length: MAX }, () => ({
     alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 0, grow: 0, gravity: 0, drag: 0, rot: 0,
   }));
   for (let i = 0; i < MAX; i++) mesh.setMatrixAt(i, HIDDEN);
-  let cursor = 0;
+  let cursor = 0, alive = 0;
 
   /**
    * emit(preset, x, y, z, { vx, vy, vz, color, size, life }) — preset is a key of FX or an FX-like object.
@@ -47,7 +51,10 @@ export function createParticles(scene) {
     cursor = (cursor + 1) % MAX;
     const p = ps[i];
     const j = P.jitter;
+    if (!p.alive) alive++;
     p.alive = true;
+    mesh.visible = true;
+    mesh.count = Math.max(mesh.count, i + 1);
     p.x = x; p.y = y; p.z = z;
     p.vx = (o.vx ?? 0) + (Math.random() - 0.5) * j;
     p.vy = (o.vy ?? 0) + (Math.random() - 0.5) * j * 0.5;
@@ -63,11 +70,12 @@ export function createParticles(scene) {
   }
 
   function update(dt) {
-    for (let i = 0; i < MAX; i++) {
+    if (!alive) return;
+    for (let i = 0; i < mesh.count; i++) {
       const p = ps[i];
       if (!p.alive) continue;
       p.life -= dt;
-      if (p.life <= 0) { p.alive = false; mesh.setMatrixAt(i, HIDDEN); continue; }
+      if (p.life <= 0) { p.alive = false; alive--; mesh.setMatrixAt(i, HIDDEN); continue; }
       const damp = Math.max(0, 1 - p.drag * dt);
       p.vx *= damp; p.vz *= damp; p.vy = p.vy * damp + p.gravity * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -76,17 +84,19 @@ export function createParticles(scene) {
       const k = p.life / p.max;                      // 1 → 0
       const s = p.size * Math.min(1, k * 3);         // shrink out at the end
       p.rot += dt * 2;
-      _q.setFromAxisAngle(_p.set(0.3, 1, 0.2).normalize(), p.rot);
+      _q.setFromAxisAngle(ROTATION_AXIS, p.rot);
       _m.compose(_p.set(p.x, p.y, p.z), _q, _s.set(s, s, s));
       mesh.setMatrixAt(i, _m);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    if (!alive) { mesh.visible = false; mesh.count = 0; cursor = 0; }
   }
 
   function clear() {
+    alive = 0; cursor = 0; mesh.count = 0; mesh.visible = false;
     for (let i = 0; i < MAX; i++) { ps[i].alive = false; mesh.setMatrixAt(i, HIDDEN); }
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  return { emit, update, clear, mesh, get count() { return ps.filter((p) => p.alive).length; } };
+  return { emit, update, clear, mesh, get count() { return alive; } };
 }

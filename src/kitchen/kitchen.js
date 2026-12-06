@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { mat } from '../core/gfx.js';
 import { LAYOUT } from './layout.js';
+import { batchStationMeshes } from './stationBatches.js';
 import { STATION_DEFS, buildStation, updateStationStatus } from './stations.js';
 import { disposeItem, combine, canCombine } from './items.js';
 import { createParticles } from './particles.js';
@@ -78,6 +79,8 @@ export function createKitchen(ctx) {
       }
     }
   }
+
+  batchStationMeshes(root, stations);
 
   const backZ = toWorld(0, 0).z - T / 2;
   const width = W * T;
