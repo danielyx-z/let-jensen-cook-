@@ -6,7 +6,7 @@ The [manufacturing spec](manufacturing-spec.md) covers the existing etcher, sold
 
 ## Day 0 · Business as Usual
 
-The duo has **180 seconds** to build and ship one RTX 5090 for the Average Gamer. The order is cleared for pickup. After a passed shift, GNN reports an H100 shipment intercepted from an overseas supplier, plays the supplied Trump clip with timed captions, applies a **−20 Trump Patience** story event, and reveals the Day 1 blacklist.
+The duo has **180 seconds** to build and ship one RTX 5090 for Nina Park, a baddie portrait customer. The order is cleared for pickup. After a passed shift, GNN reports an H100 shipment intercepted from an overseas supplier, plays the supplied Trump clip with timed captions, applies a **−20 Trump Patience** story event, and reveals the Day 1 blacklist.
 
 ## Day 1 · The Blacklist
 

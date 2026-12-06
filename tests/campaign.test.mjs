@@ -4,12 +4,12 @@ import { campaignApplication, campaignPassed, DAYS, revenueGoals, starsFor } fro
 
 const expected = [
   [
-    ['Average Gamer', 'RTX 5090', 1, true],
+    ['Nina Park', 'RTX 5090', 1, true],
   ],
   [
     ['Ram Altman', 'H100', 1, true],
-    ['Mei Chen', 'B200', 1, true],
     ['Alice Huang', 'RTX 5090', 1, false],
+    ['Mei Chen', 'B200', 1, true],
   ],
   [
     ['University Professor', 'H100', 1, true],
@@ -39,6 +39,8 @@ test('the tutorial lasts three minutes and new recipes precede their first order
   assert(DAYS.slice(1).every(day => !day.tutorial));
   assert.equal(practice.maxLive, 1);
   assert.equal(practice.customers.length, 1);
+  assert.equal(practice.customers[0].archetype, 'baddie');
+  assert.equal(practice.customers[0].appearance, undefined);
   assert.equal(campaignApplication(practice.customers[0], practice, 1).order.quantity, 1);
   assert.equal(screening.customers.find((customer) => customer.tier === 'gamer').recipeIntro, 'gamer');
   assert.equal(screening.customers.find((customer) => customer.tier === 'ai').recipeIntro, 'ai');

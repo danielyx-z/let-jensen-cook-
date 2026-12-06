@@ -44,7 +44,7 @@ export const DAYS = [
     patienceChange: -20,
     customers: [
       {
-        at: 0, name: 'Average Gamer', archetype: 'gamer', tier: 'potato', use: 'Playing Minecraft',
+        id: 'nina-park', at: 0, name: 'Nina Park', archetype: 'baddie', tier: 'potato', use: 'Playing Minecraft',
         dialogue: 'I need Minecraft to run at 900 FPS.',
       },
     ],
@@ -80,16 +80,16 @@ export const DAYS = [
         dialogue: 'More RAM. More ambition. One H100, please.',
       },
       {
-        id: 'mei-chen', name: 'Mei Chen', at: 25, after: 1, archetype: 'baddie', tier: 'ai', recipeIntro: 'ai',
-        employer: university, use: 'University research benchmarks', patience: 200,
-        dialogue: 'One B200 for the lab. The paperwork is all there.',
-      },
-      {
-        id: 'alice-huang', name: 'Alice Huang', at: 45, after: 1, archetype: 'baddie', tier: 'potato',
+        id: 'alice-huang', name: 'Alice Huang', at: 25, after: 1, archetype: 'baddie', tier: 'potato',
         employer: shadowLab, use: 'Private research', patience: 150,
         dialogue: 'Just a small research order. You can skip the paperwork, right?',
         lesson: 'Check the employer. Shadow Silicon Labs is on the blacklist.',
+      },      {
+        id: 'mei-chen', name: 'Mei Chen', at: 45, after: 1, archetype: 'baddie', tier: 'ai', recipeIntro: 'ai',
+        employer: university, use: 'University research benchmarks', patience: 200,
+        dialogue: 'One B200 for the lab. The paperwork is all there.',
       },
+
     ],
   },
   {
