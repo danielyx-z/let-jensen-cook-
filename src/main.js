@@ -319,7 +319,7 @@ function openingCamera(dt) {
   const characterBoost = 1 + 0.15 * (1 - THREE.MathUtils.smoothstep(opening.handoff, 2.2, 3.2));
   c.model.group.scale.copy(c.openingScale).multiplyScalar(characterBoost);
   counterCamera.position.set(spot.x, 1.85, spot.z + Math.max(2.65, 1.75 / aspect));
-  counterCamera.lookAt(spot.x + 0.22, 1.66, spot.z - 0.35);
+  counterCamera.lookAt(spot.x + 0.22, 1.84, spot.z - 0.35);
 
   let from = titleCamera, to = counterCamera;
   let progress = THREE.MathUtils.smoothstep(opening.elapsed, 0, 0.95);
