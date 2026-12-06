@@ -337,9 +337,9 @@ export function createCustomers(ctx) {
         if (c.state === 'walking') {
           if (walk(c, dt)) arrive(c);
         } else if (c.state === 'needsReview' || c.state === 'approved' || c.state === 'reviewing') {
-          if (!ctx.state.training) c.patience -= dt * (c.state === 'reviewing' ? T.REVIEW_DRAIN : 1);
+          if (!ctx.state.training && !ctx.state.day.tutorial) c.patience -= dt * (c.state === 'reviewing' ? T.REVIEW_DRAIN : 1);
           if (c.state === 'reviewing') c.patience = Math.max(1, c.patience);
-          if (c.patience <= 0) walkout(c);
+          if (c.patience <= 0 && !ctx.state.day.tutorial) walkout(c);
         } else if (c.state === 'leaving') {
           if (c.emote <= 0 && walk(c, dt)) {
             disposeCustomer(c);

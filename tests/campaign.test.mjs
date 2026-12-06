@@ -35,6 +35,8 @@ test('the tutorial lasts three minutes and new recipes precede their first order
   const [practice, screening, comparison] = DAYS;
   assert.equal(practice.untimedFirstOrder, false);
   assert.equal(practice.seconds, 180);
+  assert.equal(practice.tutorial, true);
+  assert(DAYS.slice(1).every(day => !day.tutorial));
   assert.equal(practice.maxLive, 1);
   assert.equal(practice.customers.length, 1);
   assert.equal(campaignApplication(practice.customers[0], practice, 1).order.quantity, 1);

@@ -40,7 +40,7 @@ export function createHazards(ctx, k) {
       ADJACENT.some(([dx, dz]) => !ctx.kitchen.isSolid(next.gx + dx, next.gz + dz)));
 
   function ignite(st, quiet = false) {
-    if (!st || st.fire || fires.size >= CONFIG.FIRE_MAX) return false;
+    if (ctx.state.day?.tutorial || !st || st.fire || fires.size >= CONFIG.FIRE_MAX) return false;
     const fx = makeFlames();
     st.mesh.add(fx);
     st.fire = { t: 0, hp: 1, spread: CONFIG.FIRE_SPREAD_TIME, fx, emit: 0, sprayed: 0 };

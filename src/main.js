@@ -97,7 +97,7 @@ const characterSpeech = installCharacterSpeech(ctx);
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {
   state.cash += cash;
   state.rep = clamp(state.rep + rep, 0, 100);
-  state.trumpPatience = clamp(state.trumpPatience + trumpPatience, 0, 100);
+  state.trumpPatience = clamp(state.trumpPatience + (state.day?.tutorial ? Math.max(0, trumpPatience) : trumpPatience), 0, 100);
 });
 ctx.bus.on('order:delivered', ({ customer, cash }) => {
   state.delivered++;
@@ -164,12 +164,12 @@ ctx.retryDay = () => {
 };
 
 function endShift() {
-  const stars = starsFor(state.revenue, state.goals.thresholds);
+  const stars = Math.max(state.day.tutorial ? 1 : 0, starsFor(state.revenue, state.goals.thresholds));
   const patienceBefore = state.trumpPatience;
   if (patienceBefore > 0 && stars > 0) {
     state.trumpPatience = clamp(patienceBefore + (state.day.patienceChange ?? 0), 0, 100);
   }
-  const outcome = state.trumpPatience === 0 ? 'game-over' : stars > 0 ? 'passed' : 'failed';
+  const outcome = state.day.tutorial ? 'passed' : state.trumpPatience === 0 ? 'game-over' : stars > 0 ? 'passed' : 'failed';
   const result = {
     outcome, stars, revenue: state.revenue, maximumRevenue: state.goals.maximum,
     minimumRevenue: state.goals.thresholds[0], cash: state.cash, rep: state.rep,
@@ -339,12 +339,12 @@ function frame(now) {
   if (state.phase === 'intro') updateOpening(dt);
   else if (state.phase === 'broadcast') broadcastOverlay.update(Math.min(elapsed, 0.25));
   else if (state.phase === 'playing') {
-    if (!state.training) state.timeLeft -= dt;
+    if (!state.training) state.timeLeft = Math.max(0, state.timeLeft - dt);
     for (const p of ctx.players) {
       p.update(dt);
       if (state.trumpPatience === 0) break;
     }
-    if (state.trumpPatience === 0 || state.timeLeft <= 0) {
+    if (!state.day.tutorial && (state.trumpPatience === 0 || state.timeLeft <= 0)) {
       state.timeLeft = Math.max(0, state.timeLeft);
       endShift();
     } else {
