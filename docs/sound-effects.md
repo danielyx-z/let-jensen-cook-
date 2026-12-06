@@ -64,3 +64,18 @@ User-supplied Downloads clips `lovelyterrificwork.mp3` and `checkmorecarefully.m
 Menu and gameplay background beds use dedicated looping HTML audio elements, independent of Web Audio sound effects. They preload on startup and retry playback on player input. Sound stays enabled. There is no mute button or M shortcut. Saved mute preferences are cleared. Browser autoplay restrictions are handled by retrying on the first click or key press.
 
 The title screen now uses `music/menu-theme.mp3`: a relaxed 92 BPM synth groove with drums, bass, chords, and melodic arpeggios. It replaces the ambient pad score in the menu playback rotation.
+
+## GNN cutscene sound effects
+
+Generated with ElevenLabs SFX v3, one take per cue, prompt influence 0.55, no loops. Eight short reusable clips; response headers reported 65 credits total. Each cue is normalized for consistent playback, plays once on scene entry, and stops when the scene changes or the broadcast is skipped. Spoken dialogue remains on its own audio player.
+
+| File | Duration | Prompt |
+| --- | --- | --- |
+| `news-sting.mp3` | 1.3s | A premium television breaking-news ident in miniature. A quick low cinematic thump, a bright ascending glassy three-note brass-and-synth signature, and a precise tight final hit. Energetic satirical newsroom, polished broadcast production. Entire logo resolves within 1.3 seconds. No speech, singing, crowd, music bed or long reverb. |
+| `news-wipe.mp3` | 0.5s | A single sleek television lower-third graphic sliding on screen. A very short stereo left-to-right airy swish resolving into one tiny rounded digital tick. Sophisticated and quiet enough under news narration. Dry cutoff, no voice, music or ambient bed. |
+| `cargo-evidence.mp3` | 0.75s | A close small steel shipping-container evidence latch is snapped open, one compact metallic clack followed by a brief clean handheld barcode scanner chirp. Tight forensic cargo inspection Foley, not a large door slam. One shot, no voices, music, room sound or long metallic ringing. |
+| `feed-switch.mp3` | 0.5s | One short broadcast satellite feed handoff. A precise dry relay tick, a tiny crisp filtered static flutter, and a brief soft tuning pip. Clean modern live television transition, no radio voices, music, sustained static or ringing. |
+| `press-shutter.mp3` | 0.5s | One close professional DSLR press camera shutter fires once. Fast double mechanical clack with a tiny sharp electronic flash recharge tick. Restrained White House press-room Foley, isolated dry one shot, no crowd, voices, applause or music. |
+| `patience-drop.mp3` | 0.8s | A compact satirical strategy-game penalty cue for a political patience meter falling. Three rounded descending muted electronic notes followed by a soft low terminal thud. Readable, a little dryly comic, never alarming or harsh. No voice, music bed or long tail. |
+| `policy-stamp.mp3` | 0.65s | One official executive-order document receives a heavy rubber stamp on a wooden desk. Short papery shuffle, one satisfying authoritative close thock, and a tiny precise latch tick. Clean one-shot Foley, no speech, music, office ambience or repeated stamps. |
+| `audit-result.mp3` | 0.85s | A short clean corporate audit-complete sound. Two precise rounded electronic verification pips rising into one warm restrained resolved bell, with a tiny physical terminal relay click at the start. Polished game results cue, no applause, voices, music bed or long ringing tail. |

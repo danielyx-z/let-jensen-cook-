@@ -1,3 +1,5 @@
+import { createBroadcastSfx } from './broadcastSfx.js';
+
 const asset = (name) => new URL(`../../assets/gnn/${name}.jpg`, import.meta.url).href;
 const stills = { anchor: asset('studio'), evidence: asset('cargo'), press: asset('press') };
 const labels = {
@@ -63,6 +65,7 @@ const AUDIO_LEAD = 0.36;
 const AUDIO_TAIL = 0.32;
 
 export function createBroadcastOverlay() {
+  const sound = createBroadcastSfx();
   for (const url of Object.values(stills)) new Image().src = url;
 
   const dialog = document.createElement('dialog');
@@ -93,6 +96,7 @@ export function createBroadcastOverlay() {
 
   function finish() {
     if (!run) return;
+    sound.stop();
     stopAudio();
     for (const audio of run.preloaded.values()) releaseAudio(audio);
     const done = run.done;
@@ -134,6 +138,7 @@ export function createBroadcastOverlay() {
     const scene = run.scenes[index];
     Object.assign(run, { index, scene, elapsed: 0, endHold: 0, stalled: 0, lastAudioTime: 0 });
     dialog.dataset.scene = scene.type;
+    sound.play(scene.type);
     find('label').textContent = labels[scene.type];
     stage.innerHTML = renderScene(scene);
     run.caption = stage.querySelector('[data-caption]');
