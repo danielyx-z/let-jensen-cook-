@@ -138,7 +138,7 @@ export function createHud(ctx) {
         <div class="title-content briefing-intro">
           <div class="menu-eyebrow">Day 0 · Your first shift</div>
           <h1 id="guide-title">Build a <span>GPU.</span></h1>
-          <p>One RTX 5090. One buyer.<br>Three minutes. Follow the arrow.</p>
+          <p>One RTX 5090. One buyer.<br>Aim for three minutes. No failure. Follow the arrow.</p>
         </div>
         <ol class="briefing-steps">${guideSteps.map(([icon, title, text], index) => `
           <li><span class="briefing-number">0${index + 1}</span>${itemIcon(icon)}<div><h2>${title}</h2><p>${text}</p></div></li>`).join('')}</ol>
@@ -308,10 +308,10 @@ export function createHud(ctx) {
       }
 
       const t = Math.max(0, Math.ceil(state.timeLeft));
-      const time = state.training ? 'Untimed' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      const time = state.day?.tutorial && t === 0 ? 'Overtime' : state.training ? 'Untimed' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
       if (time !== lastTime) {
         elTime.textContent = time;
-        elTimer.classList.toggle('urgent', state.phase === 'playing' && t <= 30);
+        elTimer.classList.toggle('urgent', state.phase === 'playing' && !state.day?.tutorial && t <= 30);
         lastTime = time;
       }
       if (state.goals && state.revenue !== lastRevenue) {

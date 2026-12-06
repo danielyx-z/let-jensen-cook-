@@ -13,13 +13,14 @@ const DEFAULT_STAR_PERCENTAGES = [65, 80, 95];
 export const DAYS = [
   {
     id: 'business-as-usual',
+    tutorial: true,
     title: 'Business as Usual',
     seconds: 180,
     starPercentages: [50, 80, 100],
     untimedFirstOrder: false,
     maxLive: 1,
     briefing: 'Build and ship one RTX 5090. Your tutorial buyer is cleared for pickup.',
-    intro: 'Follow the station prompts to build your first RTX 5090. You have three minutes to complete the shift.',
+    intro: 'Follow the station prompts to build your first RTX 5090. Aim for three minutes. Take longer if you need it; this tutorial cannot fail.',
     broadcast: {
       headline: 'H100 shipment intercepted',
       lead: `Inspectors seized an H100 from an overseas supplier bound for ${frontCompany}, a front company based in China.`,
