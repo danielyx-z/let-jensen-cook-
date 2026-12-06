@@ -22,14 +22,9 @@ export const DAYS = [
     briefing: 'Build and ship one RTX 5090. Your tutorial buyer is cleared for pickup.',
     intro: 'Follow the station prompts to build your first RTX 5090. Aim for three minutes. Take longer if you need it; this tutorial cannot fail.',
     broadcast: {
-      headline: 'H100 shipment intercepted',
+      directToPress: true,
+      headline: 'H100 shipment to China intercepted',
       lead: `Inspectors seized an H100 from an overseas supplier bound for ${frontCompany}, a front company based in China.`,
-      evidence: {
-        title: 'Following the H100',
-        status: 'Cargo intercepted',
-        source: 'Inspection footage',
-        rows: [['Supplier', 'Overseas distributor'], ['Final recipient', frontCompany], ['Declared use', 'Academic research']],
-      },
       press: {
         headline: 'White House responds',
         audio: 'trump_1.mp3',

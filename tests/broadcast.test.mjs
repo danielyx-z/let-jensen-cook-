@@ -10,13 +10,12 @@ const report = (index, overrides = {}) => createBroadcast({
   patienceBefore: 80, patienceAfter: 80, ...overrides,
 });
 
-test('day one reveals the actual incident, timed press briefing, and day two rules', async () => {
+test('the China headline cuts straight to the timed press briefing', async () => {
   const broadcast = report(0, { patienceBefore: 100 });
   assert.deepEqual(broadcast.scenes.map(({ type }) => type),
-    ['intro', 'anchor', 'evidence', 'handoff', 'press', 'patience', 'order']);
-  const [, anchor, evidence, , press, patience, order] = broadcast.scenes;
-  assert.match(anchor.headline, /intercepted/i);
-  assert.equal(evidence.status, 'Cargo intercepted');
+    ['anchor', 'press', 'patience', 'order']);
+  const [anchor, press, patience, order] = broadcast.scenes;
+  assert.match(anchor.headline, /China intercepted/i);
   assert.equal(press.audio, 'trump_1.mp3');
   await access(new URL(`../assets/audio/${press.audio}`, import.meta.url));
   assert.ok(press.cues.length > 0);
@@ -28,8 +27,8 @@ test('day one reveals the actual incident, timed press briefing, and day two rul
 });
 
 test('unfulfilled shipments show the attempted purchase and campaign days announce their own policy', () => {
-  const day = { ...DAYS[0], broadcast: { ...DAYS[0].broadcast, alternate: { evidence: { status: "Purchase blocked" } } } };
-  const attempted = report(0, { day, results: [{ incidentFulfilled: false }] });
+  const day = { ...DAYS[1], broadcast: { ...DAYS[1].broadcast, alternate: { evidence: { status: 'Purchase blocked' } } } };
+  const attempted = report(1, { day, results: [{ incidentFulfilled: false }] });
   assert.equal(attempted.scenes.find(({ type }) => type === 'evidence').status, 'Purchase blocked');
   const dayTwo = report(1);
   assert.equal(dayTwo.scenes.some(({ type }) => type === 'patience'), false);

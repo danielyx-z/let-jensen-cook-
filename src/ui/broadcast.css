@@ -86,6 +86,7 @@
 }
 [data-scene="intro"] .gnn-wipe { display: none; }
 [data-scene="press"] .gnn-wipe { animation-duration: .36s; }
+[data-scene="patience"] .gnn-wipe { animation-duration: .25s; }
 
 .gnn-orbit {
   position: absolute;
@@ -226,7 +227,7 @@
   text-wrap: balance;
 }
 
-.gnn-impact { width: min(760px, 85%); margin: auto; animation: gnn-track-in .65s .35s both; }
+.gnn-impact { width: min(760px, 85%); margin: auto; animation: gnn-track-in .28s .12s both; }
 .gnn-patience-value {
   display: flex;
   align-items: baseline;
@@ -245,7 +246,7 @@
     linear-gradient(90deg, #a51c37, #ed627b);
 }
 .gnn-meter-notes { display: flex; justify-content: space-between; gap: 10px; margin-top: 9px; font-weight: 720; color: var(--steel); }
-.gnn-meter-notes strong { color: #ff9bb1; animation: gnn-track-in .5s 1.06s both; }
+.gnn-meter-notes strong { color: #ff9bb1; animation: gnn-track-in .24s .42s both; }
 
 .gnn-policy {
   display: grid;

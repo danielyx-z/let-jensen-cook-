@@ -228,7 +228,7 @@ export function createBroadcastOverlay() {
         run.caption.hidden = !caption;
       }
       if (run.meter) {
-        const t = Math.max(0, Math.min(1, (time - 0.38) / 1.05));
+        const t = Math.max(0, Math.min(1, (time - 0.18) / 0.48));
         const level = scene.from + (scene.to - scene.from) * (1 - (1 - t) ** 3);
         run.meter.style.setProperty('--level', `${level}%`);
         const value = String(Math.round(level));
