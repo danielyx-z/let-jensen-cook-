@@ -82,10 +82,10 @@
 .gnn-wipe {
   z-index: 5;
   background: linear-gradient(110deg, #d9e8ff 0 3%, #233b63 3% 77%, var(--red) 77% 95%, #fa5972 95%);
-  animation: gnn-wipe .58s cubic-bezier(.22,.74,.25,1) both;
+  animation: gnn-wipe .43s cubic-bezier(.22,.74,.25,1) both;
 }
 [data-scene="intro"] .gnn-wipe { display: none; }
-[data-scene="press"] .gnn-wipe { animation-duration: .48s; }
+[data-scene="press"] .gnn-wipe { animation-duration: .36s; }
 
 .gnn-orbit {
   position: absolute;
@@ -117,13 +117,13 @@
   letter-spacing: -.072em;
   text-transform: uppercase;
 }
-.gnn-ident h2 span { display: table; padding: .04em .12em .09em .03em; animation: gnn-reveal .66s .14s both; }
+.gnn-ident h2 span { display: table; padding: .04em .12em .09em .03em; animation: gnn-reveal .51s .1s both; }
 .gnn-ident h2 span + span {
   padding-inline: .15em .3em;
   background: linear-gradient(105deg, #aa1836, #ce2b47);
   clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
   animation-name: gnn-track-in;
-  animation-delay: .36s;
+  animation-delay: .25s;
 }
 
 .gnn-anchor { display: contents; }
@@ -135,7 +135,7 @@
   text-shadow: 0 2px 6px #050814;
   font-size: clamp(15px, 2.05vw, 30px);
   font-weight: 640;
-  animation: gnn-track-in .65s .56s both;
+  animation: gnn-track-in .5s .36s both;
 }
 .gnn-lower {
   position: absolute;
@@ -181,8 +181,8 @@
 .gnn-evidence h2, .gnn-impact h2 { font: 850 clamp(23px, 3.4vw, 54px)/1.03 var(--display); letter-spacing: -.05em; }
 .gnn-evidence dl { margin: 16px 0 19px; }
 .gnn-evidence dl div { padding: 8px 0; border-bottom: 1px solid var(--line); animation: gnn-track-in .45s .62s both; }
-.gnn-evidence dl div:nth-child(2) { animation-delay: 1.04s; }
-.gnn-evidence dl div:nth-child(3) { animation-delay: 1.42s; }
+.gnn-evidence dl div:nth-child(2) { animation-delay: .78s; }
+.gnn-evidence dl div:nth-child(3) { animation-delay: 1.02s; }
 .gnn-evidence dt { color: var(--steel); font-size: 11px; }
 .gnn-evidence dd { font-weight: 730; font-size: clamp(13px, 1.65vw, 21px); }
 .gnn-stamp {
@@ -194,14 +194,14 @@
   letter-spacing: .09em;
   text-transform: uppercase;
   transform: rotate(-4deg);
-  animation: gnn-stamp .4s 1.85s both;
+  animation: gnn-stamp .33s 1.28s both;
 }
 .gnn-viewfinder { position: absolute; width: 36%; height: 62%; left: 27%; top: 25%; border: 1px solid #d4e8fc5e; animation: gnn-fade 1s .45s both; }
 .gnn-viewfinder::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 48%, #b5d8ff8a, transparent 53%); background-size: 100% 200%; animation: gnn-scan 3.1s ease-out both; }
 
 .gnn-handoff { margin-inline: var(--gutter); animation: gnn-track-in .55s .15s both; }
 .gnn-handoff h2 { font: 920 clamp(40px, 11vw, 140px)/1 var(--display); letter-spacing: -.07em; }
-.gnn-handoff div { margin-top: 10px; width: min(44vw, 470px); height: 4px; background: #e64964; transform-origin: left; animation: gnn-load 1s .22s both; }
+.gnn-handoff div { margin-top: 10px; width: min(44vw, 470px); height: 4px; background: #e64964; transform-origin: left; animation: gnn-load .53s .15s both; }
 [data-scene="press"] .gnn-shot { object-position: 61% 34%; }
 [data-scene="press"] .gnn-shade { background: linear-gradient(0deg, #050a19e6, transparent 49%); }
 .gnn-press-source { background: #11213c; border-left: 4px solid var(--red); }

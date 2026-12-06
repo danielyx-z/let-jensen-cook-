@@ -59,8 +59,8 @@ function renderScene(scene) {
 }
 
 const AUDIO_GRACE = 3;
-const AUDIO_LEAD = 0.48;
-const AUDIO_TAIL = 0.55;
+const AUDIO_LEAD = 0.36;
+const AUDIO_TAIL = 0.32;
 
 export function createBroadcastOverlay() {
   for (const url of Object.values(stills)) new Image().src = url;
@@ -223,7 +223,7 @@ export function createBroadcastOverlay() {
         run.caption.hidden = !caption;
       }
       if (run.meter) {
-        const t = Math.max(0, Math.min(1, (time - 0.5) / 1.55));
+        const t = Math.max(0, Math.min(1, (time - 0.38) / 1.05));
         const level = scene.from + (scene.to - scene.from) * (1 - (1 - t) ** 3);
         run.meter.style.setProperty('--level', `${level}%`);
         const value = String(Math.round(level));
