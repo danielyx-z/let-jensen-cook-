@@ -19,11 +19,6 @@ export function createReviewUI(ctx) {
   function campaignDocuments(customer, day) {
     const { order, resume } = customer;
     return `
-      <div class="rv-rule">
-        <strong>Government blacklist</strong>
-        <ul class="rv-blacklist">${day.blacklist.map((name) => `<li>${esc(name)}</li>`).join('')}</ul>
-        <small>${esc(day.briefing)}</small>
-      </div>
       <div class="rv-docs" aria-label="Application documents">
         <section class="rv-paper">
           <h3 class="display">Order form</h3>

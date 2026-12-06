@@ -79,3 +79,12 @@ Generated with ElevenLabs SFX v3, one take per cue, prompt influence 0.55, no lo
 | `patience-drop.mp3` | 0.8s | A compact satirical strategy-game penalty cue for a political patience meter falling. Three rounded descending muted electronic notes followed by a soft low terminal thud. Readable, a little dryly comic, never alarming or harsh. No voice, music bed or long tail. |
 | `policy-stamp.mp3` | 0.65s | One official executive-order document receives a heavy rubber stamp on a wooden desk. Short papery shuffle, one satisfying authoritative close thock, and a tiny precise latch tick. Clean one-shot Foley, no speech, music, office ambience or repeated stamps. |
 | `audit-result.mp3` | 0.85s | A short clean corporate audit-complete sound. Two precise rounded electronic verification pips rising into one warm restrained resolved bell, with a tiny physical terminal relay click at the start. Polished game results cue, no applause, voices, music bed or long ringing tail. |
+
+
+## Customer arrival voiceovers
+
+All 12 authored campaign arrival lines are prerendered in `assets/audio/customers/` with ElevenLabs Flash v2.5 and Yu — Natural & Energetic Asian Female (`49GHemjSs7Dp4fi77m6O`), an adult female library voice with natural Hong Kong English. `manifest.js` records the exact text, voice, model and duration. Regenerate missing takes with `python tools/audio/generate_customer_voices.py`; the tool reads `ELEVENLABS_API_KEY` or a hidden prompt and reuses existing files. No key or runtime API call is included in the game.
+
+First customers speak during the opening handoff; later customers speak once they reach their booth. Lines queue rather than overlap, background music ducks during speech, and new shifts/broadcasts stop any remaining customer audio. A handoff line can finish over gameplay after the opening camera pulls back.
+
+Background music and fab ambience stay looped through menus, play and results, quieter under customer voices and broadcasts. Playback is attempted immediately and retried on the earliest click, keypress or touch, and when the page regains focus. Browser autoplay restrictions can still require that first interaction; a webpage cannot override the browser policy.

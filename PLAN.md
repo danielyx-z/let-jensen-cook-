@@ -202,6 +202,8 @@ Optional portraits use `look.portrait` from `assets/customers/manifest.json`. Po
 | `review:open` / `review:close` | `{player, customer}` / `+ approved` (null = cancelled) | customers |
 | `order:approved` / `order:denied` | `{customer, correct, player}` | customers |
 | `order:delivered` | `{customer, tier, cash, tip, player}` | customers |
+| `customer:arrived` | `{customer}` once a regular arrival reaches its booth; opening arrivals use `intro:order` | customers |
+| `audio:customer-voice` | `{active}` ducks background beds while a local arrival voiceover plays | customer voices |
 | `customer:left` | `{customer, happy}` | customers |
 
 Manufacturing sound uses Web Audio cues triggered by these events.

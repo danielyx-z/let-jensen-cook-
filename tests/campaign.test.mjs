@@ -49,6 +49,14 @@ test('the tutorial lasts three minutes and new recipes precede their first order
   assert.equal(comparison.customers.find((customer) => customer.tier === 'ai').recipeIntro, 'ai');
 });
 
+test('Day 1 buyers arrive five then three seconds apart without an order completion gate', () => {
+  const day = DAYS[1];
+  assert.equal(day.maxLive, 3);
+  assert.deepEqual(day.customers.map(customer => customer.at), [0, 5, 8]);
+  assert(day.customers.every(customer => (customer.after ?? 0) === 0));
+  assert.equal(day.customers.find(customer => customer.tier === 'ai').inlineRecipeIntro, true);
+});
+
 test('recipient screening uses both documents and retains the employer restriction', () => {
   const [, screening, comparison] = DAYS;
   const consultant = comparison.customers[1];

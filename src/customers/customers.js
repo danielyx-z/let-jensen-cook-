@@ -265,7 +265,10 @@ export function createCustomers(ctx) {
     c.approved = !ctx.state.day.blacklist;
     c.state = c.approved ? 'approved' : 'needsReview';
     c.model.group.rotation.y = 0;
-    if (c.dialogue && !opening) bus.emit('customer:speak', { customer: c, text: c.dialogue });
+    if (!opening) {
+      bus.emit('customer:arrived', { customer: c });
+      if (c.dialogue) bus.emit('customer:speak', { customer: c, text: c.dialogue });
+    }
     if (c.lesson) {
       const lesson = badge.querySelector('.rb-lesson');
       lesson.textContent = c.lesson;
@@ -329,8 +332,12 @@ export function createCustomers(ctx) {
         && list.filter((c) => c.state !== 'leaving').length < day.maxLive) {
         if (next.recipeIntro && !introducedRecipes.has(next.recipeIntro)) {
           introducedRecipes.add(next.recipeIntro);
-          ctx.showLesson({ recipe: next.recipeIntro });
-          return;
+          if (next.inlineRecipeIntro) {
+            ctx.toast('B200: one RAM kit with 2 modules, then fan, test and box.', 'info');
+          } else {
+            ctx.showLesson({ recipe: next.recipeIntro });
+            return;
+          }
         }
         spawn(next);
       }

@@ -59,3 +59,7 @@ Hold **1 + 0** together during a shift, its opening, or a recipe lesson to skip 
 Day 0's broadcast ends automatically after the Trump reaction and patience impact. Its menu-styled results screen includes the Day 1 blacklist, spy warning, and H100 RAM instructions. Start Day 1 enters the first customer’s approach-and-order handoff, then gameplay, without repeating the policy or H100 recipe lesson. Broadcast press scenes use the supplied good/bad Jensen voice clips at their original speed; other timed shots last at most two seconds.
 
 Every campaign day, including retries, opens with its first customer approaching and handing over the shipment order. The shift clock starts after the handoff. Later customers arrive during gameplay without interrupting it.
+
+Day 1 starts with Ram Altman’s handoff. Alice Huang (red floral) enters five seconds after the animation ends, then Mei Chen enters three seconds later. Neither waits for an order to be completed. The B200 recipe introduction is a nonblocking reminder and the contextual recipe guide supplies its steps.
+
+Shipment review shows only customer paperwork and the approve/deny controls. It does not repeat the government blacklist or the daily policy briefing.

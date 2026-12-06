@@ -10,6 +10,7 @@ import { createPlayer } from './kitchen/player.js';
 import { createCustomers } from './customers/customers.js';
 import { DAYS, revenueGoals, starsFor } from './customers/campaign.js';
 import { createBroadcast } from './customers/broadcast.js';
+import { installCustomerVoices } from './ui/customerVoices.js';
 import { installCharacterSpeech } from './ui/characterSpeech.js';
 import { createHud } from './ui/hud.js';
 import { createBroadcastOverlay } from './ui/broadcast.js';
@@ -101,6 +102,7 @@ ctx.customers = createCustomers(ctx);
 ctx.hud = createHud(ctx);
 const broadcastOverlay = createBroadcastOverlay();
 installManufacturingAudio(ctx);
+installCustomerVoices(ctx);
 const characterSpeech = installCharacterSpeech(ctx);
 
 ctx.bus.on('score:add', ({ cash = 0, rep = 0, trumpPatience = 0 }) => {

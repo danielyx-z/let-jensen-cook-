@@ -58,10 +58,12 @@ const CUES = [
 
 export function installManufacturingAudio(ctx) {
   let audio, master;
+  let customerSpeaking = false;
   const buffers = new Map();
   const beds = new Map(Object.entries(BEDS).map(([name, [folder, volume]]) => {
     const media = new Audio(new URL(`${folder}/${name}.mp3`, ROOT).href);
     media.loop = true;
+    media.autoplay = true;
     media.preload = 'auto';
     media.volume = volume;
     return [name, media];
@@ -98,15 +100,16 @@ export function installManufacturingAudio(ctx) {
   }
 
   function wantedBeds() {
-    return state.phase === 'title' ? ['menu-theme', 'fab-room']
-      : state.phase === 'intro' ? ['fab-room']
-      : ['playing', 'lesson'].includes(state.phase) ? ['fab-room', 'shift-theme'] : [];
+    return ['title', 'over'].includes(state.phase)
+      ? ['menu-theme', 'fab-room'] : ['fab-room', 'shift-theme'];
   }
 
   function syncBeds() {
     const wanted = wantedBeds();
     for (const [name, media] of beds) {
       media.muted = false;
+      const underSpeech = customerSpeaking || state.phase === 'broadcast';
+      media.volume = BEDS[name][1] * (underSpeech ? (name === 'fab-room' ? 0.6 : 0.28) : 1);
       if (!wanted.includes(name)) { media.pause(); continue; }
       if (!media.paused || starting.has(name)) continue;
       starting.add(name);
@@ -131,8 +134,18 @@ export function installManufacturingAudio(ctx) {
     else syncBeds();
   }
   bus.on('audio:enable', unlock);
-  window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
+  for (const event of ['pointerdown', 'keydown', 'touchend']) {
+    window.addEventListener(event, unlock, { capture: true, passive: true });
+  }
+  window.addEventListener('pageshow', unlock);
+  window.addEventListener('focus', unlock);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); });
+  for (const [name, media] of beds) {
+    media.addEventListener('pause', () => {
+      if (!document.hidden && wantedBeds().includes(name)) setTimeout(syncBeds, 0);
+    });
+  }
+  bus.on('audio:customer-voice', ({ active }) => { customerSpeaking = active; syncBeds(); });
   window.addEventListener('click', (event) => {
     if (event.target.closest?.('#overlay button')) play('menu-click');
   }, true);
