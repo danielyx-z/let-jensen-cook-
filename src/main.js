@@ -267,7 +267,7 @@ function renderTitle() {
 }
 
 const introCamera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
-const counterCamera = new THREE.PerspectiveCamera(52, 1, 0.1, 100);
+const counterCamera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
 let opening;
 
 function startOpening() {
@@ -316,7 +316,7 @@ function openingCamera(dt) {
   if (!c || !opening.ready) return titleCamera;
   const aspect = innerWidth / innerHeight;
   const spot = c.spotPos;
-  counterCamera.position.set(spot.x, 1.85, spot.z + Math.max(2.65, 1.75 / aspect));
+  counterCamera.position.set(spot.x, 1.85, spot.z + Math.max(2.05, 1.35 / aspect));
   counterCamera.lookAt(spot.x + 0.22, 1.66, spot.z - 0.35);
 
   let from = titleCamera, to = counterCamera;
