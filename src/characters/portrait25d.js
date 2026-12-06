@@ -70,11 +70,12 @@ export const portraitsReady = fetch(`${BASE}manifest.json`, { cache: 'no-store' 
   })
   .catch(() => entries);
 
-/** A portrait entry for this archetype (any portrait if none match), or null if none are built. */
+/** Portraits match the requested archetype; named characters can request an explicit ID. */
+export const getPortrait = (id) => byId.get(id) ?? null;
 export function pickPortrait(rand, archetype, used) {
   if (!entries.length) return null;
   const match = archetype ? entries.filter((e) => e.archetype === archetype) : entries;
-  const pool = (match.length ? match : entries).filter((entry) => !used?.has(entry.id));
+  const pool = match.filter((entry) => !used?.has(entry.id));
   if (!pool.length) return null;
   return pool[Math.floor(rand() * pool.length)];
 }

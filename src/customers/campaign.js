@@ -44,7 +44,7 @@ export const DAYS = [
     patienceChange: -20,
     customers: [
       {
-        id: 'nina-park', at: 0, name: 'Nina Park', archetype: 'baddie', tier: 'potato', use: 'Playing Minecraft',
+        id: 'nina-park', portrait: 'baddie-cream-cardigan', at: 0, name: 'Nina Park', archetype: 'baddie', tier: 'potato', use: 'Playing Minecraft',
         dialogue: 'I need Minecraft to run at 900 FPS.',
       },
     ],
@@ -74,7 +74,7 @@ export const DAYS = [
     },
     customers: [
       {
-        id: 'ram-altman', name: 'Ram Altman', appearance: 'researcher', at: 0,
+        id: 'ram-altman', name: 'Ram Altman', portrait: 'baddie-ram-altman', appearance: 'researcher', at: 0,
         archetype: 'researcher', tier: 'gamer', recipeIntro: 'gamer', employer: 'OpenAI',
         use: 'Training a very talkative model', patience: 180,
         dialogue: 'More RAM. More ambition. One H100, please.',

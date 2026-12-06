@@ -169,7 +169,7 @@
     },
     {
       "id": "baddie-ram-altman",
-      "archetype": "baddie",
+      "archetype": "researcher",
       "dir": "baddie-ram-altman",
       "source": "ram-altman.jpg",
       "fullBody": false,

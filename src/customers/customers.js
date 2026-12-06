@@ -16,7 +16,7 @@ import { CONFIG, formatCash, GPU_TIERS } from '../core/config.js';
 import { rng, makeLabel, makeBar } from '../core/gfx.js';
 import { gpuTier } from '../kitchen/items.js';
 import { createCustomerModel, randomLook } from '../characters/customerModel.js';
-import { createPortraitModel, pickPortrait, portraitsReady } from '../characters/portrait25d.js';
+import { createPortraitModel, getPortrait, pickPortrait, portraitsReady } from '../characters/portrait25d.js';
 import { createReviewUI } from './reviewUI.js';
 import { campaignApplication } from './campaign.js';
 import { itemIcon, recipeParts } from '../ui/recipeIcons.js';
@@ -98,7 +98,8 @@ export function createCustomers(ctx) {
     const r = rng(seed);
     const look = randomLook(r, customer.appearance ?? 'baddie');
     if (customer.id === 'ram-altman') Object.assign(look, { hairStyle: 'short', hair: 0x493527, jacketStyle: 'hoodie', jacket: 0x253b54, top: 0x183047, glasses: false, beard: null });
-    const portrait = customer.appearance ? null : pickPortrait(r, 'baddie', usedPortraits);
+    const portrait = customer.portrait ? getPortrait(customer.portrait)
+      : customer.appearance ? null : pickPortrait(r, 'baddie', usedPortraits);
     if (portrait) usedPortraits.add(portrait.id);
     if (portrait) look.portrait = portrait.id;
     const model = (portrait && createPortraitModel(look, { scale: 1.25 })) || createCustomerModel(look);

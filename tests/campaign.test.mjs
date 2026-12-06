@@ -40,6 +40,7 @@ test('the tutorial lasts three minutes and new recipes precede their first order
   assert.equal(practice.maxLive, 1);
   assert.equal(practice.customers.length, 1);
   assert.equal(practice.customers[0].archetype, 'baddie');
+  assert.equal(practice.customers[0].portrait, 'baddie-cream-cardigan');
   assert.equal(practice.customers[0].appearance, undefined);
   assert.equal(campaignApplication(practice.customers[0], practice, 1).order.quantity, 1);
   assert.equal(screening.customers.find((customer) => customer.tier === 'gamer').recipeIntro, 'gamer');

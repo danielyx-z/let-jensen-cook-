@@ -13,7 +13,7 @@ export function installCharacterSpeech(ctx) {
     active = null;
   }
   function say(customer, text) {
-    if (!customer?.portrait || !customer.bubble || ctx.state.phase !== 'playing') return;
+    if (customer?.portrait?.archetype !== 'baddie' || !customer.bubble || ctx.state.phase !== 'playing') return;
     clear();
     const canvas = document.createElement('canvas');
     const g = canvas.getContext('2d');
@@ -49,7 +49,7 @@ export function installCharacterSpeech(ctx) {
     idle = 22;
   }
   ctx.bus.on('customer:speak', ({ customer, text }) => say(customer, text));
-  ctx.bus.on('intro:end', () => say(ctx.customers.list.find(c => c.portrait && c.state !== 'leaving'),
+  ctx.bus.on('intro:end', () => say(ctx.customers.list.find(c => c.portrait?.archetype === 'baddie' && c.state !== 'leaving'),
     'I’ll wait here. Make it a good one.'));
   ctx.bus.on('order:approved', ({ customer }) => say(customer, 'Perfect. I’ll wait right here.'));
   ctx.bus.on('order:delivered', ({ customer }) => say(customer, 'That’s mine. Thank you!'));
@@ -64,7 +64,7 @@ export function installCharacterSpeech(ctx) {
       }
       idle -= dt;
       if (idle > 0 || active) return;
-      const customers = ctx.customers.list.filter(c => c.portrait && ['approved', 'needsReview'].includes(c.state));
+      const customers = ctx.customers.list.filter(c => c.portrait?.archetype === 'baddie' && ['approved', 'needsReview'].includes(c.state));
       if (customers.length) {
         say(customers[sequence % customers.length], BUYER_LINES[sequence % BUYER_LINES.length]);
         sequence++;

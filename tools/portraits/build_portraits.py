@@ -200,7 +200,7 @@ def process(src: Path, archetype: str, models: Models, args, override: dict) -> 
 
     meta = {
         "id": out.name,
-        "archetype": archetype,
+        "archetype": override.get("archetype", archetype),
         "dir": out.name,
         "source": src.name,
         "fullBody": bool(full_body),
