@@ -127,7 +127,7 @@ ctx.bus.on('order:denied', recordDecision);
 
 // ---------- shift lifecycle ----------
 let startingPatience;
-function startDay(dayNumber, { opening = false, retry = false, briefingShown = false } = {}) {
+function startDay(dayNumber, { opening = true, retry = false, briefingShown = false } = {}) {
   for (const p of ctx.players) p.dispose();
   ctx.players.length = 0;
   ctx.kitchen.reset();
