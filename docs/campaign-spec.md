@@ -51,3 +51,7 @@ Arrival offsets are minimum elapsed seconds on the regular shift clock. The acti
 Approved orders can accept compatible boxed GPUs whether they were built before or after review. Multi-card orders stay active until their full quantity is delivered. Bad approvals incur the illegal-shipment penalty at delivery. Wrong denials lose the sale and cost reputation. The scripted Day 0 patience drop appears in the news report and is independent of a player's decision.
 
 `src/customers/campaign.js` is the source of truth for the story, timing, documents, and rules. The inspection result comes from the day policy and the visible fields. The decision columns in this document describe the expected outcomes for the authored cases.
+
+### Cutscene testing shortcut
+
+Hold **1 + 0** together during a shift, its opening, or a recipe lesson to skip directly to that day’s end-of-day broadcast. Either key can be pressed first. This testing shortcut allows the broadcast even if the normal revenue target has not been met. It does not trigger from the menu or retrigger while the keys remain held in a broadcast. Day 0’s Nina portrait is explicitly `baddie-brown-waves-hand`.

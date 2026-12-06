@@ -44,7 +44,7 @@ export const DAYS = [
     patienceChange: -20,
     customers: [
       {
-        id: 'nina-park', portrait: 'baddie-cream-cardigan', at: 0, name: 'Nina Park', archetype: 'baddie', tier: 'potato', use: 'Playing Minecraft',
+        id: 'nina-park', portrait: 'baddie-brown-waves-hand', at: 0, name: 'Nina Park', archetype: 'baddie', tier: 'potato', use: 'Playing Minecraft',
         dialogue: 'I need Minecraft to run at 900 FPS.',
       },
     ],

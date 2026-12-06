@@ -163,13 +163,13 @@ ctx.retryDay = () => {
   }
 };
 
-function endShift() {
-  const stars = Math.max(state.day.tutorial ? 1 : 0, starsFor(state.revenue, state.goals.thresholds));
+function endShift({ preview = false } = {}) {
+  const stars = Math.max(preview || state.day.tutorial ? 1 : 0, starsFor(state.revenue, state.goals.thresholds));
   const patienceBefore = state.trumpPatience;
   if (patienceBefore > 0 && stars > 0) {
     state.trumpPatience = clamp(patienceBefore + (state.day.patienceChange ?? 0), 0, 100);
   }
-  const outcome = state.day.tutorial ? 'passed' : state.trumpPatience === 0 ? 'game-over' : stars > 0 ? 'passed' : 'failed';
+  const outcome = preview || state.day.tutorial ? 'passed' : state.trumpPatience === 0 ? 'game-over' : stars > 0 ? 'passed' : 'failed';
   const result = {
     outcome, stars, revenue: state.revenue, maximumRevenue: state.goals.maximum,
     minimumRevenue: state.goals.thresholds[0], cash: state.cash, rep: state.rep,
@@ -335,6 +335,16 @@ function frame(now) {
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
   last = now;
+
+  const skipBroadcast = ['intro', 'lesson', 'playing'].includes(state.phase)
+    && ctx.input.isDown('Digit1') && ctx.input.isDown('Digit0')
+    && (ctx.input.wasPressed('Digit1') || ctx.input.wasPressed('Digit0'));
+  if (skipBroadcast) {
+    ctx.input.consume('Digit1');
+    ctx.input.consume('Digit0');
+    opening = null;
+    endShift({ preview: true });
+  }
 
   if (state.phase === 'intro') updateOpening(dt);
   else if (state.phase === 'broadcast') broadcastOverlay.update(Math.min(elapsed, 0.25));
