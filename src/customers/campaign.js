@@ -3,7 +3,7 @@ import { formatCash, GPU_TIERS, modelPrice } from '../core/config.js';
 const frontCompany = 'Red Dragon Computing';
 const shadowLab = 'Shadow Silicon Labs';
 const blacklist = [frontCompany, shadowLab, 'Underground AI Systems'];
-const university = 'Waterloo Research Lab';
+const university = 'Alderwick University Research Lab';
 const businessman = { id: 'mysterious-businessman', name: 'Mysterious Businessman', archetype: 'gamer' };
 const founder = { id: 'sam-altman', name: 'Sam Altman', archetype: 'researcher', employer: 'OpenAI' };
 const DEFAULT_STAR_PERCENTAGES = [65, 80, 95];
