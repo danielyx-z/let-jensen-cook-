@@ -289,6 +289,8 @@ export function createCustomers(ctx) {
 
     startOpening() {
       const c = spawn(ctx.state.day.customers[0], true);
+      c.openingScale = c.model.group.scale.clone();
+      c.model.group.scale.multiplyScalar(1.15);
       const position = c.model.group.position;
       position.set(c.spotPos.x + 2.4, 0, c.spotPos.z - 2.6);
       c.path = [{ x: c.spotPos.x + 0.9, z: c.spotPos.z - 2.2 }, c.spotPos];
@@ -312,6 +314,7 @@ export function createCustomers(ctx) {
     },
 
     finishOpening(c) {
+      c.model.group.scale.copy(c.openingScale);
       c.path.length = 0;
       c.model.group.position.set(c.spotPos.x, 0, c.spotPos.z);
       c.bubble.visible = true;
