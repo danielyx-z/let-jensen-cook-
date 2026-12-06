@@ -8,7 +8,7 @@ Press Grab at an empty ETCHER to start its built-in wafer feed. No separate wafe
 | --- | --- | --- | --- | --- | --- | --- |
 | Potato 1000 | RTX 5090 | 1 | 1 | None | Basic fan | $3,000 |
 | Gamer 4090 | H100 | 1 | 1 | 1 | Basic fan | $27,000 |
-| AI Monster 9000 | B200 | 1 | 1 | 2 | Liquid | $43,000 |
+| AI Monster 9000 | B200 | 1 | 1 | 2 | Fan | $43,000 |
 
 A failed fit leaves both parts where they were and shows the required VRAM or cooler.
 
@@ -55,3 +55,5 @@ Day 0 is a timed three-minute tutorial. Cooling is removed. After chip pickup, t
 Conveyors keep their original direction throughout the shift. GPU die soldering uses two pads; RAM remains one pass for the selected amount.
 
 Day 0 has one buyer ordering one RTX 5090 and a 3:00 timer. The first H100 recipe lesson moves to Day 1. The first die-solder pad and RAM have a 53–85% green band; the second die pad uses 62–78%. The gauge matches the active pad.
+
+The current fab has one testing bench, to the left of packing. All GPU recipes use a basic fan; liquid-cooler crates and cooling stations are absent. Only B200 needs a benchmark before boxing. The recipe guide lists fan attachment and does not show a cooling task.

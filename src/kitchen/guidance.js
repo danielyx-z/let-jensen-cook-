@@ -202,12 +202,12 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       if (heading.textContent !== orderTitle) heading.textContent = orderTitle;
       const quantity = order.order.quantity;
       const detail = quantity > 1 ? ` · ${quantity - order.remaining}/${quantity} shipped` : '';
-      const dispatchText = `${order.resume.name} · ${recipe.recipeName}${detail}`;
+      const dispatchText = `${order.resume.name}${detail}`;
       if (dispatch.textContent !== dispatchText) dispatch.textContent = dispatchText;
       if (renderedRecipe !== recipe || renderedStep !== guide.step) {
         heading.style.borderColor = `#${recipe.color.toString(16).padStart(6, '0')}`;
         const assembly = recipe.vram ? 'Solder chip, board + VRAM' : 'Solder chip + board';
-        const labels = ['Etch chip · wafer included', assembly, 'Attach cooler', recipe === GPU_TIERS.ai ? 'Test B200 + box' : 'Box GPU', 'Deliver'];
+        const labels = ['Etch chip', assembly, 'Attach fan', recipe === GPU_TIERS.ai ? 'Test B200 + box' : 'Box GPU', 'Deliver'];
         const currentStep = Math.max(0, guide.step - 1);
         steps.innerHTML = labels.map((label, i) => {
           const status = i < currentStep ? 'done' : i === currentStep ? 'current' : 'upcoming';
@@ -218,8 +218,8 @@ export function createGuidance(ctx, root, stations, flights, isSolid) {
       }
       const parts = [
         [guide.chip, 'Chip'], [guide.board, 'Board'],
-        [guide.vram === recipe.vram, `VRAM ${guide.vram}/${recipe.vram}`],
-        [guide.cooler, names[recipe.cooler]],
+        ...(recipe.vram ? [[guide.vram === recipe.vram, `RAM ${guide.vram}/${recipe.vram}`]] : []),
+        [guide.cooler, 'Fan'],
       ];
       const ingredientKey = JSON.stringify(parts);
       if (ingredients.dataset.parts !== ingredientKey) {

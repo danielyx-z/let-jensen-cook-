@@ -14,11 +14,18 @@ function floorTexture(W, H, colA, colB) {
   c.width = W * px; c.height = H * px;
   const g = c.getContext('2d');
   const COL = CONFIG.COLORS;
-  g.fillStyle = '#82969f'; g.fillRect(0, 0, c.width, c.height); // grout
+  g.fillStyle = '#8c9f93'; g.fillRect(0, 0, c.width, c.height); // grout
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const a = (x + z) % 2;
     g.fillStyle = hex(a ? (colB ?? COL.floorB) : (colA ?? COL.floorA));
-    g.fillRect(x * px + 1, z * px + 1, px - 2, px - 2);
+    g.fillRect(x * px + 0.5, z * px + 0.5, px - 1, px - 1);
+    g.strokeStyle = '#eef3e620';
+    g.strokeRect(x * px + 2, z * px + 2, px - 4, px - 4);
+    // Small cleanroom panel fasteners, painted into the floor texture.
+    g.fillStyle = '#71857855';
+    for (const dx of [5, px - 5]) for (const dz of [5, px - 5]) {
+      g.fillRect(x * px + dx, z * px + dz, 1, 1);
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -90,7 +97,7 @@ export function buildDecor(parent, { W, H, T }) {
   const root = new THREE.Group();
   parent.add(root);
   const COL = CONFIG.COLORS;
-  const steel = 0x45606d;
+  const steel = 0x385750;
   const enamel = 0xd5e0e2;
   const width = W * T, depth = H * T;
   const backZ = -depth / 2, frontZ = depth / 2;
@@ -98,7 +105,7 @@ export function buildDecor(parent, { W, H, T }) {
   // ---- floor (one textured slab)
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(width, 0.1, depth),
-    new THREE.MeshStandardMaterial({ map: floorTexture(W, H), roughness: 0.6, metalness: 0 }),
+    new THREE.MeshStandardMaterial({ map: floorTexture(W, H), roughness: 0.48, metalness: 0.08 }),
   );
   floor.position.y = -0.05;
   floor.receiveShadow = true;
@@ -272,6 +279,13 @@ export function buildDecor(parent, { W, H, T }) {
   root.add(at(box(width + 0.8, 0.28, 0.3, steel), 0, 0.14, frontZ + 0.15));
   root.add(at(box(width + 0.82, 0.06, 0.32, INK), 0, 0.3, frontZ + 0.15));
 
+  // Wall-mounted inspection light bars add detail without extra real-time lights.
+  for (const side of [-1, 1]) for (const z of [-3, 0, 3]) {
+    const housing = at(box(0.09, 0.14, 1.3, 0x29453d), side * (width / 2 - 0.06), 1.35, z);
+    const light = at(box(0.04, 0.065, 1.1, 0xc9eadc, { emissive: 0xa4d9c3, emissiveIntensity: 0.8 }), side * (width / 2 - 0.115), 1.35, z);
+    housing.castShadow = false;light.castShadow = false;
+    root.add(housing, light);
+  }
   batchScenery(root);
   return {
     lounge: { wallZ, laneZ, doorIn: { x: -doorX, z: wallZ }, doorOut: { x: doorX, z: wallZ } },

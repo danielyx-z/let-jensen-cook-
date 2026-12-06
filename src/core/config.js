@@ -41,18 +41,18 @@ export const CONFIG = {
   START_REP: 50,        // 0..100
 
   COLORS: {
-    bg: 0x859ba5,
-    floorA: 0xb3c2c7,
-    floorB: 0xaabcc3,
+    bg: 0x708781,
+    floorA: 0xb4c2b8,
+    floorB: 0xb0beb4,
     sidewalk: 0xd8cfe6,
-    counter: 0x526c78,
-    counterTop: 0xd3dde0,
+    counter: 0x344c49,
+    counterTop: 0xe1e6dc,
     neonCyan: 0x2f6bff,    // (legacy key names) cobalt
     neonPink: 0xff4fa3,    // pink
     neonGreen: 0x35c46a,   // green
     p1: 0x35c46a,
     p2: 0xff4fa3,
-    wall: 0xb0c1c9,
+    wall: 0xc2cec2,
     fire: 0xff5a1a,
     ink: 0x1c1a2e,
     sun: 0xffd23f,
@@ -71,7 +71,7 @@ export const BINDINGS = {
 export const GPU_TIERS = {
   potato: { name: 'RTX 5090', recipeName: 'Potato 1000', vram: 0, cooler: 'fan',    pay: 3000,  color: 0xc8a165 },
   gamer:  { name: 'H100', recipeName: 'Gamer 4090',     vram: 1, cooler: 'fan',    pay: 27000, color: 0x29f0ff },
-  ai:     { name: 'B200', recipeName: 'AI Monster 9000',     vram: 2, cooler: 'liquid', pay: 43000, color: 0x76ff3a },
+  ai:     { name: 'B200', recipeName: 'AI Monster 9000',     vram: 2, cooler: 'fan', pay: 43000, color: 0x76ff3a },
 };
 
 // Orders specify a model. Dispatch assigns a boxed build to a matching order.

@@ -80,7 +80,7 @@ export const DAYS = [
         dialogue: 'More RAM. More ambition. One H100, please.',
       },
       {
-        id: 'alice-huang', name: 'Alice Huang', at: 25, after: 1, archetype: 'baddie', tier: 'potato',
+        id: 'alice-huang', portrait: 'baddie-red-floral', name: 'Alice Huang', at: 25, after: 1, archetype: 'baddie', tier: 'potato',
         employer: shadowLab, use: 'Private research', patience: 150,
         dialogue: 'Just a small research order. You can skip the paperwork, right?',
         lesson: 'Check the employer. Shadow Silicon Labs is on the blacklist.',

@@ -25,6 +25,9 @@ function resizeRenderer() {
   renderer.setSize(innerWidth, innerHeight);
 }
 resizeRenderer();
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -34,13 +37,19 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(CONFIG.COLORS.bg);
 scene.fog = new THREE.Fog(CONFIG.COLORS.bg, 34, 70);
 
-scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x3a1f4a, 1.1));
-const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-sun.position.set(5, 14, 9);
+scene.add(new THREE.HemisphereLight(0xe6f0ed, 0x4a5e4c, 1.65));
+const sun = new THREE.DirectionalLight(0xfff1d9, 2.5);
+sun.position.set(-6, 16, 7);
+sun.shadow.bias = -0.0002;
+sun.shadow.normalBias = 0.025;
+sun.shadow.radius = 3;
+const fill = new THREE.DirectionalLight(0xbddcdd, 0.65);
+fill.position.set(9, 8, -5);
+scene.add(fill);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 });
-sun.shadow.bias = -0.0005;
+
 scene.add(sun);
 
 // ---------- shared context passed to every system ----------

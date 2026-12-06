@@ -13,6 +13,7 @@
 //   animate(st, dt, t, ctx)          visual-only per-frame hook (always runs, even while burning)
 //   dir        [dx, dz] for conveyors (st.dir is the live, reversible copy)
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from '../core/config.js';
 import { box, cyl, at, neon, mat, group, makeLabel, makeBar } from '../core/gfx.js';
 import { createItem, disposeItem, refreshItemMesh, isBoxed, combine, gpuTier, requiresTesting, readyToBox, recipeForVram } from './items.js';
@@ -387,27 +388,50 @@ function beltAnimate(st, dt, t) {
   a.top.rotation.y += d * Math.min(1, dt * 8);
 }
 
+let cabinetMaterial;
+function cabinetFinish() {
+  if (cabinetMaterial) return cabinetMaterial;
+  const canvas = document.createElement('canvas');canvas.width = 256;canvas.height = 256;
+  const g = canvas.getContext('2d');
+  const shade = g.createLinearGradient(0, 0, 256, 0);
+  shade.addColorStop(0, '#344d47');shade.addColorStop(.5, '#49635b');shade.addColorStop(1, '#344d47');
+  g.fillStyle = shade;g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#203a32';g.lineWidth = 2;g.strokeRect(15, 16, 226, 224);
+  g.fillStyle = '#c4d1c0';g.fillRect(185, 38, 35, 5);
+  g.fillStyle = '#233e35';
+  for (let i = 0; i < 6; i++) g.fillRect(35, 165 + i * 8, 94, 3);
+  g.fillStyle = '#97cfae';g.fillRect(35, 37, 9, 5);
+  const map = new THREE.CanvasTexture(canvas);map.colorSpace = THREE.SRGBColorSpace;
+  cabinetMaterial = new THREE.MeshStandardMaterial({ map, roughness: .43, metalness: .22 });
+  return cabinetMaterial;
+}
+function roundedEnclosure(w, h, d, material) {
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.035, h / 3)), material);
+  mesh.castShadow = true;mesh.receiveShadow = true;
+  return mesh;
+}
+
 /** Build the station object + mesh. */
 export function buildStation(def, ch) {
   const T = CONFIG.TILE, H = CONFIG.COUNTER_H;
   const color = def.color ?? C.counterTop;
   const anim = {};
   const mesh = group(
-    at(box(T * 0.96, H - 0.16, T * 0.96, C.counter), 0, (H - 0.16) / 2 + 0.08, 0),
+    at(roundedEnclosure(T * 0.96, H - 0.16, T * 0.96, cabinetFinish()), 0, (H - 0.16) / 2 + 0.08, 0),
     at(box(T * 0.9, 0.08, T * 0.9, 0x1c1a2e), 0, 0.04, 0),                    // kick plate
     at(box(T * 0.7, 0.05, 0.02, 0x334c58), 0, H * 0.55, T * 0.485),           // front panel seam
     at(box(T * 1.01, 0.03, T * 1.01, 0x1c1a2e), 0, H - 0.095, 0),             // ink edge under the top
-    at(box(T, 0.08, T, C.counterTop, { rough: 0.55 }), 0, H - 0.04, 0),
+    at(roundedEnclosure(T, 0.08, T, mat(C.counterTop, { rough: 0.32, metal: 0.18 })), 0, H - 0.04, 0),
   );
 
   switch (def.type) {
     case 'crate': {
-      mesh.add(at(box(T * 0.82, 0.22, T * 0.82, 0xe0a860), 0, H + 0.11, 0));
+      mesh.add(at(box(T * 0.82, 0.22, T * 0.82, 0x667c6b), 0, H + 0.11, 0));
       for (const s of [-1, 1]) {
-        mesh.add(at(box(T * 0.84, 0.05, 0.05, 0xb87a3a), 0, H + 0.12, s * T * 0.39));
-        mesh.add(at(box(0.05, 0.05, T * 0.84, 0xb87a3a), s * T * 0.39, H + 0.12, 0));
+        mesh.add(at(box(T * 0.84, 0.05, 0.05, 0x8a9e86), 0, H + 0.12, s * T * 0.39));
+        mesh.add(at(box(0.05, 0.05, T * 0.84, 0x8a9e86), s * T * 0.39, H + 0.12, 0));
       }
-      mesh.add(at(box(T * 0.7, 0.01, T * 0.7, 0x6a4320), 0, H + 0.225, 0));
+      mesh.add(at(box(T * 0.7, 0.01, T * 0.7, 0x263e32), 0, H + 0.225, 0));
       // mini parts poking out of the crate, so you can tell crates apart at a glance
       const icons = [[-0.16, -0.1, 0.4], [0.14, 0.12, -0.5], [0.02, -0.02, 0.1]];
       for (const [x, z, r] of icons) {
@@ -448,8 +472,8 @@ export function buildStation(def, ch) {
       break;
     }
     case 'solder': {
-      mesh.add(at(box(T * 0.88, 0.03, T * 0.88, 0x3a3654), 0, H + 0.015, 0));
-      mesh.add(at(box(T * 0.6, 0.012, T * 0.5, 0x2f6a4a), 0.02, H + 0.035, 0.05)); // ESD mat
+      mesh.add(at(box(T * 0.88, 0.03, T * 0.88, 0x253e36), 0, H + 0.015, 0));
+      mesh.add(at(box(T * 0.6, 0.012, T * 0.5, 0x3e8060), 0.02, H + 0.035, 0.05)); // ESD mat
       // iron stand + coiled holder + iron
       mesh.add(at(box(0.22, 0.05, 0.16, 0x444444), 0.38, H + 0.05, -0.36));
       mesh.add(at(cyl(0.05, 0.05, 0.18, 8, 0xb8c0cc, { metal: 0.8, rough: 0.3 }), 0.38, H + 0.16, -0.36));
@@ -496,7 +520,7 @@ export function buildStation(def, ch) {
     case 'cooling':
     case 'test': {
       mesh.add(at(box(T * 0.88, 0.03, T * 0.88, color), 0, H + 0.015, 0));
-      mesh.add(at(box(T * 0.65, 0.025, T * 0.48, 0x3a3654), 0, H + 0.035, 0.02));
+      mesh.add(at(box(T * 0.65, 0.025, T * 0.48, 0x253e36), 0, H + 0.035, 0.02));
       if (def.type === 'test') {
         mesh.add(at(box(0.5, 0.28, 0.09, 0x1c1a2e), 0, H + 0.17, -0.36));
         mesh.add(at(box(0.38, 0.16, 0.02, color), 0, H + 0.17, -0.31));
